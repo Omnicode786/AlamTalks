@@ -87,10 +87,18 @@ impl Workspace {
             schema_version: u32,
             workspace: &'a Workspace,
         }
-        let parent = path.parent().ok_or_else(|| anyhow::anyhow!("Workspace has no folder"))?;
+        let parent = path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("Workspace has no folder"))?;
         std::fs::create_dir_all(parent)?;
         let mut staging = tempfile::NamedTempFile::new_in(parent)?;
-        serde_json::to_writer(&mut staging, &Stored { schema_version: 1, workspace: self })?;
+        serde_json::to_writer(
+            &mut staging,
+            &Stored {
+                schema_version: 1,
+                workspace: self,
+            },
+        )?;
         staging.as_file().sync_all()?;
         if path.try_exists()? {
             let mut source = std::fs::File::open(path)?;
@@ -170,7 +178,11 @@ mod tests {
             Workspace::load(&path.with_extension("json.previous")).unwrap(),
             first
         );
-        std::fs::write(&path, br#"{"schema_version":2,"workspace":{"detached":[]}}"#).unwrap();
+        std::fs::write(
+            &path,
+            br#"{"schema_version":2,"workspace":{"detached":[]}}"#,
+        )
+        .unwrap();
         assert!(Workspace::load(&path).is_err());
         assert!(path.exists());
     }

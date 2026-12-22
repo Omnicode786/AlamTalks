@@ -9854,6 +9854,17 @@ fn album_content(
             Some((path.clone(), attachment_name(&message.content, path)))
         })
         .collect();
+    #[cfg(windows)]
+    if files.len() > 1 {
+        let drag = ui
+            .add(egui::Label::new("Drag downloaded files").sense(Sense::drag()))
+            .on_hover_text("Drag these downloaded attachments to another Windows application");
+        if drag.drag_started() {
+            actions.push(Action::DragFiles(
+                files.iter().map(|(path, _)| path.clone()).collect(),
+            ));
+        }
+    }
     if !files.is_empty()
         && theme::pill_button(
             ui,
@@ -11140,7 +11151,8 @@ fn picture(
                 media.width.unwrap_or(180) as f32,
                 media.height.unwrap_or(180) as f32,
             );
-            let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+            let (rect, response) = ui.allocate_exact_size(size, attachment_sense(true));
+            queue_attachment_drag(&response, Some(path), actions);
             let mut unreadable = false;
             if ui.is_rect_visible(rect) {
                 // An audio sticker moves while its sound plays, in step with it.
@@ -11219,9 +11231,10 @@ fn picture(
                     image
                         .fit_to_exact_size(size)
                         .corner_radius(if sticker.is_some() { 0.0 } else { radius })
-                        .sense(Sense::click()),
+                        .sense(attachment_sense(true)),
                 );
                 let rect = response.rect;
+                queue_attachment_drag(&response, Some(path), actions);
                 if response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
@@ -11639,7 +11652,9 @@ fn video(
         limit,
         PICTURE_HEIGHT.min(limit * 1.3),
     );
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let (rect, response) =
+        ui.allocate_exact_size(size, attachment_sense(media.path.is_some()));
+    queue_attachment_drag(&response, media.path.as_deref(), actions);
     let playing = match (&media.path, gif) {
         (Some(path), true) => Some(animation::frame(
             ui,
@@ -12253,6 +12268,25 @@ fn attachment_name_width(card: f32) -> f32 {
     (card - 70.0).max(0.0)
 }
 
+fn attachment_sense(downloaded: bool) -> Sense {
+    if cfg!(windows) && downloaded {
+        Sense::click_and_drag()
+    } else {
+        Sense::click()
+    }
+}
+
+fn queue_attachment_drag(
+    _response: &egui::Response,
+    _path: Option<&Path>,
+    _actions: &mut Vec<Action>,
+) {
+    #[cfg(windows)]
+    if _response.drag_started() && let Some(path) = _path {
+        _actions.push(Action::DragFiles(vec![path.to_path_buf()]));
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn attachment(
     ui: &mut egui::Ui,
@@ -12359,11 +12393,7 @@ fn attachment(
         .interact(
             response.rect,
             ui.scope_id().with(("attachment", &message.id)),
-            if cfg!(windows) && media.path.is_some() {
-                Sense::click_and_drag()
-            } else {
-                Sense::click()
-            },
+            attachment_sense(media.path.is_some()),
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     let response = if cut {
@@ -12371,12 +12401,7 @@ fn attachment(
     } else {
         response
     };
-    #[cfg(windows)]
-    if response.drag_started()
-        && let Some(path) = &media.path
-    {
-        actions.push(Action::DragFiles(vec![path.clone()]));
-    }
+    queue_attachment_drag(&response, media.path.as_deref(), actions);
     if response.clicked() && !auto {
         match &media.path {
             Some(path) => actions.push(Action::OpenFile(path.clone())),

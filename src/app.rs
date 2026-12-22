@@ -9028,6 +9028,9 @@ impl App {
                     log::warn!("Native attachment drag failed");
                     self.toast_error("Could not drag the attachment");
                 }
+                // OLE consumes the release event inside its native drag loop.
+                ctx.input_mut(|input| input.pointer = Default::default());
+                ctx.request_repaint();
             }
             Action::OpenFile(path) => self.open_in_another_app(path, |path| {
                 open::that_detached(path).map_err(|error| error.to_string())

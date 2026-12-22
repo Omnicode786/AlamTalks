@@ -2,6 +2,7 @@
 //! Shell IDataObject provides native file formats to Explorer and compatible apps.
 
 use std::os::windows::ffi::OsStrExt;
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::PathBuf;
 
 use windows::Win32::System::Com::{CoTaskMemFree, IBindCtx, IDataObject};
@@ -68,6 +69,12 @@ fn data_object(paths: &[PathBuf]) -> anyhow::Result<IDataObject> {
 /// deleting the cached original. This never sends a message or executes a file.
 pub fn drag_files(paths: &[PathBuf]) -> anyhow::Result<()> {
     let _ole = Ole::initialize()?;
+    // Hold read handles without FILE_SHARE_DELETE for the whole drag loop.
+    // Concurrent cache cleanup cannot remove a file a drop target is reading.
+    let _files: Vec<_> = paths
+        .iter()
+        .map(|path| std::fs::OpenOptions::new().read(true).share_mode(3).open(path))
+        .collect::<std::io::Result<_>>()?;
     let data = data_object(paths)?;
     unsafe { SHDoDragDrop(None, &data, None::<&IDropSource>, DROPEFFECT_COPY)? };
     Ok(())

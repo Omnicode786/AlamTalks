@@ -31,6 +31,8 @@ const MAX_IMAGE_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Global texture-frame budget. Least-recently-used animations are removed first.
 const MAX_RESIDENT_FRAMES: usize = 450;
+/// Texture bytes retained across inactive animations. Visible playback is spared.
+const MAX_RESIDENT_BYTES: usize = 64 * 1024 * 1024;
 
 static DECODING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -579,21 +581,33 @@ fn decode_webp(path: &Path, limit: usize) -> Option<Decoded> {
     Some(Decoded { frames: decoded })
 }
 
+fn fitted_dimensions(width: u32, height: u32) -> (u32, u32) {
+    let longest = width.max(height).max(1);
+    let bound = longest.min(MAX_WIDTH);
+    (
+        (u64::from(width) * u64::from(bound) / u64::from(longest)).max(1) as u32,
+        (u64::from(height) * u64::from(bound) / u64::from(longest)).max(1) as u32,
+    )
+}
+
 fn to_color_image(image: &image::RgbaImage) -> ColorImage {
-    let image = if image.width() > MAX_WIDTH {
-        let height = (image.height() * MAX_WIDTH / image.width()).max(1);
-        image::imageops::resize(
-            image,
-            MAX_WIDTH,
-            height,
-            image::imageops::FilterType::Triangle,
-        )
-    } else {
-        image.clone()
-    };
+    let (width, height) = fitted_dimensions(image.width(), image.height());
+    if (width, height) == image.dimensions() {
+        // Borrow the pixels directly, avoiding a full intermediate RGBA clone.
+        return ColorImage::from_rgba_unmultiplied(
+            [width as usize, height as usize],
+            image.as_raw(),
+        );
+    }
+    let scaled = image::imageops::resize(
+        image,
+        width,
+        height,
+        image::imageops::FilterType::Triangle,
+    );
     ColorImage::from_rgba_unmultiplied(
-        [image.width() as usize, image.height() as usize],
-        image.as_raw(),
+        [width as usize, height as usize],
+        scaled.as_raw(),
     )
 }
 
@@ -763,6 +777,27 @@ pub(crate) fn video_frame(path: &Path, index: usize) -> Option<ColorImage> {
 /// one being drawn and any animation still playing on screen. Paused entries
 /// lose their decoded frames; unseen entries are evicted.
 fn enforce_budget(animations: &mut Animations, path: &Path, now: Instant) {
+    enforce_budget_with_limits(animations, path, now, MAX_RESIDENT_FRAMES, MAX_RESIDENT_BYTES);
+}
+
+fn texture_bytes(playing: &Playing) -> usize {
+    playing.frames.iter().map(|(texture, _)| {
+        let [width, height] = texture.size();
+        width.saturating_mul(height).saturating_mul(4)
+    }).sum()
+}
+
+fn enforce_budget_with_limits(
+    animations: &mut Animations,
+    path: &Path,
+    now: Instant,
+    frame_limit: usize,
+    byte_limit: usize,
+) {
+    let mut resident_bytes: usize = animations.entries.values().map(|entry| match entry {
+        Entry::Ready(playing) => texture_bytes(playing),
+        _ => 0,
+    }).sum();
     let mut resident: usize = animations
         .entries
         .values()
@@ -771,7 +806,7 @@ fn enforce_budget(animations: &mut Animations, path: &Path, now: Instant) {
             _ => 0,
         })
         .sum();
-    while resident > MAX_RESIDENT_FRAMES {
+    while resident > frame_limit || resident_bytes > byte_limit {
         let victim = animations
             .entries
             .iter()
@@ -796,13 +831,16 @@ fn enforce_budget(animations: &mut Animations, path: &Path, now: Instant) {
         match animations.entries.get_mut(&victim) {
             Some(Entry::Ready(playing)) if !playing.animating && playing.frames.len() > 1 => {
                 resident -= playing.frames.len() - 1;
+                let before = texture_bytes(playing);
                 playing.total = playing.frames[0].1;
                 playing.frames.truncate(1);
+                resident_bytes = resident_bytes.saturating_sub(before - texture_bytes(playing));
                 playing.complete = false;
                 playing.upgrading = false;
             }
             Some(Entry::Ready(playing)) => {
                 resident -= playing.frames.len();
+                resident_bytes = resident_bytes.saturating_sub(texture_bytes(playing));
                 animations.entries.remove(&victim);
             }
             _ => {
@@ -823,19 +861,7 @@ fn frame_of(yuv: &openh264::decoder::DecodedYUV<'_>) -> Option<ColorImage> {
     let mut rgba = vec![0u8; width * height * 4];
     yuv.write_rgba8(&mut rgba);
     let image = image::RgbaImage::from_raw(width as u32, height as u32, rgba)?;
-    let out_width = (width as u32).min(MAX_WIDTH);
-    let out_height = ((height as u64 * out_width as u64 / width as u64) as u32).max(1);
-    let scaled = if out_width == width as u32 {
-        image
-    } else {
-        image::imageops::resize(
-            &image,
-            out_width,
-            out_height,
-            image::imageops::FilterType::Triangle,
-        )
-    };
-    Some(to_color_image(&scaled))
+    Some(to_color_image(&image))
 }
 
 /// Media time an MP4's edit list starts showing from, in track time units.
@@ -900,9 +926,10 @@ fn decode_with_ffmpeg(path: &Path, limit: usize) -> Option<Decoded> {
     if width == 0 || height == 0 {
         return None;
     }
-    let out_width = width.min(MAX_WIDTH);
-    // Use even dimensions and preserve aspect ratio.
-    let out_height = ((height as u64 * out_width as u64 / width as u64) as u32).max(2) & !1;
+    let (out_width, out_height) = fitted_dimensions(width, height);
+    // Video codecs require even dimensions.
+    let out_width = out_width.max(2) & !1;
+    let out_height = out_height.max(2) & !1;
     let fps = 15u32;
     let mut child = Command::new("ffmpeg")
         .args(["-v", "error", "-i"])
@@ -2244,5 +2271,55 @@ mod probe {
             poster.seconds,
             started.elapsed()
         );
+    }
+}
+
+
+#[cfg(test)]
+mod alamtalk_preview_tests {
+    use super::*;
+
+    #[test]
+    fn portrait_and_landscape_previews_bound_both_texture_axes() {
+        assert_eq!(fitted_dimensions(80, 1280), (20, 320));
+        assert_eq!(fitted_dimensions(1280, 80), (320, 20));
+        assert_eq!(fitted_dimensions(80, 120), (80, 120));
+        let portrait = image::RgbaImage::new(80, 1280);
+        assert_eq!(to_color_image(&portrait).size, [20, 320]);
+    }
+
+    #[test]
+    fn texture_byte_budget_shrinks_an_inactive_animation() {
+        let ctx = egui::Context::default();
+        let now = Instant::now();
+        let mut animations = Animations::default();
+        for name in ["old", "current"] {
+            let frames = (0..3).map(|i| (
+                ctx.load_texture(
+                    format!("{name}-{i}"),
+                    ColorImage::new([4, 4], vec![egui::Color32::WHITE; 16]),
+                    TextureOptions::LINEAR,
+                ),
+                Duration::from_millis(50),
+            )).collect();
+            animations.entries.insert(PathBuf::from(name), Entry::Ready(Playing {
+                frames,
+                total: Duration::from_millis(150),
+                started: now,
+                last_drawn: now,
+                animating: false,
+                played_in: 0,
+                complete: true,
+                upgrading: false,
+            }));
+        }
+        enforce_budget_with_limits(&mut animations, Path::new("current"), now, 450, 256);
+        let bytes: usize = animations.entries.values().map(|entry| match entry {
+            Entry::Ready(playing) => texture_bytes(playing),
+            _ => 0,
+        }).sum();
+        assert_eq!(bytes, 256);
+        let Entry::Ready(current) = &animations.entries[Path::new("current")] else { panic!("missing current"); };
+        assert_eq!(current.frames.len(), 3);
     }
 }

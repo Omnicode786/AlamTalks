@@ -35,6 +35,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
+          New-Item -ItemType Directory -Force dist/portable | Out-Null
+          Copy-Item target/release/alamtalk.exe dist/portable/AlamTalk.exe
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vs = & $vswhere -latest -property installationPath
           $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
@@ -44,9 +46,9 @@ jobs:
           if (!(Test-Path $iscc)) { throw 'Inno Setup is missing from the runner image' }
           & $iscc packaging/windows/alamtalk.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $portable = @("target/release/AlamTalk.exe", "LICENSE", "THIRD-PARTY-NOTICES.md", "README.md")
-          $portable += @(Get-ChildItem target/release/*.dll -ErrorAction SilentlyContinue | ForEach-Object FullName)
-          Compress-Archive -Path $portable -DestinationPath dist/AlamTalk-Portable-x64.zip
+          Copy-Item LICENSE,THIRD-PARTY-NOTICES.md,README.md dist/portable/
+          Copy-Item target/release/*.dll dist/portable/
+          Compress-Archive -Path dist/portable/* -DestinationPath dist/AlamTalk-Portable-x64.zip
           $checksums = Get-ChildItem dist -File | Where-Object Extension -In ".exe", ".zip" | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"
@@ -73,5 +75,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: AlamTalk-Windows-x64
-          path: dist/*
+          path: |
+            dist/AlamTalk-Setup-x64.exe
+            dist/AlamTalk-Portable-x64.zip
+            dist/checksums.sha256
           retention-days: 7

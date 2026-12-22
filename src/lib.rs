@@ -49,6 +49,7 @@ pub mod paths;
 pub mod privacy;
 pub mod proxy;
 pub mod qr;
+pub mod recovery;
 pub mod safety;
 pub mod settings;
 pub mod single_instance;
@@ -66,3 +67,5 @@ pub mod video;
 pub mod video_rate;
 pub mod voice;
 pub mod wallpaper;
+
+pub mod workspace;

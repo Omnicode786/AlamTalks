@@ -547,6 +547,7 @@ pub struct App {
     /// When remembered profile pictures were last checked against the disk.
     pictures_checked: Instant,
     pub composer: String,
+    draft_checkpoint: crate::recovery::DraftCheckpoint,
     composer_mentions: Vec<ComposerMention>,
     /// The link preview above the composer.
     pub composer_preview: Option<ComposerPreview>,
@@ -1702,6 +1703,7 @@ impl App {
             stale_images: Vec::new(),
             pictures_checked: Instant::now(),
             composer: String::new(),
+            draft_checkpoint: Default::default(),
             composer_mentions: Vec::new(),
             composer_preview: None,
             preview_typed_at: None,
@@ -12805,6 +12807,19 @@ impl App {
         self.refresh_all_unread();
         crate::ui::show(self, ui);
         self.apply_actions(ctx);
+        if let Some(wait) = self.draft_checkpoint.observe(
+            self.accounts[self.active].id.as_str(),
+            self.accounts[self.active].open_chat.as_deref(),
+            &self.composer,
+            self.editing.is_some(),
+            Instant::now(),
+        ) {
+            if wait.is_zero() {
+                self.flush_open_draft();
+            } else {
+                ctx.request_repaint_after(wait);
+            }
+        }
         // After the view and its actions, so a change this frame starts the
         // pause from now. Nobody types behind the lock screen.
         if !locked && let Some(wait) = self.watch_link_preview(ctx.input(|input| input.time)) {

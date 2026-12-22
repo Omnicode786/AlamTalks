@@ -29,7 +29,11 @@ impl LocalPins {
     /// Build once per list sort, so an unlimited pin list never adds a scan
     /// to every comparison.
     pub fn positions(&self) -> HashMap<&str, usize> {
-        self.0.iter().enumerate().map(|(i, id)| (id.as_str(), i)).collect()
+        self.0
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (id.as_str(), i))
+            .collect()
     }
 }
 

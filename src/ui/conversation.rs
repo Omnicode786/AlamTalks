@@ -12372,7 +12372,9 @@ fn attachment(
         response
     };
     #[cfg(windows)]
-    if response.drag_started() && let Some(path) = &media.path {
+    if response.drag_started()
+        && let Some(path) = &media.path
+    {
         actions.push(Action::DragFiles(vec![path.clone()]));
     }
     if response.clicked() && !auto {

@@ -41,7 +41,10 @@ fn data_object(paths: &[PathBuf]) -> anyhow::Result<IDataObject> {
     let mut identifiers = Vec::with_capacity(paths.len());
     for path in paths {
         let path = std::path::absolute(path)?;
-        anyhow::ensure!(path.is_file(), "Only regular attachment files can be dragged");
+        anyhow::ensure!(
+            path.is_file(),
+            "Only regular attachment files can be dragged"
+        );
         let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
         let mut pointer = std::ptr::null_mut();
         unsafe {

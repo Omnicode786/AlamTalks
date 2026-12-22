@@ -90,3 +90,15 @@ not implemented. Performance improvements have not been benchmarked.
 - Native Shell file drag source and a draggable downloaded document card.
   Explorer/Outlook interoperability tests, dragging uncached files, media cards
   and native multi-file drag interaction are still pending.
+
+## Migration and recovery changes awaiting verification
+
+Archive schema changes now run in one savepoint and mark their schema version.
+A database from a newer schema is refused before migration. An existing older
+encrypted archive receives one verified encrypted snapshot before upgrading.
+Fresh databases and databases already on the current schema make no snapshot.
+Snapshots are retained as archive.db.before-schema-1 and require the account's
+existing keyring key. Ordinary media cleanup must never include these files.
+
+This supports data-preserving upgrades and deliberate rollback. A complete
+rollback interface and installer release history remain pending.

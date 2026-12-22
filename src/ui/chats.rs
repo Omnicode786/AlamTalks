@@ -2593,10 +2593,19 @@ fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
     let local_pinned = app.account().settings.local_pins.contains(&chat.id);
     if super::menu::item(
         ui,
-        Some(if local_pinned { Icon::PinOff } else { Icon::Pin }),
-        if local_pinned { "Unpin locally" } else { "Pin locally (this account on this PC)" },
+        Some(if local_pinned {
+            Icon::PinOff
+        } else {
+            Icon::Pin
+        }),
+        if local_pinned {
+            "Unpin locally"
+        } else {
+            "Pin locally (this account on this PC)"
+        },
     ) {
-        app.actions.push(Action::SetLocalPinned(chat.id.clone(), !local_pinned));
+        app.actions
+            .push(Action::SetLocalPinned(chat.id.clone(), !local_pinned));
     }
     if local_pinned {
         if super::menu::item(ui, None, "Move local pin up") {

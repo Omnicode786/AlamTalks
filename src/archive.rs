@@ -650,7 +650,9 @@ impl Archive {
     }
 
     fn open_with_key(path: &Path, key: &[u8; 32]) -> anyhow::Result<Self> {
-        Ok(Self::prepare(encryption::open(path, key)?)?)
+        let connection = encryption::open(path, key)?;
+        encryption::snapshot_before_schema_change(path, key, &connection, 1)?;
+        Ok(Self::prepare(connection)?)
     }
 
     /// An encrypted archive with a fixture key, for tests and benchmarks that
@@ -700,8 +702,18 @@ impl Archive {
     }
 
     fn prepare(connection: Connection) -> Result<Self> {
+        const SCHEMA_VERSION: i64 = 1;
+        let version: i64 =
+            connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if version > SCHEMA_VERSION {
+            return Err(rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_MISMATCH),
+                Some("This archive requires a newer AlamTalk version. Keep the data and use the newer application.".into()),
+            ));
+        }
         connection.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")?;
         register_search_key(&connection)?;
+        let migration = Batch::begin(&connection)?;
         connection.execute_batch(SCHEMA)?;
         connection.execute_batch(labels::SCHEMA)?;
         connection.execute_batch(polls::SCHEMA)?;
@@ -725,6 +737,8 @@ impl Archive {
         connection.execute_batch(UNREAD_MENTION_INDEXES)?;
         favorites::adopt_local_marks(&connection)?;
         Self::prune_receipts(&connection)?;
+        connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        migration.commit()?;
         Ok(Self { connection })
     }
 
@@ -8339,5 +8353,40 @@ mod media_path_tests {
             .query_row("SELECT COUNT(*) FROM community_subgroups", [], |r| r.get(0))
             .unwrap();
         assert_eq!(remaining_subgroups, 0);
+    }
+}
+
+
+#[cfg(test)]
+mod alamtalk_schema_tests {
+    use super::*;
+
+    #[test]
+    fn refuses_newer_schema_without_changing_its_version() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection.pragma_update(None, "user_version", 2).unwrap();
+        assert!(Archive::prepare(connection).is_err());
+    }
+
+    #[test]
+    fn failed_migration_rolls_back_partial_schema_changes() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("synthetic.db");
+        let connection = Connection::open(&path).unwrap();
+        connection.execute_batch("CREATE TABLE chats (wrong INTEGER)").unwrap();
+        assert!(Archive::prepare(connection).is_err());
+        let recovered = Connection::open(&path).unwrap();
+        let messages: i64 = recovered
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name = 'messages'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(messages, 0);
+        let version: i64 = recovered
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 0);
     }
 }

@@ -3817,22 +3817,31 @@ impl App {
         let favorites_order = self.favorites_order();
         let local_positions = self.account().settings.local_pins.positions();
         chats.sort_by(|(_, a), (_, b)| {
-            let local_a = local_positions.get(a.id.as_str()).copied().unwrap_or(usize::MAX);
-            let local_b = local_positions.get(b.id.as_str()).copied().unwrap_or(usize::MAX);
-            local_a.cmp(&local_b).then_with(|| b.pinned.cmp(&a.pinned)).then_with(|| {
-                if a.pinned && b.pinned {
-                    b.pinned_at.cmp(&a.pinned_at).then(a.id.cmp(&b.id))
-                } else if favorites_order {
-                    a.favorite_position
-                        .cmp(&b.favorite_position)
-                        .then(a.id.cmp(&b.id))
-                } else {
-                    self.draft_priority(&b.id)
-                        .cmp(&self.draft_priority(&a.id))
-                        .then_with(|| b.last_activity.cmp(&a.last_activity))
-                        .then(a.id.cmp(&b.id))
-                }
-            })
+            let local_a = local_positions
+                .get(a.id.as_str())
+                .copied()
+                .unwrap_or(usize::MAX);
+            let local_b = local_positions
+                .get(b.id.as_str())
+                .copied()
+                .unwrap_or(usize::MAX);
+            local_a
+                .cmp(&local_b)
+                .then_with(|| b.pinned.cmp(&a.pinned))
+                .then_with(|| {
+                    if a.pinned && b.pinned {
+                        b.pinned_at.cmp(&a.pinned_at).then(a.id.cmp(&b.id))
+                    } else if favorites_order {
+                        a.favorite_position
+                            .cmp(&b.favorite_position)
+                            .then(a.id.cmp(&b.id))
+                    } else {
+                        self.draft_priority(&b.id)
+                            .cmp(&self.draft_priority(&a.id))
+                            .then_with(|| b.last_activity.cmp(&a.last_activity))
+                            .then(a.id.cmp(&b.id))
+                    }
+                })
         });
         chats.into_iter().map(|(index, _)| index).collect()
     }
@@ -10121,11 +10130,17 @@ impl App {
             // `Event::ChatCleared`; the chat stays either way.
             Action::ClearChat(chat) => self.backend.send(Command::ClearChat(chat)),
             Action::SetLocalPinned(chat, pinned) => {
-                self.accounts[self.active].settings.local_pins.set(chat, pinned);
+                self.accounts[self.active]
+                    .settings
+                    .local_pins
+                    .set(chat, pinned);
                 self.accounts[self.active].settings_dirty = true;
             }
             Action::MoveLocalPin(chat, delta) => {
-                self.accounts[self.active].settings.local_pins.move_by(&chat, delta);
+                self.accounts[self.active]
+                    .settings
+                    .local_pins
+                    .move_by(&chat, delta);
                 self.accounts[self.active].settings_dirty = true;
             }
             Action::SetPinned(chat, pinned) => {

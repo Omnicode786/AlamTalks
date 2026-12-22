@@ -283,6 +283,57 @@ fn private_file(path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Keep one encrypted, verified snapshot before a schema upgrade. Fresh and
+/// current archives create no duplicate. A snapshot failure stops migration.
+pub(super) fn snapshot_before_schema_change(
+    path: &Path,
+    key: &[u8; 32],
+    source: &Connection,
+    target_version: i64,
+) -> Result<()> {
+    let version: i64 = source.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if version >= target_version {
+        return Ok(());
+    }
+    let exists: bool = source.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'messages')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !exists {
+        return Ok(());
+    }
+    let parent = path.parent().context("Archive has no parent directory")?;
+    let staging = tempfile::NamedTempFile::new_in(parent)?;
+    source.execute(
+        "ATTACH DATABASE ?1 AS alamtalk_recovery KEY ?2",
+        rusqlite::params![
+            staging.path().to_str().context("Snapshot path is not UTF-8")?,
+            &*key_literal(key)
+        ],
+    )?;
+    let exported = (|| -> Result<()> {
+        source.query_row("SELECT sqlcipher_export('alamtalk_recovery')", [], |_| Ok(()))?;
+        for pragma in ["user_version", "application_id"] {
+            let value: i64 = source.pragma_query_value(None, pragma, |row| row.get(0))?;
+            source.pragma_update(Some("alamtalk_recovery"), pragma, value)?;
+        }
+        Ok(())
+    })();
+    let detached = source.execute_batch("DETACH DATABASE alamtalk_recovery");
+    exported?;
+    detached?;
+    let verified = keyed(staging.path(), key)?;
+    let integrity: String =
+        verified.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+    ensure!(integrity == "ok", "Recovery snapshot failed its integrity check");
+    drop(verified);
+    staging.as_file().sync_all()?;
+    let snapshot = path.with_extension(format!("db.before-schema-{target_version}"));
+    staging.persist(snapshot)?;
+    Ok(())
+}
+
 pub(super) fn open(path: &Path, key: &[u8; 32]) -> Result<Connection> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -597,5 +648,30 @@ mod tests {
         assert_eq!(read_secret(&Connection::open(&path).unwrap()), "keep me");
         fs::remove_dir(path.with_extension("db.encrypting")).unwrap();
         assert_eq!(read_secret(&open(&path, &[9; 32]).unwrap()), "keep me");
+    }
+}
+
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::*;
+
+    #[test]
+    fn schema_snapshot_is_encrypted_and_keeps_the_previous_version() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("synthetic.db");
+        let key = [17_u8; 32];
+        let source = open(&path, &key).unwrap();
+        source.execute_batch(
+            "CREATE TABLE messages (value TEXT); INSERT INTO messages VALUES ('synthetic');",
+        ).unwrap();
+        snapshot_before_schema_change(&path, &key, &source, 1).unwrap();
+        let snapshot = path.with_extension("db.before-schema-1");
+        assert!(!std::fs::read(&snapshot).unwrap().starts_with(b"SQLite format 3"));
+        let restored = keyed(&snapshot, &key).unwrap();
+        let count: i64 = restored.query_row("SELECT count(*) FROM messages", [], |row| row.get(0)).unwrap();
+        assert_eq!(count, 1);
+        let version: i64 = restored.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
+        assert_eq!(version, 0);
     }
 }

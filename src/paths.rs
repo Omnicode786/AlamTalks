@@ -20,6 +20,11 @@ pub struct AppDirs {
 
 impl AppDirs {
     pub fn discover() -> Self {
+        #[cfg(windows)]
+        if let Some(base) = directories::BaseDirs::new() {
+            let root = base.data_local_dir().join("AlamTalk");
+            return Self::under(&root);
+        }
         match Self::of("AlamTalk") {
             Some(dirs) => dirs,
             None => {

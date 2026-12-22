@@ -610,6 +610,11 @@ fn sections(app: &App) -> Vec<Section> {
     }
 
     let mut devices = Section::new(translated(locale, "Audio and video"));
+    devices.toggle(
+        "Reduced resource use",
+        "Reduce decorative motion and background redraws. Active calls keep their media timing.",
+        |settings| &mut settings.reduced_resource,
+    );
     devices.row(
         translated(locale, "Microphone"),
         translated(locale, "For voice messages and calls."),

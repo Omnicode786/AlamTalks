@@ -12725,6 +12725,7 @@ impl App {
     }
 
     pub fn frame_ui(&mut self, ui: &mut egui::Ui) {
+        crate::motion::configure(ui.ctx(), self.settings.reduced_resource);
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
         // Some window managers leave a new window behind the last app (#755).

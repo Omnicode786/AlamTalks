@@ -422,6 +422,8 @@ pub struct Settings {
     #[serde(default)]
     pub version: u32,
     pub theme: ThemeChoice,
+    /// Pace decorative updates and remove transition delays on limited hardware.
+    pub reduced_resource: bool,
     /// Whether a `"system"` theme is really Messages. The file says
     /// `"system"` for Messages, which releases before it read as Follow
     /// system instead of rejecting the whole file; this marks the rest.
@@ -683,6 +685,7 @@ impl Default for Settings {
         Self {
             version: SETTINGS_VERSION,
             theme: ThemeChoice::System,
+            reduced_resource: false,
             messages_theme: false,
             font: FontChoice::System,
             custom_titlebar: false,

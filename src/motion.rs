@@ -18,7 +18,40 @@
 // thread about as free as when idle, and `request_frame_after` asks for a
 // frame after a delay, or at least a `STEP` while a screen reader is
 // attached.
-pub use fastframe_ui::motion::{STEP, request_frame_after, screen_reader_attached};
+pub use fastframe_ui::motion::{STEP, screen_reader_attached};
+
+/// Store the preference once per frame, shared by decorative animation sites.
+pub fn configure(ctx: &egui::Context, reduced_resource: bool) {
+    ctx.data_mut(|data| {
+        data.insert_temp(egui::Id::unique("alamtalk-reduced-resource"), reduced_resource);
+    });
+    let duration = if reduced_resource { 0.0 } else { 0.12 };
+    if ctx.global_style().animation_time != duration {
+        ctx.global_style_mut(|style| style.animation_time = duration);
+    }
+}
+
+fn decorative_delay(
+    requested: std::time::Duration,
+    reduced: bool,
+    focused: bool,
+) -> std::time::Duration {
+    if reduced || !focused {
+        requested.max(STEP)
+    } else {
+        requested
+    }
+}
+
+/// Pace inactive decorative work while preserving the animation's wall clock.
+pub fn request_frame_after(ctx: &egui::Context, after: std::time::Duration) {
+    let reduced = ctx.data(|data| {
+        data.get_temp::<bool>(egui::Id::unique("alamtalk-reduced-resource"))
+            .unwrap_or(false)
+    });
+    let focused = ctx.input(|input| input.focused);
+    fastframe_ui::motion::request_frame_after(ctx, decorative_delay(after, reduced, focused));
+}
 
 /// Leave an idle text cursor visible instead of repainting it indefinitely.
 const CURSOR_BLINK_IDLE: f64 = 5.0;
@@ -88,7 +121,7 @@ pub fn request_frame(ctx: &egui::Context) {
     if screen_reader_attached(ctx) {
         ctx.request_repaint_after(STEP);
     } else {
-        ctx.request_repaint();
+        request_frame_after(ctx, std::time::Duration::ZERO);
     }
 }
 
@@ -97,6 +130,16 @@ pub(crate) mod tests {
     use std::time::Duration;
 
     use super::*;
+
+    #[test]
+    fn decorative_pacing_preserves_foreground_refresh_and_limits_background_work() {
+        let immediate = Duration::ZERO;
+        assert_eq!(decorative_delay(immediate, false, true), immediate);
+        assert_eq!(decorative_delay(immediate, true, true), STEP);
+        assert_eq!(decorative_delay(immediate, false, false), STEP);
+        let slow = Duration::from_secs(2);
+        assert_eq!(decorative_delay(slow, true, false), slow);
+    }
 
     #[test]
     fn idle_cursor_stays_visible_and_resumes_on_input_or_focus_change() {

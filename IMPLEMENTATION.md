@@ -52,3 +52,18 @@ The development root records the exact upstream revision. Upstream history
 remains accessible through the upstream remote. The initial development commit
 is a source snapshot to limit local history transfer. Original copyright and
 MIT attribution are retained.
+
+## GPU and motion requirements
+
+The egui/eframe glow renderer is GPU accelerated. Hardware video codecs have
+not been integrated or verified. Foreground decorative motion follows normal
+refresh scheduling. Inactive windows and the reduced-resource preference pace
+decorative updates. Animated content and live call media require separate
+profiling. Improvements must be measured on a real desktop before claiming
+lower compute use or smoother frame delivery.
+
+## Release status
+
+All Actions artifacts produced before completion of the acceptance gates are
+development builds. They are not the final deliverable and must not be presented
+as production-ready or placed in Downloads under a final-release claim.

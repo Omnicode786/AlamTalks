@@ -84,6 +84,10 @@ impl AppDirs {
         }
     }
 
+    pub fn workspace_file(&self) -> PathBuf {
+        self.config.join("workspace.json")
+    }
+
     pub fn settings_file(&self) -> PathBuf {
         self.config.join("settings.json")
     }

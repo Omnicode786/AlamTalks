@@ -12,7 +12,10 @@ mod persistence_tests {
 
     #[test]
     fn workspace_json_preserves_identity_and_pinned_placement() {
-        let key = ConversationKey { account: "1".into(), chat: "synthetic".into() };
+        let key = ConversationKey {
+            account: "1".into(),
+            chat: "synthetic".into(),
+        };
         let mut original = Workspace::default();
         original.detach(key).placement.always_on_top = true;
         let json = serde_json::to_vec(&original).unwrap();

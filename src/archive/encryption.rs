@@ -308,12 +308,17 @@ pub(super) fn snapshot_before_schema_change(
     source.execute(
         "ATTACH DATABASE ?1 AS alamtalk_recovery KEY ?2",
         rusqlite::params![
-            staging.path().to_str().context("Snapshot path is not UTF-8")?,
+            staging
+                .path()
+                .to_str()
+                .context("Snapshot path is not UTF-8")?,
             &*key_literal(key)
         ],
     )?;
     let exported = (|| -> Result<()> {
-        source.query_row("SELECT sqlcipher_export('alamtalk_recovery')", [], |_| Ok(()))?;
+        source.query_row("SELECT sqlcipher_export('alamtalk_recovery')", [], |_| {
+            Ok(())
+        })?;
         for pragma in ["user_version", "application_id"] {
             let value: i64 = source.pragma_query_value(None, pragma, |row| row.get(0))?;
             source.pragma_update(Some("alamtalk_recovery"), pragma, value)?;
@@ -324,9 +329,11 @@ pub(super) fn snapshot_before_schema_change(
     exported?;
     detached?;
     let verified = keyed(staging.path(), key)?;
-    let integrity: String =
-        verified.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
-    ensure!(integrity == "ok", "Recovery snapshot failed its integrity check");
+    let integrity: String = verified.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+    ensure!(
+        integrity == "ok",
+        "Recovery snapshot failed its integrity check"
+    );
     drop(verified);
     staging.as_file().sync_all()?;
     let snapshot = path.with_extension(format!("db.before-schema-{target_version}"));
@@ -651,7 +658,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod snapshot_tests {
     use super::*;
@@ -662,16 +668,26 @@ mod snapshot_tests {
         let path = root.path().join("synthetic.db");
         let key = [17_u8; 32];
         let source = open(&path, &key).unwrap();
-        source.execute_batch(
-            "CREATE TABLE messages (value TEXT); INSERT INTO messages VALUES ('synthetic');",
-        ).unwrap();
+        source
+            .execute_batch(
+                "CREATE TABLE messages (value TEXT); INSERT INTO messages VALUES ('synthetic');",
+            )
+            .unwrap();
         snapshot_before_schema_change(&path, &key, &source, 1).unwrap();
         let snapshot = path.with_extension("db.before-schema-1");
-        assert!(!std::fs::read(&snapshot).unwrap().starts_with(b"SQLite format 3"));
+        assert!(
+            !std::fs::read(&snapshot)
+                .unwrap()
+                .starts_with(b"SQLite format 3")
+        );
         let restored = keyed(&snapshot, &key).unwrap();
-        let count: i64 = restored.query_row("SELECT count(*) FROM messages", [], |row| row.get(0)).unwrap();
+        let count: i64 = restored
+            .query_row("SELECT count(*) FROM messages", [], |row| row.get(0))
+            .unwrap();
         assert_eq!(count, 1);
-        let version: i64 = restored.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
+        let version: i64 = restored
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
         assert_eq!(version, 0);
     }
 }

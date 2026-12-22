@@ -60,6 +60,49 @@ pub struct Workspace {
 }
 
 impl Workspace {
+    /// Load metadata without accepting a newer incompatible schema.
+    pub fn load(path: &std::path::Path) -> anyhow::Result<Self> {
+        #[derive(Deserialize)]
+        struct Stored {
+            schema_version: u32,
+            workspace: Workspace,
+        }
+        let file = match std::fs::File::open(path) {
+            Ok(file) => file,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(Self::default());
+            }
+            Err(error) => return Err(error.into()),
+        };
+        let stored: Stored = serde_json::from_reader(file)?;
+        anyhow::ensure!(stored.schema_version == 1, "Unsupported workspace version");
+        Ok(stored.workspace)
+    }
+
+    /// Atomically save layout metadata. Retain the previous metadata file for
+    /// recovery. Drafts, credentials and conversation content never go here.
+    pub fn save(&self, path: &std::path::Path) -> anyhow::Result<()> {
+        #[derive(Serialize)]
+        struct Stored<'a> {
+            schema_version: u32,
+            workspace: &'a Workspace,
+        }
+        let parent = path.parent().ok_or_else(|| anyhow::anyhow!("Workspace has no folder"))?;
+        std::fs::create_dir_all(parent)?;
+        let mut staging = tempfile::NamedTempFile::new_in(parent)?;
+        serde_json::to_writer(&mut staging, &Stored { schema_version: 1, workspace: self })?;
+        staging.as_file().sync_all()?;
+        if path.try_exists()? {
+            let mut source = std::fs::File::open(path)?;
+            let mut previous = tempfile::NamedTempFile::new_in(parent)?;
+            std::io::copy(&mut source, &mut previous)?;
+            previous.as_file().sync_all()?;
+            previous.persist(path.with_extension("json.previous"))?;
+        }
+        staging.persist(path)?;
+        Ok(())
+    }
+
     pub fn detach(&mut self, key: ConversationKey) -> &mut DetachedConversation {
         self.detached.entry(key).or_default()
     }
@@ -109,6 +152,27 @@ mod tests {
         workspace.remove_account("1");
         assert_eq!(workspace.detached().count(), 1);
         assert!(workspace.return_to_main(&key("2")).is_some());
+    }
+
+    #[test]
+    fn saves_atomically_and_keeps_previous_layout_for_recovery() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("workspace.json");
+        let mut first = Workspace::default();
+        first.detach(key("1"));
+        first.save(&path).unwrap();
+        assert_eq!(Workspace::load(&path).unwrap(), first);
+        let mut second = first.clone();
+        second.detach(key("2"));
+        second.save(&path).unwrap();
+        assert_eq!(Workspace::load(&path).unwrap(), second);
+        assert_eq!(
+            Workspace::load(&path.with_extension("json.previous")).unwrap(),
+            first
+        );
+        std::fs::write(&path, br#"{"schema_version":2,"workspace":{"detached":[]}}"#).unwrap();
+        assert!(Workspace::load(&path).is_err());
+        assert!(path.exists());
     }
 
     #[test]

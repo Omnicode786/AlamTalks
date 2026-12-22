@@ -703,8 +703,7 @@ impl Archive {
 
     fn prepare(connection: Connection) -> Result<Self> {
         const SCHEMA_VERSION: i64 = 1;
-        let version: i64 =
-            connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         if version > SCHEMA_VERSION {
             return Err(rusqlite::Error::SqliteFailure(
                 rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_MISMATCH),
@@ -8356,7 +8355,6 @@ mod media_path_tests {
     }
 }
 
-
 #[cfg(test)]
 mod alamtalk_schema_tests {
     use super::*;
@@ -8373,7 +8371,9 @@ mod alamtalk_schema_tests {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("synthetic.db");
         let connection = Connection::open(&path).unwrap();
-        connection.execute_batch("CREATE TABLE chats (wrong INTEGER)").unwrap();
+        connection
+            .execute_batch("CREATE TABLE chats (wrong INTEGER)")
+            .unwrap();
         assert!(Archive::prepare(connection).is_err());
         let recovered = Connection::open(&path).unwrap();
         let messages: i64 = recovered

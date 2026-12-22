@@ -73,7 +73,12 @@ pub fn drag_files(paths: &[PathBuf]) -> anyhow::Result<()> {
     // Concurrent cache cleanup cannot remove a file a drop target is reading.
     let _files: Vec<_> = paths
         .iter()
-        .map(|path| std::fs::OpenOptions::new().read(true).share_mode(3).open(path))
+        .map(|path| {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(3)
+                .open(path)
+        })
         .collect::<std::io::Result<_>>()?;
     let data = data_object(paths)?;
     unsafe { SHDoDragDrop(None, &data, None::<&IDropSource>, DROPEFFECT_COPY)? };

@@ -34,6 +34,7 @@ pub mod image_cache;
 pub mod image_preview;
 pub mod ime;
 pub mod lottie;
+pub mod local_pins;
 #[cfg(target_os = "macos")]
 pub mod macos;
 pub mod markup;
@@ -69,3 +70,6 @@ pub mod voice;
 pub mod wallpaper;
 
 pub mod workspace;
+
+#[cfg(windows)]
+pub mod windows_drag;

@@ -3254,6 +3254,8 @@ pub enum Action {
     PreviewSticker(PathBuf),
     CloseStickerPreview,
     OpenFile(PathBuf),
+    #[cfg(windows)]
+    DragFiles(Vec<PathBuf>),
     /// Opens AlamTalk's log, or shows it in its folder when no application
     /// takes it, and says so when neither works.
     OpenLog(PathBuf),
@@ -3504,6 +3506,8 @@ pub enum Action {
     /// Clears a chat's messages here and on the phone, keeping the chat.
     ClearChat(ChatId),
     SetPinned(ChatId, bool),
+    SetLocalPinned(ChatId, bool),
+    MoveLocalPin(ChatId, isize),
     /// Pins or unpins one message for everyone in the chat.
     SetMessagePinned {
         chat: ChatId,

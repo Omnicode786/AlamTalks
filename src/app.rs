@@ -3815,8 +3815,11 @@ impl App {
             .collect();
         // The Favorites chip keeps the phone's order below the pinned chats.
         let favorites_order = self.favorites_order();
+        let local_positions = self.account().settings.local_pins.positions();
         chats.sort_by(|(_, a), (_, b)| {
-            b.pinned.cmp(&a.pinned).then_with(|| {
+            let local_a = local_positions.get(a.id.as_str()).copied().unwrap_or(usize::MAX);
+            let local_b = local_positions.get(b.id.as_str()).copied().unwrap_or(usize::MAX);
+            local_a.cmp(&local_b).then_with(|| b.pinned.cmp(&a.pinned)).then_with(|| {
                 if a.pinned && b.pinned {
                     b.pinned_at.cmp(&a.pinned_at).then(a.id.cmp(&b.id))
                 } else if favorites_order {
@@ -9010,6 +9013,13 @@ impl App {
                     preview.show_album_item(path, item.id.clone(), item.card);
                 }
             }
+            #[cfg(windows)]
+            Action::DragFiles(paths) => {
+                if crate::windows_drag::drag_files(&paths).is_err() {
+                    log::warn!("Native attachment drag failed");
+                    self.toast_error("Could not drag the attachment");
+                }
+            }
             Action::OpenFile(path) => self.open_in_another_app(path, |path| {
                 open::that_detached(path).map_err(|error| error.to_string())
             }),
@@ -10110,6 +10120,14 @@ impl App {
             // The messages go once the phone confirmed, through
             // `Event::ChatCleared`; the chat stays either way.
             Action::ClearChat(chat) => self.backend.send(Command::ClearChat(chat)),
+            Action::SetLocalPinned(chat, pinned) => {
+                self.accounts[self.active].settings.local_pins.set(chat, pinned);
+                self.accounts[self.active].settings_dirty = true;
+            }
+            Action::MoveLocalPin(chat, delta) => {
+                self.accounts[self.active].settings.local_pins.move_by(&chat, delta);
+                self.accounts[self.active].settings_dirty = true;
+            }
             Action::SetPinned(chat, pinned) => {
                 if pinned && self.pinned_count() >= self.pin_limit {
                     self.toast(format!("You can only pin {} chats", self.pin_limit));

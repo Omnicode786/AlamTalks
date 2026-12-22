@@ -82,3 +82,11 @@ as production-ready or placed in Downloads under a final-release claim.
 The ownership model is not yet connected to native detached conversation views.
 Tabs, splits, native outgoing drag-and-drop and full workspace restoration are
 not implemented. Performance improvements have not been benchmarked.
+
+## Additional work awaiting Windows verification
+
+- Local conversation pins, scoped to each account, with persistent order and
+  explicit local pin/unpin/move controls. WhatsApp pins keep their existing path.
+- Native Shell file drag source and a draggable downloaded document card.
+  Explorer/Outlook interoperability tests, dragging uncached files, media cards
+  and native multi-file drag interaction are still pending.

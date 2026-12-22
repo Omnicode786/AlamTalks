@@ -954,6 +954,7 @@ impl Settings {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AccountSettings {
+    pub local_pins: crate::local_pins::LocalPins,
     pub send_read_receipts: bool,
     pub send_typing: bool,
     #[serde(alias = "auto_download_images")]
@@ -980,6 +981,7 @@ pub struct AccountSettings {
 impl Default for AccountSettings {
     fn default() -> Self {
         Self {
+            local_pins: Default::default(),
             send_read_receipts: true,
             send_typing: true,
             auto_download: true,

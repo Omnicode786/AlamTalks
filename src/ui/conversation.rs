@@ -12359,7 +12359,11 @@ fn attachment(
         .interact(
             response.rect,
             ui.scope_id().with(("attachment", &message.id)),
-            Sense::click(),
+            if cfg!(windows) && media.path.is_some() {
+                Sense::click_and_drag()
+            } else {
+                Sense::click()
+            },
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     let response = if cut {
@@ -12367,6 +12371,10 @@ fn attachment(
     } else {
         response
     };
+    #[cfg(windows)]
+    if response.drag_started() && let Some(path) = &media.path {
+        actions.push(Action::DragFiles(vec![path.clone()]));
+    }
     if response.clicked() && !auto {
         match &media.path {
             Some(path) => actions.push(Action::OpenFile(path.clone())),

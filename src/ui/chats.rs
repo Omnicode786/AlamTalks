@@ -2590,6 +2590,22 @@ fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
     {
         app.actions.push(Action::MarkUnread(chat.id.clone()));
     }
+    let local_pinned = app.account().settings.local_pins.contains(&chat.id);
+    if super::menu::item(
+        ui,
+        Some(if local_pinned { Icon::PinOff } else { Icon::Pin }),
+        if local_pinned { "Unpin locally" } else { "Pin locally (this account on this PC)" },
+    ) {
+        app.actions.push(Action::SetLocalPinned(chat.id.clone(), !local_pinned));
+    }
+    if local_pinned {
+        if super::menu::item(ui, None, "Move local pin up") {
+            app.actions.push(Action::MoveLocalPin(chat.id.clone(), -1));
+        }
+        if super::menu::item(ui, None, "Move local pin down") {
+            app.actions.push(Action::MoveLocalPin(chat.id.clone(), 1));
+        }
+    }
     let pin_label = if chat.pinned {
         crate::i18n::gettext(locale, "Unpin")
     } else {

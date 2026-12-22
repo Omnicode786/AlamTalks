@@ -1,0 +1,40 @@
+# Alam ki Chats implementation record
+
+The baseline is upstream commit 010403fc964893f66a0ee3c8b28aa3360d9701ef.
+Upstream remains https://github.com/crmne/zapfast.
+The original MIT license and dependency notices are retained.
+Heavy compilation runs only on GitHub Actions.
+
+## Acceptance gates
+
+All items require evidence before completion is claimed.
+
+- Reproducible baseline Windows build, lint and mock tests.
+- Complete independent branding and per-user EXE installer.
+- Independent chat windows sharing one backend per account.
+- Window pinning, incoming and outgoing native file dragging.
+- Tabs, splits and persistent workspace restoration.
+- Authorized incoming and outgoing voice and video call tests.
+- Search, offline recovery, media and storage controls.
+- Measured desktop performance, accessibility and installer checks.
+
+## Additional requirements
+
+1. Upstream updates use a dedicated integration change, compare dependency
+   revisions and retain focused regression tests. Never merge upstream release
+   credentials, identifiers, update destinations or publishing jobs blindly.
+2. Database migrations must be transactional and versioned. Before a migration,
+   checkpoint SQLite and create a consistent backup. Never copy an active database
+   without its WAL or mix account keys. Test fixtures only.
+3. Persist recoverable drafts and workspace metadata atomically. Recovery must
+   never submit drafts automatically.
+4. Provide a reduced-resource preset controlling animation and media work while
+   preserving message delivery, notifications and active calls.
+5. Rollback requires a matching executable and compatible data snapshot. Preserve
+   old installers. Refuse opening a newer incompatible schema with an older build.
+
+## Current limitations
+
+This record starts before the baseline remote build has finished.
+Features above are requirements, not claims of implementation.
+Live calling, desktop UI automation and benchmarks are pending.

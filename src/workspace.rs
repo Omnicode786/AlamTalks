@@ -38,8 +38,8 @@ impl WindowPlacement {
             if !position[axis].is_finite() {
                 position[axis] = origin[axis];
             }
-            position[axis] = position[axis]
-                .clamp(origin[axis], origin[axis] + extent[axis] - size[axis]);
+            position[axis] =
+                position[axis].clamp(origin[axis], origin[axis] + extent[axis] - size[axis]);
         }
         self.position = Some(position);
         self.size = Some(size);

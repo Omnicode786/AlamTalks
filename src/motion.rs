@@ -23,7 +23,10 @@ pub use fastframe_ui::motion::{STEP, screen_reader_attached};
 /// Store the preference once per frame, shared by decorative animation sites.
 pub fn configure(ctx: &egui::Context, reduced_resource: bool) {
     ctx.data_mut(|data| {
-        data.insert_temp(egui::Id::unique("alamtalk-reduced-resource"), reduced_resource);
+        data.insert_temp(
+            egui::Id::unique("alamtalk-reduced-resource"),
+            reduced_resource,
+        );
     });
     let duration = if reduced_resource { 0.0 } else { 0.12 };
     if ctx.global_style().animation_time != duration {

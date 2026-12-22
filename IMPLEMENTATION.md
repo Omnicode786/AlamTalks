@@ -67,3 +67,18 @@ lower compute use or smoother frame delivery.
 All Actions artifacts produced before completion of the acceptance gates are
 development builds. They are not the final deliverable and must not be presented
 as production-ready or placed in Downloads under a final-release claim.
+
+## Implemented development changes
+
+- Private repository and pinned Windows build Actions.
+- AlamTalk UI text, application icon and translated brand strings.
+- Windows data rooted under the user's local AlamTalk folder.
+- Per-user installer and portable package recipe, with runtime files.
+- Runner installer/uninstaller test preserving a synthetic data fixture.
+- Reduced-resource preference and inactive decorative frame pacing.
+- Periodic draft checkpoint scheduling through the existing encrypted archive.
+- Conversation ownership and window-placement model with focused tests.
+
+The ownership model is not yet connected to native detached conversation views.
+Tabs, splits, native outgoing drag-and-drop and full workspace restoration are
+not implemented. Performance improvements have not been benchmarked.

@@ -26,9 +26,10 @@ impl DraftCheckpoint {
             self.dirty_since = None;
             return None;
         };
-        let changed = self.snapshot.as_ref().is_none_or(|(a, c, t)| {
-            a != account || c != chat || t != text
-        });
+        let changed = self
+            .snapshot
+            .as_ref()
+            .is_none_or(|(a, c, t)| a != account || c != chat || t != text);
         if changed {
             self.snapshot = Some((account.to_owned(), chat.to_owned(), text.to_owned()));
             self.dirty_since.get_or_insert(now);
@@ -68,7 +69,10 @@ mod tests {
     fn edits_are_not_saved_as_drafts_and_account_switches_are_detected() {
         let mut checkpoint = DraftCheckpoint::default();
         let start = Instant::now();
-        assert_eq!(checkpoint.observe("1", Some("chat"), "a", true, start), None);
+        assert_eq!(
+            checkpoint.observe("1", Some("chat"), "a", true, start),
+            None
+        );
         checkpoint.observe("1", Some("chat"), "a", false, start);
         checkpoint.observe("1", Some("chat"), "a", false, start + INTERVAL);
         assert_eq!(

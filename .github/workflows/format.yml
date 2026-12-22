@@ -12,6 +12,10 @@ jobs:
         with:
           toolchain: 1.98.0
           components: rustfmt
+      - name: Draft checkpoint scheduler tests
+        run: |
+          rustc --edition=2024 --test src/recovery.rs -o "$RUNNER_TEMP/recovery-tests"
+          "$RUNNER_TEMP/recovery-tests"
       - name: Format and produce patch
         run: |
           cargo fmt --all

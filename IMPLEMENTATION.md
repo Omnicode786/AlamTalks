@@ -102,3 +102,12 @@ existing keyring key. Ordinary media cleanup must never include these files.
 
 This supports data-preserving upgrades and deliberate rollback. A complete
 rollback interface and installer release history remain pending.
+
+The dependency advisory audit passed on Actions run 51162116293.
+This covers known advisories in the locked dependency graph and is not a
+complete application security audit.
+
+The isolated model harness reuses a lockfile seeded from the application so
+it can resolve the exact pinned Serde release even after that release was
+yanked from new dependency resolution. The full application continues to use
+its original locked dependency graph.

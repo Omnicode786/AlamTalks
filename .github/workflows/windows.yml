@@ -35,15 +35,40 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -property installationPath
+          $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw 'VC runtime directory was not found' }
+          Copy-Item "$($crt.FullName)/*.dll" target/release/
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { throw 'Inno Setup is missing from the runner image' }
           & $iscc packaging/windows/alamtalk.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Compress-Archive -Path target/release/AlamTalk.exe,LICENSE,THIRD-PARTY-NOTICES.md,README.md -DestinationPath dist/AlamTalk-Portable-x64.zip
-          Get-ChildItem dist -File | ForEach-Object {
+          $portable = @("target/release/AlamTalk.exe", "LICENSE", "THIRD-PARTY-NOTICES.md", "README.md")
+          $portable += @(Get-ChildItem target/release/*.dll -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          Compress-Archive -Path $portable -DestinationPath dist/AlamTalk-Portable-x64.zip
+          $checksums = Get-ChildItem dist -File | Where-Object Extension -In ".exe", ".zip" | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
-            "$hash  $($_.Name)" | Add-Content -Encoding ascii dist/checksums.sha256
+            "$hash  $($_.Name)"
           }
+          $checksums | Set-Content -Encoding ascii dist/checksums.sha256
+      - name: Installer smoke test on the runner
+        shell: pwsh
+        run: |
+          $install = Join-Path $env:RUNNER_TEMP "AlamTalk-install-test"
+          $fixture = Join-Path $env:LOCALAPPDATA "AlamTalk/installer-fixture.txt"
+          New-Item -ItemType Directory -Force (Split-Path $fixture) | Out-Null
+          Set-Content -LiteralPath $fixture -Value "preserve this synthetic fixture"
+          $setup = Start-Process -FilePath dist/AlamTalk-Setup-x64.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`"" -WindowStyle Hidden -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer failed with $($setup.ExitCode)" }
+          $exe = Join-Path $install "AlamTalk.exe"
+          if ((Get-FileHash $exe).Hash -ne (Get-FileHash target/release/AlamTalk.exe).Hash) { throw 'Installed executable differs' }
+          & $exe --help
+          if ($LASTEXITCODE -ne 0) { throw 'Installed CLI startup failed' }
+          $uninstall = Start-Process -FilePath "$install/unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -WindowStyle Hidden -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw 'Uninstaller failed' }
+          if (Test-Path $exe) { throw 'Executable remains after uninstall' }
+          if (!(Test-Path $fixture)) { throw 'Uninstaller removed user data' }
       - name: Upload executable
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

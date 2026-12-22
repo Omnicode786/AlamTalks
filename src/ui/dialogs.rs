@@ -1092,6 +1092,12 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         theme::mark(ui, logo.center(), 44.0);
         ui.vertical(|ui| {
             theme::text(ui, "AlamTalk", theme::bold(17.0), palette.text);
+            theme::paragraph(
+                ui,
+                "Independent, unofficial WhatsApp-compatible client. Based on ZapFast by Carmine Paolino.",
+                theme::regular(12.0),
+                palette.secondary,
+            );
             let version_label = crate::i18n::gettext(app.locale, "Version {version}")
                 .replace("{version}", env!("CARGO_PKG_VERSION"));
             theme::text(ui, version_label, theme::regular(13.0), palette.secondary);

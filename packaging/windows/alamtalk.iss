@@ -27,6 +27,7 @@ LicenseFile=..\..\LICENSE
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
 Source: "..\..\target\release\AlamTalk.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\target\release\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\..\LICENSE"; DestDir: "{app}"
 Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
 Source: "..\..\README.md"; DestDir: "{app}"

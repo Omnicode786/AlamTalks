@@ -63,6 +63,8 @@ pub struct ArchivedSticker {
     pub raw: Option<Vec<u8>>,
 }
 
+const SCHEMA_VERSION: i64 = 1;
+
 pub struct Archive {
     connection: Connection,
 }
@@ -651,7 +653,7 @@ impl Archive {
 
     fn open_with_key(path: &Path, key: &[u8; 32]) -> anyhow::Result<Self> {
         let connection = encryption::open(path, key)?;
-        encryption::snapshot_before_schema_change(path, key, &connection, 1)?;
+        encryption::snapshot_before_schema_change(path, key, &connection, SCHEMA_VERSION)?;
         Ok(Self::prepare(connection)?)
     }
 
@@ -702,7 +704,6 @@ impl Archive {
     }
 
     fn prepare(connection: Connection) -> Result<Self> {
-        const SCHEMA_VERSION: i64 = 1;
         let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         if version > SCHEMA_VERSION {
             return Err(rusqlite::Error::SqliteFailure(

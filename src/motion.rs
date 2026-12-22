@@ -35,7 +35,7 @@ pub fn configure(ctx: &egui::Context, reduced_resource: bool) {
     }
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, not(test)))]
 fn system_reduced_motion(ctx: &egui::Context) -> bool {
     use std::time::{Duration, Instant};
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -64,7 +64,7 @@ fn system_reduced_motion(ctx: &egui::Context) -> bool {
     reduced
 }
 
-#[cfg(not(windows))]
+#[cfg(any(not(windows), test))]
 fn system_reduced_motion(_ctx: &egui::Context) -> bool {
     false
 }

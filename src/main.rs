@@ -12,7 +12,7 @@ mod windows_input;
 
 /// A fast, native WhatsApp client.
 #[derive(Debug, Parser)]
-#[command(name = "zapfast", version, about)]
+#[command(name = "AlamTalk", version, about)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Control>,
@@ -298,7 +298,7 @@ fn run() -> eframe::Result<()> {
     // later real launch from adopting the existing FastsApp session.
     let demo_root = demo.then(|| {
         std::env::temp_dir().join(format!(
-            "zapfast-demo-{}-{}",
+            "alamtalk-demo-{}-{}",
             std::process::id(),
             jiff::Timestamp::now().as_millisecond(),
         ))
@@ -317,7 +317,7 @@ fn run() -> eframe::Result<()> {
     // directories have been created and secured successfully.
     dirs.ensure()
         .map_err(|error| eframe::Error::AppCreation(error.into()))?;
-    let logging = fastframe_log::Logging::new("zapfast", env!("CARGO_PKG_VERSION"))
+    let logging = fastframe_log::Logging::new("AlamTalk", env!("CARGO_PKG_VERSION"))
         .filter(default_filter)
         .panic_log(dirs.panic_log())
         .redact(redact_protocol);
@@ -341,7 +341,7 @@ fn run() -> eframe::Result<()> {
     // anything opens or lists a device.
     let _ = fastframe_audio::set_app_info(fastframe_audio::AppInfo {
         name: "AlamTalk".into(),
-        icon: Some("zapfast".into()),
+        icon: Some("alamtalk".into()),
     });
     let settings = settings::Settings::load(&dirs.settings_file());
     zapfast::util::prepare_phone_formats();
@@ -662,7 +662,7 @@ fn native_options(
     let viewport = egui::ViewportBuilder::default()
         .with_title(if demo { "AlamTalk Demo" } else { "AlamTalk" })
         .with_app_id(if demo {
-            "zapfast-demo".to_owned()
+            "alamtalk-demo".to_owned()
         } else {
             fastframe_desktop::desktop_entry("zapfast")
         });

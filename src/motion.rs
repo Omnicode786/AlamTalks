@@ -22,6 +22,7 @@ pub use fastframe_ui::motion::{STEP, screen_reader_attached};
 
 /// Store the preference once per frame, shared by decorative animation sites.
 pub fn configure(ctx: &egui::Context, reduced_resource: bool) {
+    let reduced_resource = reduced_resource || system_reduced_motion(ctx);
     ctx.data_mut(|data| {
         data.insert_temp(
             egui::Id::unique("alamtalk-reduced-resource"),
@@ -32,6 +33,40 @@ pub fn configure(ctx: &egui::Context, reduced_resource: bool) {
     if ctx.global_style().animation_time != duration {
         ctx.global_style_mut(|style| style.animation_time = duration);
     }
+}
+
+#[cfg(windows)]
+fn system_reduced_motion(ctx: &egui::Context) -> bool {
+    use std::time::{Duration, Instant};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
+    };
+
+    let id = egui::Id::unique("alamtalk-system-motion");
+    let cached = ctx.data(|data| data.get_temp::<(Instant, bool)>(id));
+    if let Some((time, reduced)) = cached
+        && time.elapsed() < Duration::from_secs(5)
+    {
+        return reduced;
+    }
+    // BOOL is a signed 32-bit value. Querying never changes a Windows setting.
+    let mut enabled = 1_i32;
+    let result = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&mut enabled as *mut i32).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    let reduced = result.is_ok() && enabled == 0;
+    ctx.data_mut(|data| data.insert_temp(id, (Instant::now(), reduced)));
+    reduced
+}
+
+#[cfg(not(windows))]
+fn system_reduced_motion(_ctx: &egui::Context) -> bool {
+    false
 }
 
 fn decorative_delay(

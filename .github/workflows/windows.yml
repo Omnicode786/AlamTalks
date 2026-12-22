@@ -1,4 +1,4 @@
-name: Alam Windows
+name: AlamTalk Windows
 on:
   push:
     branches: [main]
@@ -31,9 +31,22 @@ jobs:
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: Release build
         run: cargo build --locked --release
+      - name: Package installer and portable archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw 'Inno Setup is missing from the runner image' }
+          & $iscc packaging/windows/alamtalk.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path target/release/AlamTalk.exe,LICENSE,THIRD-PARTY-NOTICES.md,README.md -DestinationPath dist/AlamTalk-Portable-x64.zip
+          Get-ChildItem dist -File | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Add-Content -Encoding ascii dist/checksums.sha256
+          }
       - name: Upload executable
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: windows-baseline
-          path: target/release/zapfast.exe
+          name: AlamTalk-Windows-x64
+          path: dist/*
           retention-days: 7

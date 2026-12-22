@@ -1,0 +1,37 @@
+#ifndef Version
+#define Version "0.22.1"
+#endif
+[Setup]
+AppId={{B92542B5-900A-49E0-BD41-1FC0AC1E3711}
+AppName=AlamTalk
+AppVersion={#Version}
+AppPublisher=AlamTalk
+AppPublisherURL=https://github.com/Omnicode786/alam-ki-chats
+AppUserModelID=com.alamtalk.desktop
+DefaultDirName={localappdata}\Programs\AlamTalk
+DefaultGroupName=AlamTalk
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir=..\..\dist
+OutputBaseFilename=AlamTalk-Setup-x64
+SetupIconFile=zapfast.ico
+UninstallDisplayIcon={app}\AlamTalk.exe
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+RestartApplications=no
+LicenseFile=..\..\LICENSE
+[Tasks]
+Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
+[Files]
+Source: "..\..\target\release\AlamTalk.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"
+Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
+Source: "..\..\README.md"; DestDir: "{app}"
+[Icons]
+Name: "{group}\AlamTalk"; Filename: "{app}\AlamTalk.exe"; AppUserModelID: "com.alamtalk.desktop"
+Name: "{autodesktop}\AlamTalk"; Filename: "{app}\AlamTalk.exe"; Tasks: desktopicon; AppUserModelID: "com.alamtalk.desktop"
+[Run]
+Filename: "{app}\AlamTalk.exe"; Description: "Launch AlamTalk"; Flags: nowait postinstall skipifsilent

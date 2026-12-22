@@ -1,4 +1,4 @@
-# Alam ki Chats implementation record
+# AlamTalk implementation record
 
 The baseline is upstream commit 010403fc964893f66a0ee3c8b28aa3360d9701ef.
 Upstream remains https://github.com/crmne/zapfast.
@@ -38,3 +38,17 @@ All items require evidence before completion is claimed.
 This record starts before the baseline remote build has finished.
 Features above are requirements, not claims of implementation.
 Live calling, desktop UI automation and benchmarks are pending.
+
+## Conversation ownership
+
+A chat detaches into one chat-only window. There is at most one live view for
+an account/chat pair. Selecting that contact in the main list closes the detached
+window and returns its draft, attachments and scroll position to the main pane.
+The backend, database and account connection remain shared.
+
+## Baseline history
+
+The development root records the exact upstream revision. Upstream history
+remains accessible through the upstream remote. The initial development commit
+is a source snapshot to limit local history transfer. Original copyright and
+MIT attribution are retained.

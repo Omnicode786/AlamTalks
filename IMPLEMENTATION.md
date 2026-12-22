@@ -111,3 +111,23 @@ The isolated model harness reuses a lockfile seeded from the application so
 it can resolve the exact pinned Serde release even after that release was
 yanked from new dependency resolution. The full application continues to use
 its original locked dependency graph.
+
+## Verified focused checks
+
+Actions run 51164570927 passed eight model tests, including conversation
+ownership, account isolation, persistent workspace JSON, previous-layout recovery,
+local pins and draft scheduling. Its source-format step produced a patch, which
+was applied afterward. The Windows application tests remain in progress.
+
+## Animation changes awaiting application tests
+
+Animation previews now bound both axes, avoid an intermediate RGBA clone and
+account for resident texture bytes when trimming inactive entries. Visible
+playback is protected from eviction. These changes do not establish a measured
+frame-rate or power improvement.
+
+## Build naming
+
+The Rust package and executable target are alamtalk. Packaging writes the
+user-facing executable as AlamTalk.exe and uses the same name in shortcuts,
+installer metadata, notifications and UI.

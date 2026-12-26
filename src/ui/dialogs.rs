@@ -2526,11 +2526,12 @@ fn command_palette(app: &mut App, ui: &mut egui::Ui) {
         .max_height(420.0)
         .show(ui, |ui| {
             for command in crate::shortcuts::ShortcutCommand::ALL {
-                if needle.is_empty() || crate::util::search_key(command.label()).contains(&needle) {
-                    if ui.button(command.label()).clicked() {
-                        selected = Some(crate::shortcuts::actions(app, *command));
-                    }
-                }
+            if (needle.is_empty()
+    || crate::util::search_key(command.label()).contains(&needle))
+    && ui.button(command.label()).clicked()
+{
+    selected = Some(crate::shortcuts::actions(app, *command));
+}
             }
             ui.separator();
             ui.label("Saved searches");

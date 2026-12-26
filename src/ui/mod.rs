@@ -1057,6 +1057,62 @@ fn window_chrome(app: &App, ui: &mut egui::Ui) {
     fastframe_titlebar::resize(ui);
 }
 
+
+
+fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
+    let ctx = ui.ctx().clone();
+    if app.view_accepts_input(&ctx) {
+        keys::handle(app, &ctx);
+    }
+    if !app.is_linked() {
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.label("Reconnect this account in the main Alam Talk window.");
+        });
+        return;
+    }
+    call::strip(app, ui);
+    let search_overlay = pane::show(app, ui);
+    let info_overlay = info::show(app, ui);
+    egui::CentralPanel::default()
+        .frame(central_frame(app))
+        .show(ui, |ui| {
+            conversation::show(app, ui);
+        });
+    if let Some(region) = search_overlay {
+        pane::show_overlay(app, &ctx, region);
+    }
+    if let Some(region) = info_overlay {
+        info::show_overlay(app, &ctx, region);
+    }
+    picker::show(app, &ctx);
+    dialogs::show(app, &ctx);
+    image_preview::show(app, &ctx);
+    image_preview::show_sticker(app, &ctx);
+    image_editor::show(app, &ctx);
+    viewfinder::show(app, &ctx);
+    overlay::finish(&ctx);
+    drop_target(app, &ctx);
+    toasts(app, &ctx);
+    focus_ring(app, &ctx);
+    announce(app, &ctx);
+    window_chrome(app, ui);
+}
+
+/// Draw a conversation inside a bounded workspace pane.
+pub(crate) fn show_split_pane(app: &mut App, ui: &mut egui::Ui) {
+    let search = pane::show(app, ui);
+    let info = info::show(app, ui);
+    egui::CentralPanel::default()
+        .frame(central_frame(app))
+        .show(ui, |ui| conversation::show(app, ui));
+    if let Some(region) = search {
+        pane::show_overlay(app, ui.ctx(), region);
+    }
+    if let Some(region) = info {
+        info::show_overlay(app, ui.ctx(), region);
+    }
+}
+
 #[cfg(test)]
 mod idle_tests {
     use super::*;
@@ -1843,59 +1899,5 @@ mod idle_tests {
             !shown.iter().any(|text| text == "Message 0"),
             "the oldest never flashes: {shown:?}"
         );
-    }
-}
-
-fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
-    let ctx = ui.ctx().clone();
-    if app.view_accepts_input(&ctx) {
-        keys::handle(app, &ctx);
-    }
-    if !app.is_linked() {
-        egui::CentralPanel::default().show(ui, |ui| {
-            ui.label("Reconnect this account in the main Alam Talk window.");
-        });
-        return;
-    }
-    call::strip(app, ui);
-    let search_overlay = pane::show(app, ui);
-    let info_overlay = info::show(app, ui);
-    egui::CentralPanel::default()
-        .frame(central_frame(app))
-        .show(ui, |ui| {
-            conversation::show(app, ui);
-        });
-    if let Some(region) = search_overlay {
-        pane::show_overlay(app, &ctx, region);
-    }
-    if let Some(region) = info_overlay {
-        info::show_overlay(app, &ctx, region);
-    }
-    picker::show(app, &ctx);
-    dialogs::show(app, &ctx);
-    image_preview::show(app, &ctx);
-    image_preview::show_sticker(app, &ctx);
-    image_editor::show(app, &ctx);
-    viewfinder::show(app, &ctx);
-    overlay::finish(&ctx);
-    drop_target(app, &ctx);
-    toasts(app, &ctx);
-    focus_ring(app, &ctx);
-    announce(app, &ctx);
-    window_chrome(app, ui);
-}
-
-/// Draw a conversation inside a bounded workspace pane.
-pub(crate) fn show_split_pane(app: &mut App, ui: &mut egui::Ui) {
-    let search = pane::show(app, ui);
-    let info = info::show(app, ui);
-    egui::CentralPanel::default()
-        .frame(central_frame(app))
-        .show(ui, |ui| conversation::show(app, ui));
-    if let Some(region) = search {
-        pane::show_overlay(app, ui.ctx(), region);
-    }
-    if let Some(region) = info {
-        info::show_overlay(app, ui.ctx(), region);
     }
 }

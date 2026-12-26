@@ -7239,14 +7239,14 @@ impl App {
 
     /// Opens an eligible chat, parking the previous draft and restoring this chat's composer.
     fn open_chat(&mut self, id: ChatId) {
-        if self.is_detached_conversation() {
-            if self.open_chat.as_deref() != Some(id.as_str()) {
+        if self.is_detached_conversation()
+         && self.open_chat.as_deref() != Some(id.as_str()) {
                 self.conversation_windows
                     .pending_main
                     .push((self.account().id.clone(), Action::OpenChat(id)));
                 return;
             }
-        }
+        
         // Community parent containers are browsed in Communities, not opened as conversations.
         if self
             .chat(&id)

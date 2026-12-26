@@ -1,5 +1,10 @@
 name: AlamTalk Windows
 on:
+  workflow_call:
+    inputs:
+      implementation_complete:
+        type: boolean
+        required: true
   workflow_dispatch:
     inputs:
       implementation_complete:
@@ -22,6 +27,18 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Validate release provenance
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Release commit must belong to main' }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          if ($env:RELEASE_TAG -ne "v$version") { throw 'Release tag and application version differ' }
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
         with:
           toolchain: 1.98.0
@@ -60,6 +77,8 @@ jobs:
           if (Test-Path -LiteralPath target/release/alamtalk.exe) { Remove-Item -LiteralPath target/release/alamtalk.exe }
           cargo build --locked --release --features demo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --locked --release --example updater_smoke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package and verify executable identity
         shell: pwsh
         run: ./packaging/windows/package.ps1
@@ -72,8 +91,16 @@ jobs:
           name: AlamTalk-Windows-x64
           if-no-files-found: error
           path: |
-            dist/AlamTalk-Setup-x64.exe
-            dist/AlamTalk-Portable-x64.zip
+            dist/*.exe
+            dist/*.zip
+            dist/updates.json
             dist/checksums.sha256
             dist/build-info.json
+          retention-days: 7
+      - name: Upload isolated updater test receiver
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: AlamTalk-Updater-Test-Receiver
+          if-no-files-found: error
+          path: target/release/examples/updater_smoke.exe
           retention-days: 7

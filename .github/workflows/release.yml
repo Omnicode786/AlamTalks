@@ -1,0 +1,93 @@
+name: Publish signed Alam Talk updates
+on:
+  workflow_dispatch:
+    inputs:
+      implementation_complete:
+        description: All requested code features are implemented; build and verify without publishing
+        type: boolean
+        required: true
+        default: false
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: (github.event_name == 'release' && !github.event.release.prerelease) || inputs.implementation_complete
+    uses: ./.github/workflows/windows.yml
+    with:
+      implementation_complete: true
+  sign:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: AlamTalk-Windows-x64
+          path: release-assets
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b
+        with:
+          ruby-version: '3.2'
+      - name: Sign and independently verify final package checksums
+        uses: crmne/native-packages/.github/actions/sign-release@dc0cb1586894ca0239c53fd02d4da8064712671c
+        with:
+          directory: release-assets
+          public-key: assets/update-public-key.hex
+        env:
+          NATIVE_PACKAGES_SIGNING_KEY: ${{ secrets.ALAMTALK_UPDATE_SIGNING_KEY }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: AlamTalk-Signed-Windows-x64
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+  verify-upgrade:
+    needs: sign
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: AlamTalk-Signed-Windows-x64
+          path: signed-update
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: AlamTalk-Updater-Test-Receiver
+          path: updater-test
+      - name: Signed download, kept staging, portable and installer upgrade, failed-start rollback
+        shell: pwsh
+        run: |
+          $env:UPDATE_ASSETS = (Resolve-Path signed-update).Path
+          $env:UPDATE_PROBE = (Resolve-Path updater-test/updater_smoke.exe).Path
+          python packaging/windows/verify-updater.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain updater failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: AlamTalk-Updater-Diagnostics
+          path: |
+            ${{ runner.temp }}/AlamTalk-update-verification/**/helper.log
+            ${{ runner.temp }}/AlamTalk-update-verification/**/result.txt
+            ${{ runner.temp }}/AlamTalk-update-verification/**/installer.log
+  publish:
+    if: github.event_name == 'release'
+    needs: verify-upgrade
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: AlamTalk-Signed-Windows-x64
+          path: release-assets
+      - name: Publish complete signed update set
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" release-assets/* --repo "$GITHUB_REPOSITORY"

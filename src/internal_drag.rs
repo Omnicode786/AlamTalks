@@ -337,7 +337,7 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
         crate::image_cache::include(ui.ctx(), &uri, bytes);
         egui::Image::new(uri)
             .fit_to_exact_size(icon.size())
-            .paint_at(&mut overlay, icon);
+            .paint_at(&overlay, icon);
     } else {
         crate::theme::paint_icon(
             &overlay,

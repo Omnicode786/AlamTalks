@@ -17,6 +17,7 @@ jobs:
         with:
           shared-key: windows
           key: windows-x64
+          cache-on-failure: true
       - name: Formatting
         run: cargo fmt --all --check
       - name: Strict Clippy

@@ -56,6 +56,15 @@ if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup is missing from the run
 & $iscc "/DVersion=$($identity.version)" (Join-Path $PSScriptRoot 'alamtalk.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
 Compress-Archive -Path "$portable/*" -DestinationPath (Join-Path $dist 'AlamTalk-Portable-x64.zip')
+$stem = "alamtalk-v$($identity.version)-x86_64-pc-windows-msvc"
+Copy-Item -LiteralPath (Join-Path $dist 'AlamTalk-Setup-x64.exe') -Destination (Join-Path $dist "$stem-setup.exe")
+# fastframe-update requires the versioned directory inside its portable archive.
+$updateRoot = Join-Path $dist $stem
+New-Item -ItemType Directory -Path $updateRoot | Out-Null
+Copy-Item "$portable/*" $updateRoot
+Compress-Archive -LiteralPath $updateRoot -DestinationPath (Join-Path $dist "$stem.zip")
+@{ version = $identity.version; revision = $SourceRevision; application_id = 'com.alamtalk.desktop'; installer = "$stem-setup.exe"; portable = "$stem.zip"; manifest = 'checksums.txt'; signature = 'checksums.txt.sig'; strategy = 'signed-full-package'; data_directory = '%LOCALAPPDATA%/AlamTalk' } |
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dist 'updates.json') -Encoding utf8
 Get-ChildItem -LiteralPath $dist -File | Where-Object Extension -In '.exe', '.zip', '.json' | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
 } | Set-Content -LiteralPath (Join-Path $dist 'checksums.sha256') -Encoding ascii

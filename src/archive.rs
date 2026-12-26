@@ -2271,7 +2271,12 @@ impl Archive {
 
     /// Account-wide attachment and link library, excluding locked chats at
     /// the storage boundary. Search uses the same folded text as chat search.
-    pub fn attachment_library(&self, query: &str, kind: &str, offset: usize) -> Result<Vec<Message>> {
+    pub fn attachment_library(
+        &self,
+        query: &str,
+        kind: &str,
+        offset: usize,
+    ) -> Result<Vec<Message>> {
         let sql = format!("SELECT {BARE_COLUMNS} FROM messages
             WHERE json_valid(content)
               AND chat NOT IN (SELECT id FROM chats WHERE locked = 1)
@@ -2283,7 +2288,12 @@ impl Archive {
                   OR (?2 = 'links' AND json_extract(content, '$.kind') = 'text'))
             ORDER BY timestamp DESC, rowid DESC LIMIT 201 OFFSET ?3");
         let mut statement = self.connection.prepare(&sql)?;
-        statement.query_map(params![search_pattern(query), kind, offset.min(1_000_000) as i64], searched_message)?.collect()
+        statement
+            .query_map(
+                params![search_pattern(query), kind, offset.min(1_000_000) as i64],
+                searched_message,
+            )?
+            .collect()
     }
 
     /// Searches visible message text, filenames, polls, contacts, and places,

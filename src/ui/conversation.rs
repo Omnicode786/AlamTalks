@@ -6697,7 +6697,13 @@ fn natural_text_width(ui: &egui::Ui, view: &View<'_>, message: &Message, cap: f3
         .map(|row| row.row.size.x)
         .fold(0.0, f32::max);
     let last = laid.galley.rows.last().map_or(0.0, |row| row.row.size.x);
-    if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, &crate::i18n::gettext(view.locale, "Bookmark locally")) {
+    if !matches!(message.content, Content::Revoked)
+        && item(
+            ui,
+            Icon::Star,
+            &crate::i18n::gettext(view.locale, "Bookmark locally"),
+        )
+    {
         actions.push(Action::SetLocalBookmark {
             chat: chat.clone(),
             message: message.id.clone(),
@@ -6705,9 +6711,21 @@ fn natural_text_width(ui: &egui::Ui, view: &View<'_>, message: &Message, cap: f3
         });
         ui.close();
     }
-    if cfg!(windows) && message.content.media().is_some_and(|media| media.path.is_none())
-        && item(ui, Icon::Download, &crate::i18n::gettext(view.locale, "Prepare file for dragging")) {
-        actions.push(Action::PrepareAttachmentDrag { chat: chat.clone(), message: message.id.clone() });
+    if cfg!(windows)
+        && message
+            .content
+            .media()
+            .is_some_and(|media| media.path.is_none())
+        && item(
+            ui,
+            Icon::Download,
+            &crate::i18n::gettext(view.locale, "Prepare file for dragging"),
+        )
+    {
+        actions.push(Action::PrepareAttachmentDrag {
+            chat: chat.clone(),
+            message: message.id.clone(),
+        });
         ui.close();
     }
     let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
@@ -8249,7 +8267,13 @@ fn context_menu(
             message: message.id.clone(),
         });
     }
-    if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, &crate::i18n::gettext(view.locale, "Bookmark locally")) {
+    if !matches!(message.content, Content::Revoked)
+        && item(
+            ui,
+            Icon::Star,
+            &crate::i18n::gettext(view.locale, "Bookmark locally"),
+        )
+    {
         actions.push(Action::SetLocalBookmark {
             chat: chat.clone(),
             message: message.id.clone(),
@@ -8257,9 +8281,21 @@ fn context_menu(
         });
         ui.close();
     }
-    if cfg!(windows) && message.content.media().is_some_and(|media| media.path.is_none())
-        && item(ui, Icon::Download, &crate::i18n::gettext(view.locale, "Prepare file for dragging")) {
-        actions.push(Action::PrepareAttachmentDrag { chat: chat.clone(), message: message.id.clone() });
+    if cfg!(windows)
+        && message
+            .content
+            .media()
+            .is_some_and(|media| media.path.is_none())
+        && item(
+            ui,
+            Icon::Download,
+            &crate::i18n::gettext(view.locale, "Prepare file for dragging"),
+        )
+    {
+        actions.push(Action::PrepareAttachmentDrag {
+            chat: chat.clone(),
+            message: message.id.clone(),
+        });
         ui.close();
     }
     let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
@@ -10084,7 +10120,11 @@ fn album_tile(
         }
         if not_sent(message) {
             if !matches!(message.content, Content::Revoked)
-                && item(ui, Icon::Star, &crate::i18n::gettext(view.locale, "Bookmark locally"))
+                && item(
+                    ui,
+                    Icon::Star,
+                    &crate::i18n::gettext(view.locale, "Bookmark locally"),
+                )
             {
                 actions.push(Action::SetLocalBookmark {
                     chat: chat.clone(),
@@ -10093,12 +10133,24 @@ fn album_tile(
                 });
                 ui.close();
             }
-            if cfg!(windows) && message.content.media().is_some_and(|media| media.path.is_none())
-        && item(ui, Icon::Download, &crate::i18n::gettext(view.locale, "Prepare file for dragging")) {
-        actions.push(Action::PrepareAttachmentDrag { chat: chat.clone(), message: message.id.clone() });
-        ui.close();
-    }
-    let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
+            if cfg!(windows)
+                && message
+                    .content
+                    .media()
+                    .is_some_and(|media| media.path.is_none())
+                && item(
+                    ui,
+                    Icon::Download,
+                    &crate::i18n::gettext(view.locale, "Prepare file for dragging"),
+                )
+            {
+                actions.push(Action::PrepareAttachmentDrag {
+                    chat: chat.clone(),
+                    message: message.id.clone(),
+                });
+                ui.close();
+            }
+            let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
             let pinned = view.pins.is_some_and(|ids| ids.contains(&message.id));
             footer_over_picture(ui, view, message, rect, starred, pinned, actions);
         }

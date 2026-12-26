@@ -402,7 +402,12 @@ pub enum Command {
     MediaCacheTrimmed {
         removed: bool,
     },
-    LoadAttachmentLibrary { query: String, kind: String, offset: usize, request: u64 },
+    LoadAttachmentLibrary {
+        query: String,
+        kind: String,
+        offset: usize,
+        request: u64,
+    },
     LoadStarred,
     /// Result of a star or unstar request.
     Starred {
@@ -1441,7 +1446,11 @@ pub enum Event {
         messages: Vec<Message>,
         request: u64,
     },
-    AttachmentLibrary { result: Result<Vec<Message>, String>, offset: usize, request: u64 },
+    AttachmentLibrary {
+        result: Result<Vec<Message>, String>,
+        offset: usize,
+        request: u64,
+    },
     StarredList(Vec<crate::archive::Starred>),
     /// Messages in one chat matching a search, newest first, echoing the
     /// query and range asked for so a stale answer can be told apart.

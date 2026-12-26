@@ -8484,10 +8484,21 @@ impl Worker {
                     self.relocate_media();
                 }
             }
-            Command::LoadAttachmentLibrary { query, kind, offset, request } => {
-                let result = self.archive.attachment_library(&query, &kind, offset)
+            Command::LoadAttachmentLibrary {
+                query,
+                kind,
+                offset,
+                request,
+            } => {
+                let result = self
+                    .archive
+                    .attachment_library(&query, &kind, offset)
                     .map_err(|_| "Could not read the attachment library".to_owned());
-                self.emit(Event::AttachmentLibrary { result, offset, request });
+                self.emit(Event::AttachmentLibrary {
+                    result,
+                    offset,
+                    request,
+                });
             }
             Command::LoadStarred => self.emit_starred(),
             Command::SetStar {

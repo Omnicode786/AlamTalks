@@ -1245,28 +1245,61 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
     // Positions in the account's chats: only the rows on screen are copied,
     // since a row's drawing needs the app mutably.
     let mut order = app.visible_chat_indices();
-    let local: Vec<_> = order.iter().copied().filter(|index| app.account().settings.local_pins.contains(&app.chats[*index].id)).collect();
+    let local: Vec<_> = order
+        .iter()
+        .copied()
+        .filter(|index| {
+            app.account()
+                .settings
+                .local_pins
+                .contains(&app.chats[*index].id)
+        })
+        .collect();
     if !local.is_empty() {
         let only_pins = local.len() == order.len();
-        let height = if only_pins { ui.available_height() - 32.0 } else { ui.available_height() * 0.4 };
-        egui::CollapsingHeader::new("Pinned on this PC").default_open(true).show(ui, |ui| {
-            let mut area = egui::ScrollArea::vertical().id_salt("local-pinned-chats").max_height(height.max(68.0));
-            if let Some(target) = app.scroll_chat_into_view.as_ref()
-                && let Some(index) = local.iter().position(|index| app.chats[*index].id == *target) {
-                area = area.vertical_scroll_offset(index as f32 * theme::ROW_HEIGHT);
-                app.scroll_chat_into_view = None;
-            }
-            area.show_rows(ui, theme::ROW_HEIGHT, local.len(), |ui, range| {
-                for index in range {
-                    let chat = app.chats[local[index]].clone();
-                    let response = ui.push_id(("local-pin", &chat.id), |ui| row(app, ui, &chat)).inner;
-                    ui.ctx().data_mut(|data| data.insert_temp(chat_row_id(&chat.id), response.rect));
-                    if response.clicked() && !app.show_archived { app.actions.push(Action::KeepUnread(chat.id)); }
+        let height = if only_pins {
+            ui.available_height() - 32.0
+        } else {
+            ui.available_height() * 0.4
+        };
+        egui::CollapsingHeader::new("Pinned on this PC")
+            .default_open(true)
+            .show(ui, |ui| {
+                let mut area = egui::ScrollArea::vertical()
+                    .id_salt("local-pinned-chats")
+                    .max_height(height.max(68.0));
+                if let Some(target) = app.scroll_chat_into_view.as_ref()
+                    && let Some(index) = local
+                        .iter()
+                        .position(|index| app.chats[*index].id == *target)
+                {
+                    area = area.vertical_scroll_offset(index as f32 * theme::ROW_HEIGHT);
+                    app.scroll_chat_into_view = None;
                 }
+                area.show_rows(ui, theme::ROW_HEIGHT, local.len(), |ui, range| {
+                    for index in range {
+                        let chat = app.chats[local[index]].clone();
+                        let response = ui
+                            .push_id(("local-pin", &chat.id), |ui| row(app, ui, &chat))
+                            .inner;
+                        ui.ctx().data_mut(|data| {
+                            data.insert_temp(chat_row_id(&chat.id), response.rect)
+                        });
+                        if response.clicked() && !app.show_archived {
+                            app.actions.push(Action::KeepUnread(chat.id));
+                        }
+                    }
+                });
             });
+        order.retain(|index| {
+            !app.account()
+                .settings
+                .local_pins
+                .contains(&app.chats[*index].id)
         });
-        order.retain(|index| !app.account().settings.local_pins.contains(&app.chats[*index].id));
-        if order.is_empty() { return; }
+        if order.is_empty() {
+            return;
+        }
         ui.separator();
     }
 

@@ -1652,7 +1652,7 @@ impl Content {
             card: Some(card), ..
         } = self
         {
-            let mut cards = vec![card];
+            let mut cards = vec![card.as_ref()];
             while let Some(card) = cards.pop() {
                 if let Some(path) = card.image.as_ref().and_then(|image| image.path.as_ref()) {
                     paths.push(path.clone());

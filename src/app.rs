@@ -8697,9 +8697,9 @@ impl App {
                         .retain(|entry| entry.chat != chat || entry.id != message);
                 }
                 self.toast(if saved {
-                    "Saved to local bookmarks".into()
+                    "Saved to local bookmarks"
                 } else {
-                    "Local bookmark removed".into()
+                    "Local bookmark removed"
                 });
             }
             Action::OpenConversationTab(id) => {
@@ -9388,7 +9388,7 @@ impl App {
                     },
                     ctx,
                 );
-                self.toast("Preparing the attachment. When its download finishes, drag it directly to the destination.".into());
+                self.toast("Preparing the attachment. When its download finishes, drag it directly to the destination.");
             }
             #[cfg(windows)]
             Action::DragFiles(paths) => {

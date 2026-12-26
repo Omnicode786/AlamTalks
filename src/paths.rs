@@ -30,10 +30,10 @@ impl AppDirs {
             None => {
                 let fallback = std::env::current_dir().unwrap_or_default();
                 Self {
-                    config: fallback.join("zapfast-config"),
-                    state: fallback.join("zapfast-state"),
-                    cache: fallback.join("zapfast-cache"),
-                    runtime: fallback.join("zapfast-run"),
+                    config: fallback.join("alamtalk-config"),
+                    state: fallback.join("alamtalk-state"),
+                    cache: fallback.join("alamtalk-cache"),
+                    runtime: fallback.join("alamtalk-run"),
                 }
             }
         }
@@ -244,7 +244,7 @@ impl AppDirs {
 
     /// Current-run log, replaced at startup.
     pub fn log_file(&self) -> PathBuf {
-        self.state.join("zapfast.log")
+        self.state.join("alamtalk.log")
     }
 
     /// Panic log written before process exit.

@@ -1914,7 +1914,10 @@ fn account(app: &mut App, ui: &mut egui::Ui) {
         .map(|(_, label, _)| theme::soft_button_width(ui, label, true))
         .sum::<f32>()
         + ACCOUNT_GAP * buttons.len().saturating_sub(1) as f32;
-    let row = ui.available_width();
+    // Earlier settings controls may request more width than the viewport.
+    // Keep this card's RTL action group and wrapped rows inside visible bounds.
+    let row = ui.available_rect_before_wrap().intersect(ui.clip_rect()).width().max(0.0);
+    ui.set_width(row);
     let beside = account_buttons_beside(row, buttons_width);
     let name_width = if beside {
         row - ACCOUNT_AVATAR - 2.0 * ACCOUNT_GAP - buttons_width

@@ -70,12 +70,19 @@ pub fn show_window(app: &mut App, ctx: &egui::Context) {
         egui::ViewportId::from_hash_of(("alamtalk-call", generation)),
         egui::ViewportBuilder::default()
             .with_title(title)
-            .with_inner_size([880.0, 620.0])
+            .with_inner_size(if compact { [380.0, 420.0] } else { [880.0, 620.0] })
             .with_min_inner_size([360.0, 360.0])
             .with_window_level(level),
         |ui, _class| {
             let ctx = ui.ctx().clone();
             let _widget_ids = crate::ui::ids::enter(ctx.viewport_id());
+            if ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+                app.actions.push(if app.call_fullscreen {
+                    Action::ToggleCallFullscreen
+                } else {
+                    Action::LeaveCallSurface
+                });
+            }
             if ctx.input(|input| input.viewport().close_requested()) {
                 app.actions.push(Action::LeaveCallSurface);
                 return;

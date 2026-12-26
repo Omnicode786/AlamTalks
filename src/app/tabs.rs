@@ -1,7 +1,7 @@
 //! Optional conversation tabs own parked views, never additional backends.
 
-use super::*;
 use super::conversation_windows::ConversationWindow;
+use super::*;
 use crate::workspace::{ConversationKey, ConversationTab, WindowPlacement};
 
 pub(crate) struct TabItem {
@@ -21,19 +21,44 @@ impl App {
         if self.open_chat.as_deref().is_some_and(|open| open != chat) {
             self.park_current_tab();
         }
-        let key = ConversationKey { account: self.account().id.as_str().into(), chat: chat.into() };
-        if !self.conversation_windows.tabs.iter().any(|tab| tab.key == key) {
-            self.conversation_windows.tabs.push(ConversationTab { key, pinned: false });
+        let key = ConversationKey {
+            account: self.account().id.as_str().into(),
+            chat: chat.into(),
+        };
+        if !self
+            .conversation_windows
+            .tabs
+            .iter()
+            .any(|tab| tab.key == key)
+        {
+            self.conversation_windows
+                .tabs
+                .push(ConversationTab { key, pinned: false });
             self.conversation_windows.dirty = true;
         }
     }
 
     pub(super) fn park_current_tab(&mut self) {
-        if !self.settings.tabbed_conversations || self.is_detached_conversation() { return; }
-        let Some(chat) = self.open_chat.clone() else { return; };
-        let key = ConversationKey { account: self.account().id.as_str().into(), chat: chat.clone() };
-        if !self.conversation_windows.tabs.iter().any(|tab| tab.key == key) {
-            self.conversation_windows.tabs.push(ConversationTab { key: key.clone(), pinned: false });
+        if !self.settings.tabbed_conversations || self.is_detached_conversation() {
+            return;
+        }
+        let Some(chat) = self.open_chat.clone() else {
+            return;
+        };
+        let key = ConversationKey {
+            account: self.account().id.as_str().into(),
+            chat: chat.clone(),
+        };
+        if !self
+            .conversation_windows
+            .tabs
+            .iter()
+            .any(|tab| tab.key == key)
+        {
+            self.conversation_windows.tabs.push(ConversationTab {
+                key: key.clone(),
+                pinned: false,
+            });
         }
         self.flush_open_draft();
         self.stop_composing(&chat);
@@ -46,51 +71,112 @@ impl App {
         state.swap_with(self);
         state.window_focused = false;
         self.accounts[self.active].open_chat = None;
-        self.conversation_windows.windows.insert(key.clone(), ConversationWindow {
-            state, placement: WindowPlacement::default(), parked_tab: true,
-            opened: true, draft_priority: priority, graphics_attached: false,
-        });
-        self.conversation_windows.index.entry(key.account.clone()).or_default().insert(chat, key);
+        self.conversation_windows.windows.insert(
+            key.clone(),
+            ConversationWindow {
+                state,
+                placement: WindowPlacement::default(),
+                parked_tab: true,
+                opened: true,
+                draft_priority: priority,
+                graphics_attached: false,
+            },
+        );
+        self.conversation_windows
+            .index
+            .entry(key.account.clone())
+            .or_default()
+            .insert(chat, key);
         self.conversation_windows.dirty = true;
     }
 
     pub(crate) fn conversation_tabs(&self) -> Vec<TabItem> {
-        self.conversation_windows.tabs.iter().filter_map(|tab| {
-            let account = self.accounts.iter().find(|account| account.id.as_str() == tab.key.account)?;
-            let chat = account.chats.iter().find(|chat| chat.id == tab.key.chat)?;
-            // Locked names are absent outside their authenticated folder.
-            if chat.locked && !(account.id == self.account().id && self.locked_folder_open()) { return None; }
-            let selected = account.id == self.account().id && self.open_chat.as_deref() == Some(&tab.key.chat);
-            Some(TabItem { key: tab.key.clone(), title: chat.name.clone(), pinned: tab.pinned,
-                selected, detached: self.conversation_windows.windows.get(&tab.key)
-                    .is_some_and(|window| !window.parked_tab), unread: chat.unread })
-        }).collect()
+        self.conversation_windows
+            .tabs
+            .iter()
+            .filter_map(|tab| {
+                let account = self
+                    .accounts
+                    .iter()
+                    .find(|account| account.id.as_str() == tab.key.account)?;
+                let chat = account.chats.iter().find(|chat| chat.id == tab.key.chat)?;
+                // Locked names are absent outside their authenticated folder.
+                if chat.locked && !(account.id == self.account().id && self.locked_folder_open()) {
+                    return None;
+                }
+                let selected = account.id == self.account().id
+                    && self.open_chat.as_deref() == Some(&tab.key.chat);
+                Some(TabItem {
+                    key: tab.key.clone(),
+                    title: chat.name.clone(),
+                    pinned: tab.pinned,
+                    selected,
+                    detached: self
+                        .conversation_windows
+                        .windows
+                        .get(&tab.key)
+                        .is_some_and(|window| !window.parked_tab),
+                    unread: chat.unread,
+                })
+            })
+            .collect()
     }
 
     pub(super) fn close_conversation_tab(&mut self, key: &ConversationKey) {
-        let Some(index) = self.conversation_windows.tabs.iter().position(|tab| &tab.key == key) else { return; };
-        if self.conversation_windows.tabs[index].pinned { return; }
+        let Some(index) = self
+            .conversation_windows
+            .tabs
+            .iter()
+            .position(|tab| &tab.key == key)
+        else {
+            return;
+        };
+        if self.conversation_windows.tabs[index].pinned {
+            return;
+        }
         self.conversation_windows.tabs.remove(index);
-        let selected = self.account().id.as_str() == key.account && self.open_chat.as_deref() == Some(&key.chat);
-        if selected { self.close_open_chat(); }
-        else { self.close_conversation_window(key); }
+        let selected = self.account().id.as_str() == key.account
+            && self.open_chat.as_deref() == Some(&key.chat);
+        if selected {
+            self.close_open_chat();
+        } else {
+            self.close_conversation_window(key);
+        }
         self.conversation_windows.dirty = true;
-        if selected && let Some(next) = self.conversation_windows.tabs.get(index.min(self.conversation_windows.tabs.len().saturating_sub(1))).cloned() {
+        if selected
+            && let Some(next) = self
+                .conversation_windows
+                .tabs
+                .get(index.min(self.conversation_windows.tabs.len().saturating_sub(1)))
+                .cloned()
+        {
             self.switch_account(&AccountId(next.key.account));
             self.open_chat(next.key.chat);
         }
     }
 
     pub(super) fn pin_conversation_tab(&mut self, key: &ConversationKey, pinned: bool) {
-        if let Some(tab) = self.conversation_windows.tabs.iter_mut().find(|tab| &tab.key == key) {
+        if let Some(tab) = self
+            .conversation_windows
+            .tabs
+            .iter_mut()
+            .find(|tab| &tab.key == key)
+        {
             tab.pinned = pinned;
             self.conversation_windows.dirty = true;
         }
     }
 
     pub(super) fn move_conversation_tab(&mut self, key: &ConversationKey, delta: isize) {
-        if let Some(index) = self.conversation_windows.tabs.iter().position(|tab| &tab.key == key) {
-            let target = index.saturating_add_signed(delta).min(self.conversation_windows.tabs.len() - 1);
+        if let Some(index) = self
+            .conversation_windows
+            .tabs
+            .iter()
+            .position(|tab| &tab.key == key)
+        {
+            let target = index
+                .saturating_add_signed(delta)
+                .min(self.conversation_windows.tabs.len() - 1);
             let tab = self.conversation_windows.tabs.remove(index);
             self.conversation_windows.tabs.insert(target, tab);
             self.conversation_windows.dirty = true;
@@ -99,9 +185,16 @@ impl App {
 
     pub(crate) fn adjacent_conversation_tab(&self, step: isize) -> Option<ConversationKey> {
         let tabs = &self.conversation_windows.tabs;
-        if tabs.is_empty() { return None; }
-        let current = tabs.iter().position(|tab| tab.key.account == self.account().id.as_str()
-            && self.open_chat.as_deref() == Some(&tab.key.chat)).unwrap_or(0);
+        if tabs.is_empty() {
+            return None;
+        }
+        let current = tabs
+            .iter()
+            .position(|tab| {
+                tab.key.account == self.account().id.as_str()
+                    && self.open_chat.as_deref() == Some(&tab.key.chat)
+            })
+            .unwrap_or(0);
         let next = (current as isize + step).rem_euclid(tabs.len() as isize) as usize;
         Some(tabs[next].key.clone())
     }
@@ -117,7 +210,9 @@ mod tests {
         let (mut app, _) = App::headless(AppDirs::under(root.path()), Settings::default());
         app.settings.tabbed_conversations = true;
         let ctx = egui::Context::default();
-        for name in ["a", "b"] { app.chats.push(Chat::new(name.into(), name.into())); }
+        for name in ["a", "b"] {
+            app.chats.push(Chat::new(name.into(), name.into()));
+        }
         app.apply(Action::OpenChat("a".into()), &ctx);
         app.composer = "draft a".into();
         app.reply_to = Some("quoted-a".to_owned().into());

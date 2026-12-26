@@ -966,16 +966,33 @@ impl Settings {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct DownloadPolicy { pub images: bool, pub videos: bool, pub documents: bool, pub audio: bool }
+pub struct DownloadPolicy {
+    pub images: bool,
+    pub videos: bool,
+    pub documents: bool,
+    pub audio: bool,
+}
 impl Default for DownloadPolicy {
-    fn default() -> Self { Self { images: true, videos: true, documents: true, audio: true } }
+    fn default() -> Self {
+        Self {
+            images: true,
+            videos: true,
+            documents: true,
+            audio: true,
+        }
+    }
 }
 impl DownloadPolicy {
     pub fn allows(self, media: &crate::model::Media) -> bool {
-        if media.mime.starts_with("image/") { self.images }
-        else if media.mime.starts_with("video/") { self.videos }
-        else if media.mime.starts_with("audio/") { self.audio }
-        else { self.documents }
+        if media.mime.starts_with("image/") {
+            self.images
+        } else if media.mime.starts_with("video/") {
+            self.videos
+        } else if media.mime.starts_with("audio/") {
+            self.audio
+        } else {
+            self.documents
+        }
     }
 }
 

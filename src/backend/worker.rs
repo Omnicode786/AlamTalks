@@ -496,6 +496,7 @@ fn seconds_left(elapsed: Duration, moved: u64, rest: u64) -> Option<u32> {
 /// before connecting, but it is not trusted as the enforcement point.
 struct LimitedWriter<W> {
     inner: W,
+    position: Option<u64>,
     limit: u64,
     /// Reports how much of the declared length has arrived.
     progress: Option<(Progress, u64)>,
@@ -505,6 +506,7 @@ impl<W> LimitedWriter<W> {
     fn new(inner: W, limit: u64, progress: Option<(Progress, u64)>) -> Self {
         Self {
             inner,
+            position: None,
             limit,
             progress,
         }
@@ -513,12 +515,16 @@ impl<W> LimitedWriter<W> {
 
 impl<W: Write + Seek> Write for LimitedWriter<W> {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let position = self.inner.stream_position()?;
+        let position = match self.position {
+            Some(position) => position,
+            None => self.inner.stream_position()?,
+        };
         let remaining = self.limit.saturating_sub(position);
         if bytes.len() as u64 > remaining {
             return Err(io::Error::other(ATTACHMENT_LIMIT_ERROR));
         }
         let written = self.inner.write(bytes)?;
+        self.position = Some(position + written as u64);
         if let Some((progress, total)) = &mut self.progress {
             progress.report(position + written as u64, *total);
         }
@@ -532,7 +538,9 @@ impl<W: Write + Seek> Write for LimitedWriter<W> {
 
 impl<W: Seek> Seek for LimitedWriter<W> {
     fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
-        self.inner.seek(position)
+        let result = self.inner.seek(position)?;
+        self.position = Some(result);
+        Ok(result)
     }
 }
 
@@ -541,7 +549,10 @@ impl<W: DownloadWriter> DownloadWriter for LimitedWriter<W> {
         if len > self.limit {
             return Err(io::Error::other(ATTACHMENT_LIMIT_ERROR));
         }
-        self.inner.truncate(len)
+        self.inner.truncate(len)?;
+        // DownloadWriter implementations need not preserve their cursor.
+        self.position = None;
+        Ok(())
     }
 }
 
@@ -13192,6 +13203,7 @@ impl Worker {
 
             tokio::spawn(async move {
                 let outcome = async {
+                    let _slot = upload_slot(&uploading).await?;
                     let bytes = tokio::fs::read(&path)
                         .await
                         .map_err(|error| format!("{}: {error}", path.display()))?;
@@ -13320,6 +13332,7 @@ impl Worker {
 
         tokio::spawn(async move {
             let outcome = async {
+                let _slot = upload_slot(&uploading).await?;
                 let encoded = tokio::task::spawn_blocking(move || {
                     let image = image::RgbaImage::from_raw(width, height, rgba)
                         .ok_or_else(|| "Clipboard image data is invalid".to_owned())?;
@@ -15304,6 +15317,26 @@ impl io::Read for CountedReader {
 
 /// Why a cancelled upload stopped; it never reaches the reader.
 const UPLOAD_CANCELLED: &str = "Upload cancelled";
+
+/// Bound expensive preparation before reading whole files or encoding pixels.
+/// Text sends do not acquire these slots and keep their independent send path.
+async fn upload_slot(uploading: &Uploading) -> Result<tokio::sync::OwnedSemaphorePermit, String> {
+    static SLOTS: std::sync::OnceLock<Arc<tokio::sync::Semaphore>> = std::sync::OnceLock::new();
+    let slots = SLOTS.get_or_init(|| Arc::new(tokio::sync::Semaphore::new(2))).clone();
+    let permit = slots.acquire_owned();
+    tokio::pin!(permit);
+    loop {
+        if uploading.cancelled() { return Err(UPLOAD_CANCELLED.to_owned()); }
+        tokio::select! {
+            permit = &mut permit => {
+                let permit = permit.map_err(|_| "Upload queue closed".to_owned())?;
+                if uploading.cancelled() { return Err(UPLOAD_CANCELLED.to_owned()); }
+                return Ok(permit);
+            },
+            _ = tokio::time::sleep(Duration::from_millis(50)) => {},
+        }
+    }
+}
 
 /// Uploads like `Client::upload`, telling `uploading` how much has gone out.
 async fn upload_media(
@@ -17667,6 +17700,60 @@ mod tests {
             .seek(SeekFrom::Start(0))
             .expect("rewinds after clearing");
         writer.write_all(b"xyz").expect("can retry after clearing");
+    }
+
+    struct SeekCounting<W> {
+        inner: W,
+        seeks: usize,
+    }
+
+    impl<W: Write> Write for SeekCounting<W> {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> { self.inner.write(bytes) }
+        fn flush(&mut self) -> io::Result<()> { self.inner.flush() }
+    }
+
+    impl<W: Seek> Seek for SeekCounting<W> {
+        fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+            self.seeks += 1;
+            self.inner.seek(position)
+        }
+    }
+
+    #[test]
+    fn sequential_download_chunks_do_not_seek_for_every_write() {
+        let counted = SeekCounting { inner: Cursor::new(Vec::new()), seeks: 0 };
+        let mut writer = LimitedWriter::new(counted, 100, None);
+        for _ in 0..100 { writer.write_all(b"a").unwrap(); }
+        assert_eq!(writer.inner.seeks, 1);
+        assert!(writer.write_all(b"b").is_err());
+        writer.seek(SeekFrom::Start(90)).unwrap();
+        writer.write_all(b"0123456789").unwrap();
+        assert_eq!(writer.inner.seeks, 2);
+        assert_eq!(&writer.inner.inner.get_ref()[90..], b"0123456789");
+    }
+
+    #[test]
+    #[ignore = "release disk benchmark with legacy and optimized seek behavior"]
+    fn perf_download_sink() {
+        let chunk = vec![7_u8; 4096];
+        for run in 0..3 {
+            for legacy in [true, false] {
+                let file = tempfile::tempfile().unwrap();
+                let counted = SeekCounting { inner: file, seeks: 0 };
+                let mut writer = LimitedWriter::new(counted, 64 * 1024 * 1024, None);
+                let started = Instant::now();
+                for _ in 0..16384 {
+                    // The original writer queried the underlying position for
+                    // every chunk. The same sink benchmarks that exact work.
+                    if legacy { writer.position = None; }
+                    writer.write_all(&chunk).unwrap();
+                }
+                writer.inner.inner.sync_all().unwrap();
+                let elapsed = started.elapsed();
+                println!("DOWNLOAD-SINK run={run} legacy={legacy} bytes=67108864 chunk=4096 seeks={} wall_ms={:.3}", writer.inner.seeks, elapsed.as_secs_f64() * 1000.0);
+                assert_eq!(writer.inner.inner.metadata().unwrap().len(), 64 * 1024 * 1024);
+            }
+        }
     }
 
     /// Percents the window hears about, in order.

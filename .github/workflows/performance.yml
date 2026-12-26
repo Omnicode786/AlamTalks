@@ -14,6 +14,7 @@ jobs:
           toolchain: 1.98.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
+          shared-key: windows
           key: windows-x64
       - name: Measure release CPU layout and archive work
         shell: pwsh
@@ -22,6 +23,8 @@ jobs:
             cargo test --release --locked --features demo --lib "demo::perf::$test" -- --exact --ignored --nocapture --test-threads=1 2>&1 | Tee-Object -FilePath "performance-$test.txt"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          cargo test --release --locked --features demo --lib 'backend::worker::tests::perf_download_sink' -- --exact --ignored --nocapture --test-threads=1 2>&1 | Tee-Object -FilePath performance-download-sink.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Save measurements
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

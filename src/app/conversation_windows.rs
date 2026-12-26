@@ -414,7 +414,7 @@ impl App {
                             window.graphics_attached = true;
                         }
                         egui::Panel::top("detached-window-toolbar").show(ui, |ui| {
-                            ui.horizontal(|ui| {
+                            ui.horizontal_wrapped(|ui| {
                                 if ui
                                     .checkbox(&mut window.placement.always_on_top, "Always on top")
                                     .changed()

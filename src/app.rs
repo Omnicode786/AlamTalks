@@ -9533,7 +9533,9 @@ impl App {
                     self.toast_error("This conversation cannot receive this drop");
                     return;
                 }
-                if !crate::internal_drag::claim(ctx, &payload) { return; }
+                if !crate::internal_drag::claim(ctx, &payload) {
+                    return;
+                }
                 let mut groups: Vec<(String, Vec<String>)> = Vec::new();
                 for item in &payload.items {
                     if let Some((_, ids)) =
@@ -11784,7 +11786,10 @@ impl App {
             }
             Action::Quit => {
                 if self.settings.download_updates_automatically
-                    && matches!(self.update_download, crate::updates::DownloadState::Ready(_))
+                    && matches!(
+                        self.update_download,
+                        crate::updates::DownloadState::Ready(_)
+                    )
                 {
                     self.apply(Action::InstallUpdate, ctx);
                     return;

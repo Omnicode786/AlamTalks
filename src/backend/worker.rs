@@ -1256,17 +1256,30 @@ async fn next_command(
     promoted: &mut bool,
 ) -> Option<Command> {
     for _ in 0..64 {
-        match inbox.try_recv() { Ok(command) => early.push_back(command), Err(_) => break }
+        match inbox.try_recv() {
+            Ok(command) => early.push_back(command),
+            Err(_) => break,
+        }
     }
-    let background = |command: &Command| matches!(command,
-        Command::SearchMessages { .. } | Command::SearchChatMessages { .. }
-        | Command::LoadChat { .. } | Command::LoadChatMedia { .. }
-        | Command::LoadAttachmentLibrary { .. } | Command::LoadStarred
-        | Command::LoadLocalBookmarks { .. } | Command::LoadPins(_)
-        | Command::Download { .. } | Command::DownloadMotion { .. }
-    );
+    let background = |command: &Command| {
+        matches!(
+            command,
+            Command::SearchMessages { .. }
+                | Command::SearchChatMessages { .. }
+                | Command::LoadChat { .. }
+                | Command::LoadChatMedia { .. }
+                | Command::LoadAttachmentLibrary { .. }
+                | Command::LoadStarred
+                | Command::LoadLocalBookmarks { .. }
+                | Command::LoadPins(_)
+                | Command::Download { .. }
+                | Command::DownloadMotion { .. }
+        )
+    };
     let index = early.iter().position(|command| !background(command));
-    if let Some(index) = index && matches!(early[index], Command::SendText { .. }) {
+    if let Some(index) = index
+        && matches!(early[index], Command::SendText { .. })
+    {
         // Once promoted, a text send is followed by the oldest request on
         // the next turn. The marker is not application/protocol state.
         if !std::mem::replace(promoted, true) {
@@ -1279,7 +1292,6 @@ async fn next_command(
         None => inbox.recv().await,
     }
 }
-
 
 /// Runs the protocol worker, receiving commands and waking the interface for emitted events.
 pub async fn run(
@@ -1351,7 +1363,7 @@ pub async fn run(
     // Commands sent while the archive opened stay queued in their order, but the devices picked in
     // Settings apply before the link starts: a call can ring before the queue is read.
     let mut early: VecDeque<Command> = std::iter::from_fn(|| inbox.try_recv().ok()).collect();
-        let mut command_promoted = false;
+    let mut command_promoted = false;
     if let Some(devices) = newest_device_preferences(&early) {
         preferred_devices = devices;
     }
@@ -9795,13 +9807,19 @@ impl Worker {
                 let events = self.events.clone();
                 let waker = self.waker.clone();
                 tokio::task::spawn_blocking(move || {
-                    let mut last_progress = std::time::Instant::now() - std::time::Duration::from_secs(1);
+                    let mut last_progress =
+                        std::time::Instant::now() - std::time::Duration::from_secs(1);
                     let result = crate::updates::updater()
                         .and_then(|updater| {
                             updater
                                 .with_source(source)
                                 .download(&release, |received, total| {
-                                    if last_progress.elapsed() < std::time::Duration::from_millis(100) && (total == 0 || received < total) { return; }
+                                    if last_progress.elapsed()
+                                        < std::time::Duration::from_millis(100)
+                                        && (total == 0 || received < total)
+                                    {
+                                        return;
+                                    }
                                     last_progress = std::time::Instant::now();
                                     let _ = events.send(Event::UpdateProgress { received, total });
                                     waker.wake();

@@ -8148,21 +8148,58 @@ impl App {
         }
     }
 
-    fn reference_payload(&self, items: Vec<crate::internal_drag::Reference>) -> Option<crate::internal_drag::Payload> {
-        if items.is_empty() || items.len() > 10000 || self.app_lock.is_locked() { return None; }
+    fn reference_payload(
+        &self,
+        items: Vec<crate::internal_drag::Reference>,
+    ) -> Option<crate::internal_drag::Payload> {
+        if items.is_empty() || items.len() > 10000 || self.app_lock.is_locked() {
+            return None;
+        }
         let mut seen = std::collections::HashSet::new();
-        let items: Vec<_> = items.into_iter().filter(|item| seen.insert(item.clone())).collect();
-        let rows: Vec<_> = items.iter().map(|item| {
-            if self.chat(&item.chat).is_none_or(|chat| chat.locked) { return None; }
-            self.conversations.get(&item.chat).and_then(|conversation| conversation.message(&item.message))
-                .or_else(|| self.attachment_library.iter().find(|row| row.chat == item.chat && row.id == item.message))
-                .or_else(|| self.info_media.as_ref().and_then(|media| media.media.iter().chain(&media.docs).find(|row| row.chat == item.chat && row.id == item.message)))
-                .filter(|row| can_select(&row.content))
-        }).collect::<Option<_>>()?;
-        let files = rows.iter().filter_map(|row| row.content.media()?.path.clone()).collect();
+        let items: Vec<_> = items
+            .into_iter()
+            .filter(|item| seen.insert(item.clone()))
+            .collect();
+        let rows: Vec<_> = items
+            .iter()
+            .map(|item| {
+                if self.chat(&item.chat).is_none_or(|chat| chat.locked) {
+                    return None;
+                }
+                self.conversations
+                    .get(&item.chat)
+                    .and_then(|conversation| conversation.message(&item.message))
+                    .or_else(|| {
+                        self.attachment_library
+                            .iter()
+                            .find(|row| row.chat == item.chat && row.id == item.message)
+                    })
+                    .or_else(|| {
+                        self.info_media.as_ref().and_then(|media| {
+                            media
+                                .media
+                                .iter()
+                                .chain(&media.docs)
+                                .find(|row| row.chat == item.chat && row.id == item.message)
+                        })
+                    })
+                    .filter(|row| can_select(&row.content))
+            })
+            .collect::<Option<_>>()?;
+        let files = rows
+            .iter()
+            .filter_map(|row| row.content.media()?.path.clone())
+            .collect();
         let label = rows[0].summary_in(self.locale).chars().take(24).collect();
         let thumbnail = rows[0].thumbnail.clone();
-        Some(crate::internal_drag::Payload { id: crate::internal_drag::next_id(), account: self.account().id.clone(), items, files, label, thumbnail })
+        Some(crate::internal_drag::Payload {
+            id: crate::internal_drag::next_id(),
+            account: self.account().id.clone(),
+            items,
+            files,
+            label,
+            thumbnail,
+        })
     }
 
     fn inspect_update(&mut self) {
@@ -9491,21 +9528,38 @@ impl App {
                     .as_ref()
                     .filter(|(selected, ids)| *selected == chat && ids.contains(&message))
                     .map_or_else(|| vec![message.clone()], |(_, ids)| ids.clone());
-                let items = ids.into_iter().map(|message| crate::internal_drag::Reference { chat: chat.clone(), message }).collect();
+                let items = ids
+                    .into_iter()
+                    .map(|message| crate::internal_drag::Reference {
+                        chat: chat.clone(),
+                        message,
+                    })
+                    .collect();
                 self.apply(Action::BeginReferenceDrag(items), ctx);
             }
             Action::BeginReferenceDrag(items) => {
-                if let Some(payload) = self.reference_payload(items) { crate::internal_drag::begin(ctx, payload); }
+                if let Some(payload) = self.reference_payload(items) {
+                    crate::internal_drag::begin(ctx, payload);
+                }
             }
             Action::ShowReferenceForward(items) => {
                 if let Some(payload) = self.reference_payload(items) {
                     let chat = payload.items[0].chat.clone();
-                    let messages = payload.items.iter().map(|item| item.message.clone()).collect();
+                    let messages = payload
+                        .items
+                        .iter()
+                        .map(|item| item.message.clone())
+                        .collect();
                     self.apply(Action::ShowDialog(Dialog::Forward { chat, messages }), ctx);
                     // A mixed-source selection always chooses one destination. The
                     // backend still enforces each message's native forwarding limit.
                     self.forward_limit = 1;
-                    ctx.data_mut(|data| data.insert_temp(egui::Id::new("reference-forward"), std::sync::Arc::new(payload)));
+                    ctx.data_mut(|data| {
+                        data.insert_temp(
+                            egui::Id::new("reference-forward"),
+                            std::sync::Arc::new(payload),
+                        )
+                    });
                 }
             }
             Action::DropMessages { payload, chat } => {
@@ -9522,7 +9576,9 @@ impl App {
                     self.toast_error("This conversation cannot receive this drop");
                     return;
                 }
-                if !crate::internal_drag::claim(ctx, &payload) { return; }
+                if !crate::internal_drag::claim(ctx, &payload) {
+                    return;
+                }
                 let mut groups: Vec<(String, Vec<String>)> = Vec::new();
                 for item in &payload.items {
                     if let Some((_, ids)) =
@@ -9787,14 +9843,28 @@ impl App {
                     );
                     return;
                 }
-                let references = ctx.data(|data| data.get_temp::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new("reference-forward")));
+                let references = ctx.data(|data| {
+                    data.get_temp::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new(
+                        "reference-forward",
+                    ))
+                });
                 if let Some(payload) = references {
                     if let Some(destination) = self.forward_recipients.first().cloned() {
-                        self.apply(Action::DropMessages { payload, chat: destination }, ctx);
+                        self.apply(
+                            Action::DropMessages {
+                                payload,
+                                chat: destination,
+                            },
+                            ctx,
+                        );
                     }
                     self.forward_recipients.clear();
                     self.dialog = None;
-                    ctx.data_mut(|data| data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new("reference-forward")));
+                    ctx.data_mut(|data| {
+                        data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new(
+                            "reference-forward",
+                        ))
+                    });
                     return;
                 }
                 let to_chats = std::mem::take(&mut self.forward_recipients);
@@ -10738,7 +10808,11 @@ impl App {
                 self.backend.send(Command::SetFavorite(chat, favorite));
             }
             Action::ShowDialog(dialog) => {
-                ctx.data_mut(|data| data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new("reference-forward")));
+                ctx.data_mut(|data| {
+                    data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new(
+                        "reference-forward",
+                    ))
+                });
                 self.cancel_contact_dialog_request();
                 self.clear_chat_lock_entry();
                 if dialog == Dialog::BlockedContacts {
@@ -11784,7 +11858,10 @@ impl App {
             }
             Action::Quit => {
                 if self.settings.download_updates_automatically
-                    && matches!(self.update_download, crate::updates::DownloadState::Ready(_))
+                    && matches!(
+                        self.update_download,
+                        crate::updates::DownloadState::Ready(_)
+                    )
                 {
                     self.apply(Action::InstallUpdate, ctx);
                     return;

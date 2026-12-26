@@ -8409,10 +8409,21 @@ impl Worker {
                 until,
             } => self.search_chat_messages(chat, query, from, until),
             Command::LoadLocalBookmarks { entries, request } => {
-                let messages = entries.into_iter().filter_map(|(chat, id)| {
-                    if self.archive.chat(&chat).ok().flatten().is_some_and(|chat| chat.locked) { return None; }
-                    self.archive.message(&chat, &id).ok().flatten()
-                }).collect();
+                let messages = entries
+                    .into_iter()
+                    .filter_map(|(chat, id)| {
+                        if self
+                            .archive
+                            .chat(&chat)
+                            .ok()
+                            .flatten()
+                            .is_some_and(|chat| chat.locked)
+                        {
+                            return None;
+                        }
+                        self.archive.message(&chat, &id).ok().flatten()
+                    })
+                    .collect();
                 self.emit(Event::LocalBookmarks { messages, request });
             }
             Command::MaintainMediaCache { limit, protected, bookmarks } => {

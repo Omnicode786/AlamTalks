@@ -2985,7 +2985,11 @@ pub enum Action {
     CloseSplit,
     SetSplitAxis(crate::workspace::SplitAxis),
     OpenLocalBookmarks,
-    SetLocalBookmark { chat: ChatId, message: String, saved: bool },
+    SetLocalBookmark {
+        chat: ChatId,
+        message: String,
+        saved: bool,
+    },
     OpenConversationTab(ChatId),
     CloseConversationTab(crate::workspace::ConversationKey),
     SetConversationTabPinned(crate::workspace::ConversationKey, bool),

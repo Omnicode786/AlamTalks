@@ -1426,7 +1426,10 @@ pub enum Event {
         local: bool,
     },
     /// The starred messages, newest star first.
-    LocalBookmarks { messages: Vec<Message>, request: u64 },
+    LocalBookmarks {
+        messages: Vec<Message>,
+        request: u64,
+    },
     StarredList(Vec<crate::archive::Starred>),
     /// Messages in one chat matching a search, newest first, echoing the
     /// query and range asked for so a stale answer can be told apart.

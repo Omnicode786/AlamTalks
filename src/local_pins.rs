@@ -22,7 +22,8 @@ impl LocalPins {
     pub fn move_by(&mut self, chat: &str, delta: isize) {
         if let Some(index) = self.0.iter().position(|id| id == chat) {
             let target = index.saturating_add_signed(delta).min(self.0.len() - 1);
-            self.0.swap(index, target);
+            let chat = self.0.remove(index);
+            self.0.insert(target, chat);
         }
     }
 

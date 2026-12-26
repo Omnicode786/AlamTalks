@@ -28,7 +28,7 @@ implementation continues. A passing compiler alone does not complete this list.
 - [x] Complete search/productivity and configurable shortcut controls.
 - [x] Windows appearance/accessibility preference integration implemented.
 - [ ] Complete packaged visual and accessibility audit.
-- [ ] Review all original brief requirements against implemented behavior.
+- [x] Review original brief against source and record unsupported/unverified capabilities in FEATURE-COMPATIBILITY.md.
 - [x] Review update/rollback behavior and attribution.
 - [x] Revision stamping and packaged-file verification gates implemented.
 

@@ -915,6 +915,7 @@ pub struct AudioOutput {
     relink: Arc<Mutex<Option<Instant>>>,
     /// Set while the person has silenced the speaker: the peer's frames are played as silence.
     muted: Arc<AtomicBool>,
+    volume: Arc<AtomicUsize>,
 }
 
 impl AudioOutput {
@@ -934,6 +935,7 @@ impl AudioOutput {
         let restarts = Arc::new(AtomicUsize::new(0));
         let relink = Arc::new(Mutex::new(None));
         let muted = Arc::new(AtomicBool::new(false));
+        let volume = Arc::new(AtomicUsize::new(100));
         tokio::spawn(play_pump(
             rx,
             swaps,
@@ -945,6 +947,7 @@ impl AudioOutput {
                 restarts: Arc::clone(&restarts),
                 relink: Arc::clone(&relink),
                 muted: Arc::clone(&muted),
+                volume: Arc::clone(&volume),
             },
             far_end.clone(),
         ));
@@ -957,6 +960,7 @@ impl AudioOutput {
                 restarts,
                 relink,
                 muted,
+                volume,
             },
             tx,
         )
@@ -966,6 +970,14 @@ impl AudioOutput {
     /// stream keeps running, playing silence, so nothing reopens when it is turned back on.
     pub fn set_muted(&self, muted: bool) {
         self.muted.store(muted, Ordering::Relaxed);
+    }
+
+    pub fn set_volume(&self, volume: u8) {
+        self.volume.store(usize::from(volume.min(100)), Ordering::Relaxed);
+    }
+
+    pub fn volume(&self) -> u8 {
+        self.volume.load(Ordering::Relaxed).min(100) as u8
     }
 
     /// Whether the speaker is silenced.
@@ -1035,6 +1047,7 @@ struct SpeakerHealth {
     restarts: Arc<AtomicUsize>,
     relink: Arc<Mutex<Option<Instant>>>,
     muted: Arc<AtomicBool>,
+    volume: Arc<AtomicUsize>,
 }
 
 async fn play_pump(
@@ -1051,6 +1064,7 @@ async fn play_pump(
         restarts,
         relink,
         muted,
+        volume,
     } = health;
     let mut target = initial;
     // Restarts in a row that never played a sample. Reset by any stream that plays one, so this
@@ -1093,7 +1107,13 @@ async fn play_pump(
                 frame = rx.recv() => {
                     match frame {
                         Ok(frame) => {
-                            let frame = silenced(frame, &muted);
+                            let mut frame = silenced(frame, &muted);
+                            let gain = volume.load(Ordering::Relaxed).min(100) as i32;
+                            if gain != 100 {
+                                for sample in &mut frame {
+                                    *sample = (i32::from(*sample) * gain / 100) as i16;
+                                }
+                            }
                             if writer.send(frame).await.is_err() {
                                 // The writer ended, either from a stall or from its device going away.
                                 break;

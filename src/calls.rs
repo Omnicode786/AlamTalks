@@ -174,6 +174,7 @@ pub struct CallUpdate {
     pub camera_on: bool,
     /// Whether the person silenced the speaker here; the peer is not told.
     pub speaker_muted: bool,
+    pub speaker_volume: u8,
     /// Whether the peer's picture has started arriving.
     pub remote_video: bool,
     /// Whether the peer asked to turn a voice call into a video call and waits for an answer.
@@ -241,6 +242,7 @@ impl CallUpdate {
             muted: false,
             camera_on: false,
             speaker_muted: false,
+            speaker_volume: 100,
             remote_video: false,
             video_requested: false,
             outcome: None,
@@ -2514,6 +2516,7 @@ impl Call {
                 .as_ref()
                 .is_some_and(VideoPipeline::camera_running),
             speaker_muted: self.speaker.as_ref().is_some_and(AudioOutput::is_muted),
+            speaker_volume: self.speaker.as_ref().map_or(100, AudioOutput::volume),
             remote_video: self.remote_video,
             video_requested: self.peer_video_request.is_some(),
             outcome: self.outcome,
@@ -3634,6 +3637,13 @@ impl Call {
 
     /// Silences the speaker here, or lets it play again. The peer is not told: this is not the
     /// call's mute, which is the microphone's, only what this computer plays.
+    pub fn set_speaker_volume(&mut self, volume: u8) -> CallUpdate {
+        if let Some(speaker) = &self.speaker {
+            speaker.set_volume(volume);
+        }
+        self.update()
+    }
+
     pub fn set_speaker_muted(&mut self, muted: bool) -> CallUpdate {
         if let Some(speaker) = &self.speaker {
             speaker.set_muted(muted);
@@ -4267,6 +4277,7 @@ mod tests {
             muted: false,
             camera_on,
             speaker_muted: false,
+            speaker_volume: 100,
             remote_video: false,
             video_requested: false,
             outcome: None,

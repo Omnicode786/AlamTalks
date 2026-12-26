@@ -24,7 +24,8 @@ The full Windows test and packaging gates remain mandatory.
 | Echo cancellation, microphone mute, speaker mute, camera toggle | Existing engine preserved | Actual device quality unverified |
 | Group calls and call links | Existing engine paths preserved | Service capability and live tests required |
 | Voice-to-video | Existing direct-call path | Group voice-to-video refused by underlying library |
-| Screen sharing and continuous in-app call volume slider | Not implemented | No simulated control or unsupported protocol claim |
+| Per-call volume | Implemented in the speaker context menu | Attenuates call samples only; retains device switching and mute |
+| Screen sharing | Not implemented | No supported capture/transport integration advertised |
 | Call waiting | Not verified | Do not advertise reliable simultaneous-call support |
 | Image/video/audio viewers, waveform, speed, document handling | Existing UI preserved | Format/device compatibility varies |
 | Draft checkpoints, versioned migration, encrypted snapshot, workspace backup | Implemented | Account key required; newer incompatible schema refused |

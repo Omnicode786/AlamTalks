@@ -5154,6 +5154,7 @@ pub fn call_sample(app: &mut App, incoming: bool, video: bool) {
         muted: false,
         camera_on: video,
         speaker_muted: false,
+        speaker_volume: 100,
         remote_video: video && !incoming,
         video_requested: false,
         outcome: None,

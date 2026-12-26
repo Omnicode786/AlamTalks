@@ -3070,6 +3070,7 @@ pub enum Action {
     SetCallMuted(bool),
     /// Silences the call's speaker here, or lets it play again; the peer is not told.
     SetCallSpeakerMuted(bool),
+    SetCallSpeakerVolume(u8),
     /// Turns the current call's camera on or off.
     SetCallCamera(bool),
     /// Rebinds the current call's microphone; `None` is the system default.

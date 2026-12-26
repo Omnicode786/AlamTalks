@@ -663,6 +663,12 @@ fn controls(ui: &mut egui::Ui, app: &mut App, call: &CallUpdate, palette: &Palet
                 .push(Action::SetCallSpeakerMuted(!call.speaker_muted));
         }
         device_menu(ui, app, &speaker, DeviceKind::Speaker, call, palette);
+        speaker.context_menu(|ui| {
+            let mut volume = call.speaker_volume;
+            if ui.add(egui::Slider::new(&mut volume, 0..=100).text("Call volume")).changed() {
+                app.actions.push(Action::SetCallSpeakerVolume(volume));
+            }
+        });
 
         let tip = gettext(locale, "Hang up");
         if control(

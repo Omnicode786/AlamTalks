@@ -8736,6 +8736,7 @@ impl App {
             | Action::StartVideoCall(_)
             | Action::SetCallMuted(_)
             | Action::SetCallSpeakerMuted(_)
+            | Action::SetCallSpeakerVolume(_)
             | Action::SetCallCamera(_)
             | Action::SetCallMicrophone(_)
             | Action::SetCallSpeaker(_)

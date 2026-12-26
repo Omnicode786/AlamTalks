@@ -718,6 +718,9 @@ impl App {
                 self.dismiss_call();
             }
             Action::SetCallMuted(muted) => self.send_call_command(Command::SetCallMuted(muted)),
+            Action::SetCallSpeakerVolume(volume) => {
+                self.send_call_command(Command::SetCallSpeakerVolume(volume.min(100)));
+            }
             Action::SetCallSpeakerMuted(muted) => {
                 self.send_call_command(Command::SetCallSpeakerMuted(muted));
             }
@@ -827,6 +830,7 @@ mod tests {
             muted: false,
             camera_on: false,
             speaker_muted: false,
+            speaker_volume: 100,
             remote_video: false,
             video_requested: false,
             outcome: None,

@@ -634,6 +634,13 @@ impl Worker {
         }
     }
 
+    pub(super) fn set_call_speaker_volume(&mut self, volume: u8) {
+        if let Some(runtime) = self.call.as_mut() {
+            let update = runtime.call.set_speaker_volume(volume);
+            self.emit_call(update);
+        }
+    }
+
     pub(super) fn set_call_speaker_muted(&mut self, muted: bool) {
         let update = self
             .call

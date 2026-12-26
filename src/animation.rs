@@ -599,16 +599,9 @@ fn to_color_image(image: &image::RgbaImage) -> ColorImage {
             image.as_raw(),
         );
     }
-    let scaled = image::imageops::resize(
-        image,
-        width,
-        height,
-        image::imageops::FilterType::Triangle,
-    );
-    ColorImage::from_rgba_unmultiplied(
-        [width as usize, height as usize],
-        scaled.as_raw(),
-    )
+    let scaled =
+        image::imageops::resize(image, width, height, image::imageops::FilterType::Triangle);
+    ColorImage::from_rgba_unmultiplied([width as usize, height as usize], scaled.as_raw())
 }
 
 /// Decodes MP4 to scaled RGBA frames with `ffmpeg`.
@@ -777,14 +770,24 @@ pub(crate) fn video_frame(path: &Path, index: usize) -> Option<ColorImage> {
 /// one being drawn and any animation still playing on screen. Paused entries
 /// lose their decoded frames; unseen entries are evicted.
 fn enforce_budget(animations: &mut Animations, path: &Path, now: Instant) {
-    enforce_budget_with_limits(animations, path, now, MAX_RESIDENT_FRAMES, MAX_RESIDENT_BYTES);
+    enforce_budget_with_limits(
+        animations,
+        path,
+        now,
+        MAX_RESIDENT_FRAMES,
+        MAX_RESIDENT_BYTES,
+    );
 }
 
 fn texture_bytes(playing: &Playing) -> usize {
-    playing.frames.iter().map(|(texture, _)| {
-        let [width, height] = texture.size();
-        width.saturating_mul(height).saturating_mul(4)
-    }).sum()
+    playing
+        .frames
+        .iter()
+        .map(|(texture, _)| {
+            let [width, height] = texture.size();
+            width.saturating_mul(height).saturating_mul(4)
+        })
+        .sum()
 }
 
 fn enforce_budget_with_limits(
@@ -794,10 +797,14 @@ fn enforce_budget_with_limits(
     frame_limit: usize,
     byte_limit: usize,
 ) {
-    let mut resident_bytes: usize = animations.entries.values().map(|entry| match entry {
-        Entry::Ready(playing) => texture_bytes(playing),
-        _ => 0,
-    }).sum();
+    let mut resident_bytes: usize = animations
+        .entries
+        .values()
+        .map(|entry| match entry {
+            Entry::Ready(playing) => texture_bytes(playing),
+            _ => 0,
+        })
+        .sum();
     let mut resident: usize = animations
         .entries
         .values()
@@ -2274,7 +2281,6 @@ mod probe {
     }
 }
 
-
 #[cfg(test)]
 mod alamtalk_preview_tests {
     use super::*;
@@ -2294,32 +2300,45 @@ mod alamtalk_preview_tests {
         let now = Instant::now();
         let mut animations = Animations::default();
         for name in ["old", "current"] {
-            let frames = (0..3).map(|i| (
-                ctx.load_texture(
-                    format!("{name}-{i}"),
-                    ColorImage::new([4, 4], vec![egui::Color32::WHITE; 16]),
-                    TextureOptions::LINEAR,
-                ),
-                Duration::from_millis(50),
-            )).collect();
-            animations.entries.insert(PathBuf::from(name), Entry::Ready(Playing {
-                frames,
-                total: Duration::from_millis(150),
-                started: now,
-                last_drawn: now,
-                animating: false,
-                played_in: 0,
-                complete: true,
-                upgrading: false,
-            }));
+            let frames = (0..3)
+                .map(|i| {
+                    (
+                        ctx.load_texture(
+                            format!("{name}-{i}"),
+                            ColorImage::new([4, 4], vec![egui::Color32::WHITE; 16]),
+                            TextureOptions::LINEAR,
+                        ),
+                        Duration::from_millis(50),
+                    )
+                })
+                .collect();
+            animations.entries.insert(
+                PathBuf::from(name),
+                Entry::Ready(Playing {
+                    frames,
+                    total: Duration::from_millis(150),
+                    started: now,
+                    last_drawn: now,
+                    animating: false,
+                    played_in: 0,
+                    complete: true,
+                    upgrading: false,
+                }),
+            );
         }
         enforce_budget_with_limits(&mut animations, Path::new("current"), now, 450, 256);
-        let bytes: usize = animations.entries.values().map(|entry| match entry {
-            Entry::Ready(playing) => texture_bytes(playing),
-            _ => 0,
-        }).sum();
+        let bytes: usize = animations
+            .entries
+            .values()
+            .map(|entry| match entry {
+                Entry::Ready(playing) => texture_bytes(playing),
+                _ => 0,
+            })
+            .sum();
         assert_eq!(bytes, 256);
-        let Entry::Ready(current) = &animations.entries[Path::new("current")] else { panic!("missing current"); };
+        let Entry::Ready(current) = &animations.entries[Path::new("current")] else {
+            panic!("missing current");
+        };
         assert_eq!(current.frames.len(), 3);
     }
 }

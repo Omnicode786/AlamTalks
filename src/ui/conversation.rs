@@ -11652,8 +11652,7 @@ fn video(
         limit,
         PICTURE_HEIGHT.min(limit * 1.3),
     );
-    let (rect, response) =
-        ui.allocate_exact_size(size, attachment_sense(media.path.is_some()));
+    let (rect, response) = ui.allocate_exact_size(size, attachment_sense(media.path.is_some()));
     queue_attachment_drag(&response, media.path.as_deref(), actions);
     let playing = match (&media.path, gif) {
         (Some(path), true) => Some(animation::frame(
@@ -12282,7 +12281,9 @@ fn queue_attachment_drag(
     _actions: &mut Vec<Action>,
 ) {
     #[cfg(windows)]
-    if _response.drag_started() && let Some(path) = _path {
+    if _response.drag_started()
+        && let Some(path) = _path
+    {
         _actions.push(Action::DragFiles(vec![path.to_path_buf()]));
     }
 }

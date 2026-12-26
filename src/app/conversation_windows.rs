@@ -23,6 +23,8 @@ impl ConversationWindow {
 pub(super) struct Runtime {
     pub(super) windows: BTreeMap<ConversationKey, ConversationWindow>,
     pub(super) tabs: Vec<ConversationTab>,
+    pub(super) split: Option<crate::workspace::SplitLayout>,
+    pub(super) split_regions: Vec<(egui::ViewportId, egui::Rect)>,
     pub(super) index: HashMap<String, HashMap<String, ConversationKey>>,
     pub(super) context: Option<ConversationKey>,
     pub(super) pending_main: Vec<(AccountId, Action)>,
@@ -205,6 +207,7 @@ impl App {
             | Action::StartChat { .. }
             | Action::NavigateBack
             | Action::NavigateForward
+            | Action::SplitConversation(_, _) | Action::CloseSplit | Action::SetSplitAxis(_)
             | Action::OpenConversationTab(_)
             | Action::CloseConversationTab(_)
             | Action::SetConversationTabPinned(_, _)
@@ -529,6 +532,7 @@ impl App {
         }
         let mut workspace = Workspace::default();
         workspace.tabs = self.conversation_windows.tabs.clone();
+        workspace.split = self.conversation_windows.split.clone();
         for (key, window) in &self.conversation_windows.windows {
             let metadata = workspace.detach(key.clone());
             metadata.placement = window.placement.clone();

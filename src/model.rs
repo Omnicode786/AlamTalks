@@ -2980,6 +2980,9 @@ pub enum Action {
     /// Steps forward again after a back step.
     NavigateForward,
     OpenChat(ChatId),
+    SplitConversation(ChatId, crate::workspace::SplitAxis),
+    CloseSplit,
+    SetSplitAxis(crate::workspace::SplitAxis),
     OpenConversationTab(ChatId),
     CloseConversationTab(crate::workspace::ConversationKey),
     SetConversationTabPinned(crate::workspace::ConversationKey, bool),

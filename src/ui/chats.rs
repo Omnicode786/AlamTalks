@@ -2619,6 +2619,9 @@ fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
         app.actions
             .push(Action::OpenConversationTab(chat.id.clone()));
     }
+    if super::menu::item(ui, None, "Open beside current chat") {
+        app.actions.push(Action::SplitConversation(chat.id.clone(), crate::workspace::SplitAxis::Horizontal));
+    }
     let local_pinned = app.account().settings.local_pins.contains(&chat.id);
     if super::menu::item(
         ui,

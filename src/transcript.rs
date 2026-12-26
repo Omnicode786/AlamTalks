@@ -13,12 +13,13 @@ pub struct CopyAnnotator {
 type Rows = std::sync::Arc<std::sync::Mutex<Vec<Row>>>;
 
 pub fn register_rows(ctx: &egui::Context, rows: &Rows) {
-    let id = egui::Id::unique(("alamtalk-copy-rows", ctx.viewport_id()));
+    let id = egui::Id::unique(("alamtalk-copy-rows", crate::ui::ids::view(ctx)));
     ctx.data_mut(|data| data.insert_temp(id, std::sync::Arc::clone(rows)));
 }
 
 pub fn rows_for(ctx: &egui::Context) -> Option<Rows> {
-    let viewport = ctx.viewport_id();
+    let logical = crate::ui::ids::view(ctx);
+    let viewport = if logical == ctx.viewport_id() { crate::ui::ids::active(ctx) } else { logical };
     ctx.data(|data| {
         data.get_temp::<Rows>(egui::Id::unique(("alamtalk-copy-rows", viewport)))
             .or_else(|| {

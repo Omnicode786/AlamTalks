@@ -111,10 +111,22 @@ pub struct ConversationTab {
     pub pinned: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SplitAxis { Horizontal, Vertical }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SplitLayout {
+    pub key: ConversationKey,
+    pub axis: SplitAxis,
+    pub ratio: f32,
+}
+
 /// BTreeMap prevents duplicate views and makes restoration deterministic.
 /// Drafts, history and media stay in the account's existing stores.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Workspace {
+    #[serde(default)]
+    pub split: Option<SplitLayout>,
     #[serde(default)]
     pub tabs: Vec<ConversationTab>,
     #[serde(with = "entries")]

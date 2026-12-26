@@ -5461,7 +5461,7 @@ pub struct SelectionLeash {
 type SelectionView = std::sync::Arc<std::sync::Mutex<Option<Rect>>>;
 
 pub fn register_selection_view(ctx: &egui::Context, view: &SelectionView) {
-    let id = egui::Id::unique(("alamtalk-selection-view", ctx.viewport_id()));
+    let id = egui::Id::unique(("alamtalk-selection-view", crate::ui::ids::view(ctx)));
     ctx.data_mut(|data| data.insert_temp(id, std::sync::Arc::clone(view)));
 }
 
@@ -5486,7 +5486,7 @@ impl egui::plugin::Plugin for SelectionLeash {
     }
 
     fn input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
-        let viewport = ctx.viewport_id();
+        let viewport = crate::ui::ids::active(ctx);
         let source = ctx
             .data(|data| {
                 data.get_temp::<SelectionView>(egui::Id::unique((

@@ -156,10 +156,10 @@ fn take_chord(input: &mut egui::InputState, chord: Chord) -> bool {
     input.events.retain(|event| {
         let matches = matches!(event, egui::Event::Key { key, pressed: true, modifiers, .. }
             if *key == chord.key
-                && modifiers.ctrl == chord.modifiers.ctrl
+                && (modifiers.ctrl || modifiers.command && !chord.modifiers.mac_cmd) == chord.modifiers.ctrl
                 && modifiers.shift == chord.modifiers.shift
                 && modifiers.alt == chord.modifiers.alt
-                && modifiers.mac_cmd == chord.modifiers.mac_cmd);
+                && (modifiers.mac_cmd == chord.modifiers.mac_cmd || chord.modifiers.ctrl && modifiers.command));
         taken |= matches;
         !matches
     });
@@ -206,7 +206,13 @@ pub fn actions(app: &crate::app::App, command: ShortcutCommand) -> Vec<crate::mo
     use crate::model::{AccountId, Action};
     match command {
         ShortcutCommand::Search => vec![Action::FocusSearch],
-        ShortcutCommand::Composer => vec![Action::FocusComposer],
+        ShortcutCommand::Composer => {
+            if app.page == crate::model::Page::Chats && app.open_chat.is_some() {
+                vec![Action::FocusComposer]
+            } else {
+                Vec::new()
+            }
+        },
         ShortcutCommand::Bookmarks => vec![Action::OpenLocalBookmarks],
         ShortcutCommand::Palette => vec![Action::ShowCommandPalette],
         ShortcutCommand::PinWindow => vec![Action::ToggleWindowPin],

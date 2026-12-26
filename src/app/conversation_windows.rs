@@ -161,7 +161,12 @@ impl App {
 
     pub(super) fn return_conversation_to_main(&mut self, chat: &str) -> bool {
         let key = self.conversation_key(chat);
-        if self.conversation_windows.windows.get(&key).is_some_and(|window| !window.opened) {
+        if self
+            .conversation_windows
+            .windows
+            .get(&key)
+            .is_some_and(|window| !window.opened)
+        {
             self.with_conversation_window(&key, |_, _| {});
         }
         let Some(mut window) = self.conversation_windows.windows.remove(&key) else {
@@ -200,8 +205,10 @@ impl App {
             | Action::StartChat { .. }
             | Action::NavigateBack
             | Action::NavigateForward
-            | Action::OpenConversationTab(_) | Action::CloseConversationTab(_)
-            | Action::SetConversationTabPinned(_, _) | Action::MoveConversationTab(_, _)
+            | Action::OpenConversationTab(_)
+            | Action::CloseConversationTab(_)
+            | Action::SetConversationTabPinned(_, _)
+            | Action::MoveConversationTab(_, _)
             | Action::ReturnConversationToMain(_)
             | Action::Quit
             | Action::HideWindow
@@ -241,21 +248,33 @@ impl App {
                 account.id.as_str() == key.account
                     && account.chats.iter().any(|chat| chat.id == key.chat)
             });
-        if save && self.conversation_windows.tabs.iter().any(|tab| &tab.key == key) {
+        if save
+            && self
+                .conversation_windows
+                .tabs
+                .iter()
+                .any(|tab| &tab.key == key)
+        {
             self.with_conversation_window(key, |app, window| {
                 app.flush_open_draft();
                 app.stop_composing(&key.chat);
-                app.player.stop(); app.video.stop();
-                app.recording = None; app.camera = None;
+                app.player.stop();
+                app.video.stop();
+                app.recording = None;
+                app.camera = None;
                 app.window_focused = false;
                 window.parked_tab = true;
                 window.graphics_attached = false;
             });
-            self.conversation_windows.closed_viewports.push(ConversationWindow::viewport(key));
+            self.conversation_windows
+                .closed_viewports
+                .push(ConversationWindow::viewport(key));
             self.conversation_windows.dirty = true;
             return;
         }
-        if !save { self.conversation_windows.tabs.retain(|tab| &tab.key != key); }
+        if !save {
+            self.conversation_windows.tabs.retain(|tab| &tab.key != key);
+        }
         if save {
             self.with_conversation_window(key, |app, _window| {
                 app.flush_open_draft();
@@ -277,7 +296,9 @@ impl App {
             self.forget_conversation_window(&key);
         }
         self.conversation_windows.index.remove(account.as_str());
-        self.conversation_windows.tabs.retain(|tab| tab.key.account != account.as_str());
+        self.conversation_windows
+            .tabs
+            .retain(|tab| tab.key.account != account.as_str());
     }
 
     pub(super) fn secure_detached_windows(&mut self) {
@@ -307,8 +328,13 @@ impl App {
         if self.is_detached_conversation() || ctx.embed_viewports() {
             return;
         }
-        let keys: Vec<_> = self.conversation_windows.windows.iter()
-            .filter(|(_, window)| !window.parked_tab).map(|(key, _)| key.clone()).collect();
+        let keys: Vec<_> = self
+            .conversation_windows
+            .windows
+            .iter()
+            .filter(|(_, window)| !window.parked_tab)
+            .map(|(key, _)| key.clone())
+            .collect();
         for key in keys {
             let Some(window) = self.conversation_windows.windows.get_mut(&key) else {
                 continue;
@@ -440,8 +466,16 @@ impl App {
                 return;
             }
         };
-        self.conversation_windows.tabs = saved.tabs.iter().filter(|tab| self.accounts.iter()
-            .any(|account| account.id.as_str() == tab.key.account)).cloned().collect();
+        self.conversation_windows.tabs = saved
+            .tabs
+            .iter()
+            .filter(|tab| {
+                self.accounts
+                    .iter()
+                    .any(|account| account.id.as_str() == tab.key.account)
+            })
+            .cloned()
+            .collect();
         for (key, metadata) in saved.detached() {
             if metadata.parked_tab && self.accounts.iter().any(|account| {
                 account.id.as_str() == key.account
@@ -731,7 +765,8 @@ impl App {
             && ctx.input(|input| input.viewport().focused.unwrap_or(false));
         for (key, window) in &mut self.conversation_windows.windows {
             let viewport = ConversationWindow::viewport(key);
-            window.state.window_focused = !window.parked_tab && !locked
+            window.state.window_focused = !window.parked_tab
+                && !locked
                 && !self.window_hidden
                 && ctx.input(|input| {
                     input
@@ -760,7 +795,10 @@ impl App {
     }
 
     pub(super) fn has_conversation_windows(&self) -> bool {
-        self.conversation_windows.windows.values().any(|window| !window.parked_tab)
+        self.conversation_windows
+            .windows
+            .values()
+            .any(|window| !window.parked_tab)
             || self.is_detached_conversation()
     }
 

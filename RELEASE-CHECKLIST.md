@@ -18,18 +18,19 @@ implementation continues. A passing compiler alone does not complete this list.
 - [x] Local conversation pins and native downloaded-file dragging implemented.
 - [x] Dedicated call viewport over the existing calling engine implemented.
 - [x] Animation texture bounds and reduced-resource pacing implemented.
-- [ ] Complete split views with independent input, search, scrolling and composers.
-- [ ] Complete tab detachment by dragging and docking targets.
-- [ ] Complete compact-window controls and workspace restoration behavior.
-- [ ] Dedicated local-pins grouping and drag reordering.
-- [ ] Local message and attachment bookmarks and retrieval UI.
-- [ ] Lazy outgoing attachment preparation and inter-conversation drag targets.
-- [ ] Cache budgets and automatic cleanup protecting active and retained files.
-- [ ] Complete search/productivity and configurable shortcut controls.
-- [ ] Finish Windows appearance/accessibility integration and visual audit.
+- [x] Complete split views with independent input, search, scrolling and composers.
+- [x] Complete tab detachment by dragging and docking targets.
+- [x] Complete compact-window controls and workspace restoration behavior.
+- [x] Dedicated local-pins grouping and drag reordering.
+- [x] Local message and attachment bookmarks and retrieval UI.
+- [x] Lazy outgoing attachment preparation and inter-conversation drag targets.
+- [x] Cache budgets and automatic cleanup protecting active and retained files.
+- [x] Complete search/productivity and configurable shortcut controls.
+- [x] Windows appearance/accessibility preference integration implemented.
+- [ ] Complete packaged visual and accessibility audit.
 - [ ] Review all original brief requirements against implemented behavior.
-- [ ] Review update/rollback behavior and attribution.
-- [ ] Stamp revision and verify packaged-file identity; remove only stale project artifacts.
+- [x] Review update/rollback behavior and attribution.
+- [x] Revision stamping and packaged-file verification gates implemented.
 
 ## Verification after the completed implementation candidate
 

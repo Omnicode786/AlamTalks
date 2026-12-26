@@ -33,11 +33,12 @@ All items require evidence before completion is claimed.
 5. Rollback requires a matching executable and compatible data snapshot. Preserve
    old installers. Refuse opening a newer incompatible schema with an older build.
 
-## Current limitations
+## Verification scope
 
-This record starts before the baseline remote build has finished.
-Features above are requirements, not claims of implementation.
-Live calling, desktop UI automation and benchmarks are pending.
+Source implementation and device verification are tracked separately in
+RELEASE-CHECKLIST.md and FEATURE-COMPATIBILITY.md. Full Windows checks must pass
+before a candidate is delivered. Live pairing, calling and performance measurements
+remain required before production-readiness can be claimed.
 
 ## Conversation ownership
 
@@ -79,17 +80,11 @@ as production-ready or placed in Downloads under a final-release claim.
 - Periodic draft checkpoint scheduling through the existing encrypted archive.
 - Conversation ownership and window-placement model with focused tests.
 
-The ownership model is not yet connected to native detached conversation views.
-Tabs, splits, native outgoing drag-and-drop and full workspace restoration are
-not implemented. Performance improvements have not been benchmarked.
-
-## Additional work awaiting Windows verification
-
-- Local conversation pins, scoped to each account, with persistent order and
-  explicit local pin/unpin/move controls. WhatsApp pins keep their existing path.
-- Native Shell file drag source and a draggable downloaded document card.
-  Explorer/Outlook interoperability tests, dragging uncached files, media cards
-  and native multi-file drag interaction are still pending.
+Detached native views, optional tabs, two independent resizable split panes,
+compact modes, native outgoing file dragging, local pins and bookmarks, attachment
+library, configurable shortcuts, command palette, cache budgets and workspace
+restoration now have source implementations. They require the application and
+packaged-executable verification gates in RELEASE-CHECKLIST.md.
 
 ## Migration and recovery changes awaiting verification
 
@@ -100,8 +95,9 @@ Fresh databases and databases already on the current schema make no snapshot.
 Snapshots are retained as archive.db.before-schema-1 and require the account's
 existing keyring key. Ordinary media cleanup must never include these files.
 
-This supports data-preserving upgrades and deliberate rollback. A complete
-rollback interface and installer release history remain pending.
+This supports data-preserving upgrades and deliberate rollback. Rollback uses retained installers and the matching encrypted snapshot; the existing
+account key is required. This first independent release has no earlier compatible
+Alam Talk installer. Automatic signed updates are disabled until a publisher is configured.
 
 The dependency advisory audit passed on Actions run 51162116293.
 This covers known advisories in the locked dependency graph and is not a

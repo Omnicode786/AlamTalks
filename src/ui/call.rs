@@ -58,6 +58,8 @@ pub fn show_window(app: &mut App, ctx: &egui::Context) {
     let generation = call.generation;
     let pin_id = crate::ui::ids::unique(("alamtalk-call-pin", generation));
     let pinned = ctx.data(|data| data.get_temp::<bool>(pin_id).unwrap_or(false));
+    let compact_id = crate::ui::ids::unique(("alamtalk-call-compact", generation));
+    let compact = ctx.data(|data| data.get_temp::<bool>(compact_id).unwrap_or(false));
     let title = format!("{} | Alam Talk", app.call_name());
     let level = if pinned {
         egui::WindowLevel::AlwaysOnTop
@@ -82,6 +84,15 @@ pub fn show_window(app: &mut App, ctx: &egui::Context) {
                 .show_separator_line(false)
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
+                        let mut compact = compact;
+                        if ui.checkbox(&mut compact, "Compact").changed() {
+                            ctx.data_mut(|data| data.insert_temp(compact_id, compact));
+                            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(if compact {
+                                egui::vec2(380.0, 420.0)
+                            } else {
+                                egui::vec2(880.0, 620.0)
+                            }));
+                        }
                         let mut pinned = pinned;
                         if ui.checkbox(&mut pinned, "Always on top").changed() {
                             ctx.data_mut(|data| data.insert_temp(pin_id, pinned));

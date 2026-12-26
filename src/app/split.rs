@@ -169,20 +169,20 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let (mut app, _) = App::headless(AppDirs::under(root.path()), Settings::default());
         let ctx = egui::Context::default();
-        for name in ["a@example.test", "b@example.test"] {
+        for name in ["10000000001@s.whatsapp.net", "10000000002@s.whatsapp.net"] {
             app.chats.push(Chat::new(name.into(), name.into()));
         }
-        app.apply(Action::OpenChat("a@example.test".into()), &ctx);
+        app.apply(Action::OpenChat("10000000001@s.whatsapp.net".into()), &ctx);
         app.composer = "main draft".into();
-        app.split_conversation("b@example.test".into(), SplitAxis::Horizontal);
+        app.split_conversation("10000000002@s.whatsapp.net".into(), SplitAxis::Horizontal);
         let key = app.conversation_windows.split.as_ref().unwrap().key.clone();
         app.with_conversation_window(&key, |view, _| {
-            assert_eq!(view.open_chat.as_deref(), Some("b@example.test"));
+            assert_eq!(view.open_chat.as_deref(), Some("10000000002@s.whatsapp.net"));
             view.composer = "secondary draft".into();
         });
-        assert_eq!(app.open_chat.as_deref(), Some("a@example.test"));
+        assert_eq!(app.open_chat.as_deref(), Some("10000000001@s.whatsapp.net"));
         assert_eq!(app.composer, "main draft");
-        app.apply(Action::OpenChat("b@example.test".into()), &ctx);
+        app.apply(Action::OpenChat("10000000002@s.whatsapp.net".into()), &ctx);
         assert_eq!(app.composer, "secondary draft");
         assert!(!app.has_split());
         assert_eq!(app.accounts.len(), 1);

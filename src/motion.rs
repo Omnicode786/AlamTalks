@@ -121,7 +121,9 @@ struct CursorScope {
     enabled: bool,
 }
 
-fn cursor_scope_id() -> egui::Id { egui::Id::unique("alamtalk-cursor-scope") }
+fn cursor_scope_id() -> egui::Id {
+    egui::Id::unique("alamtalk-cursor-scope")
+}
 
 /// Restores the surrounding window's cursor policy after a nested viewport.
 pub struct CursorStyleGuard {
@@ -131,12 +133,16 @@ pub struct CursorStyleGuard {
 
 impl Drop for CursorStyleGuard {
     fn drop(&mut self) {
-        self.ctx.global_style_mut(|style| style.visuals.text_cursor.blink = self.previous);
+        self.ctx
+            .global_style_mut(|style| style.visuals.text_cursor.blink = self.previous);
         self.ctx.data_mut(|data| {
             if let Some(mut scope) = data.get_temp::<CursorScope>(cursor_scope_id()) {
                 scope.depth = scope.depth.saturating_sub(1);
-                if scope.depth == 0 { data.remove::<CursorScope>(cursor_scope_id()); }
-                else { data.insert_temp(cursor_scope_id(), scope); }
+                if scope.depth == 0 {
+                    data.remove::<CursorScope>(cursor_scope_id());
+                } else {
+                    data.insert_temp(cursor_scope_id(), scope);
+                }
             }
         });
     }
@@ -147,13 +153,23 @@ impl Drop for CursorStyleGuard {
 pub fn idle_text_cursor(ui: &mut egui::Ui, user_input: bool) -> Option<CursorStyleGuard> {
     let ctx = ui.ctx().clone();
     let previous = ctx.global_style().visuals.text_cursor.blink;
-    let mut scope = ctx.data(|data| data.get_temp::<CursorScope>(cursor_scope_id()))
-        .unwrap_or(CursorScope { depth: 0, enabled: ui.visuals().text_cursor.blink });
-    if !scope.enabled { return None; }
+    let mut scope = ctx
+        .data(|data| data.get_temp::<CursorScope>(cursor_scope_id()))
+        .unwrap_or(CursorScope {
+            depth: 0,
+            enabled: ui.visuals().text_cursor.blink,
+        });
+    if !scope.enabled {
+        return None;
+    }
     scope.depth += 1;
     ctx.data_mut(|data| data.insert_temp(cursor_scope_id(), scope));
     let (now, window_focused) = ctx.input(|input| (input.time, input.focused));
-    let focus = if window_focused { ctx.memory(|memory| memory.focused()) } else { None };
+    let focus = if window_focused {
+        ctx.memory(|memory| memory.focused())
+    } else {
+        None
+    };
     let id = egui::Id::unique("idle-text-cursor").with(ctx.viewport_id());
     let mut activity = ctx.data(|data| data.get_temp::<CursorActivity>(id).unwrap_or_default());
     let blink = activity.blinking(now, focus, user_input);

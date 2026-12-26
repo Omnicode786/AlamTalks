@@ -22,7 +22,7 @@ pub use fastframe_ui::motion::{STEP, screen_reader_attached};
 
 /// Store the preference once per frame, shared by decorative animation sites.
 pub fn configure(ctx: &egui::Context, reduced_resource: bool) {
-    let reduced_resource = reduced_resource || system_reduced_motion(ctx);
+    let reduced_resource = reduced_resource || system_reduced_motion(ctx) || crate::windows_appearance::high_contrast(ctx);
     ctx.data_mut(|data| {
         data.insert_temp(
             egui::Id::unique("alamtalk-reduced-resource"),

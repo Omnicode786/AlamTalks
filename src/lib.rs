@@ -76,3 +76,5 @@ pub mod workspace;
 pub mod windows_drag;
 
 pub mod cache_policy;
+
+pub mod windows_appearance;

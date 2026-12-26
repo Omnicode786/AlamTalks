@@ -1053,6 +1053,7 @@ pub struct App {
     tray_locale: crate::i18n::Locale,
     /// Whether the app is running without a window.
     pub window_hidden: bool,
+    pub(crate) main_native_hidden: bool,
     /// Whether window close should keep the process running.
     pub hide_intent: bool,
     /// Whether a headless app should create a window.
@@ -1941,6 +1942,7 @@ impl App {
             tray_lockable,
             tray_locale: locale,
             window_hidden: false,
+            main_native_hidden: false,
             hide_intent: false,
             wants_show: false,
             tray_wait: None,
@@ -2408,22 +2410,23 @@ impl App {
     /// What the conversation shows behind its bubbles, for the chat and the
     /// wallpaper preview alike.
     pub fn wallpaper(&self) -> crate::wallpaper::Look {
+        let contrast = self.palette.shadow == egui::Color32::TRANSPARENT && self.palette.outline == self.palette.text;
         let mut color = self.settings.wallpaper_background(&self.palette);
         if self.palette.vibrant() {
             color = self.palette.vibrant_chat(color);
         }
         crate::wallpaper::Look {
-            color,
+            color: if contrast { self.palette.chat } else { color },
             // Messages draws its conversations on a plain background.
-            doodles: self.settings.show_wallpaper
+            doodles: !contrast && self.settings.show_wallpaper
                 && self.palette.bubbles != crate::theme::BubbleStyle::Messages,
-            image: self
+            image: (!contrast).then(|| self
                 .account()
                 .settings
                 .wallpaper_image
                 .is_some()
                 .then(|| self.wallpaper_image.ready())
-                .flatten(),
+                .flatten()).flatten(),
         }
     }
 
@@ -8104,6 +8107,21 @@ impl App {
     /// from `eframe::App::logic`, after [`Self::background_frame`].
     pub fn window_logic(&mut self, ctx: &egui::Context) {
         self.sync_window_state(ctx);
+        // The root viewport hosts the shared egui context. Keep it alive while
+        // detached chats or a call still use it, hiding only the main window.
+        let children = self.has_conversation_windows() || self.call.as_ref().is_some_and(|_| !self.call_surface_hidden);
+        if cfg!(windows) && children && !self.quit_requested
+            && ctx.input(|input| input.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            self.main_native_hidden = true;
+            return;
+        }
+        if self.main_native_hidden && !children && !self.quit_requested {
+            self.main_native_hidden = false;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+        }
+
         // Close the window and continue headless when background mode is
         // enabled. Decided here rather than in `frame_ui`, which eframe skips
         // for a minimized window: closing one from the taskbar quit instead.
@@ -8221,6 +8239,7 @@ impl App {
                 Palette::light()
             }
         });
+        let palette = crate::windows_appearance::palette(ctx, palette, self.settings.follow_system_accent);
         if crate::theme::apply_text_rendering_change(ctx) {
             self.applied_dark = None;
         }
@@ -8232,6 +8251,7 @@ impl App {
         if self.applied_dark.is_some()
             && self.palette != palette
             && self.reveal_theme_changes
+            && !crate::windows_appearance::high_contrast(ctx)
             && !self.palette.vibrant()
             && !palette.vibrant()
         {
@@ -11393,7 +11413,11 @@ impl App {
                 // it (`take_window_activation`). An open window cannot use
                 // one (winit cannot activate an existing window with a
                 // token), so it is dropped where no window is made.
-                if self.window_hidden {
+                if self.main_native_hidden {
+                    self.main_native_hidden = false;
+                    ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Visible(true));
+                    ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
+                } else if self.window_hidden {
                     // The headless loop in `main` will create the window.
                     self.wants_show = true;
                 } else if self.wayland && self.raise_on_compositor() {

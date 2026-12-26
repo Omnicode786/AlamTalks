@@ -388,6 +388,7 @@ fn sections(app: &App) -> Vec<Section> {
         Text::default()
     };
     appearance.row(translated(locale, "Theme"), detail, theme_picker);
+    if cfg!(windows) { appearance.toggle("Windows accent color", "Use the Windows accent for controls. Windows contrast themes are followed automatically.", |settings| &mut settings.follow_system_accent); }
     appearance.row(
         translated(locale, "Font"),
         translated(

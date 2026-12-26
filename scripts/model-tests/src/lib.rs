@@ -1,4 +1,6 @@
-//! Fast checks of shared production models without compiling media backends.
+#[path = "../../../src/cache_policy.rs"]
+pub mod cache_policy;
+// Fast checks of shared production models without compiling media backends.
 #[path = "../../../src/local_pins.rs"]
 pub mod local_pins;
 #[path = "../../../src/recovery.rs"]

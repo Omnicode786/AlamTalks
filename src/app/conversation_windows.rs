@@ -471,6 +471,11 @@ impl App {
             self.close_conversation_window(&key);
         }
         for (account, action) in std::mem::take(&mut self.conversation_windows.pending_main) {
+            if self.main_native_hidden && matches!(action, Action::OpenChat(_) | Action::OpenMessage { .. } | Action::ReturnConversationToMain(_)) {
+                self.main_native_hidden = false;
+                ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
+            }
             self.switch_account(&account);
             self.apply(action, ctx);
         }

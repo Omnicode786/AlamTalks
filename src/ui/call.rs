@@ -58,7 +58,7 @@ pub fn show_window(app: &mut App, ctx: &egui::Context) {
     let generation = call.generation;
     let pin_id = crate::ui::ids::unique(("alamtalk-call-pin", generation));
     let pinned = ctx.data(|data| data.get_temp::<bool>(pin_id).unwrap_or(false));
-    let title = format!("{} | AlamTalk", app.call_name());
+    let title = format!("{} | Alam Talk", app.call_name());
     let level = if pinned {
         egui::WindowLevel::AlwaysOnTop
     } else {
@@ -132,7 +132,7 @@ fn show_in_rect(app: &mut App, ctx: &egui::Context, screen: Rect) {
                 crate::ui::ids::unique(SURFACE).with("backdrop"),
                 egui::Sense::click_and_drag(),
             );
-            // Where AlamTalk draws the title bar, the screen's top drags the
+            // Where Alam Talk draws the title bar, the screen's top drags the
             // window, beneath the corner's buttons.
             super::caption_drag(
                 ui,
@@ -356,7 +356,7 @@ fn corner_buttons(
         (palette.secondary, palette.text)
     };
     let corner = Rect::from_min_size(area.min, vec2(area.width(), 40.0));
-    // Clear of the caption buttons AlamTalk draws over the window's corners.
+    // Clear of the caption buttons Alam Talk draws over the window's corners.
     let room = super::caption_room(ui.ctx(), corner, 120.0);
     let corner = Rect::from_min_max(
         egui::pos2(corner.left() + room.left, corner.top() + room.top),

@@ -48,7 +48,7 @@ impl Archive {
         let mut transcript = tempfile::NamedTempFile::new_in(folder)?;
         writeln!(
             transcript,
-            "AlamTalk chat export: {}",
+            "Alam Talk chat export: {}",
             one_line(&known.name)
         )?;
         writeln!(

@@ -32,6 +32,7 @@ jobs:
           git diff --binary -- . ':!scripts/model-tests/Cargo.lock' > format.patch
           git diff --stat
       - name: Commit canonical Rust formatting
+        id: format_commit
         run: |
           if ! git diff --quiet -- . ':!scripts/model-tests/Cargo.lock'; then
             git config user.name "AlamTalk CI"
@@ -40,8 +41,10 @@ jobs:
             git restore --staged scripts/model-tests/Cargo.lock
             git commit -m "Apply canonical Rust formatting"
             git push origin HEAD:main
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Compile formatted source on Windows
+        if: steps.format_commit.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run windows.yml --ref main

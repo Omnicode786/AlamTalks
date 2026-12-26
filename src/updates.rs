@@ -3,7 +3,7 @@
 //! The crate checks for a newer release, refuses package-managed copies,
 //! downloads and verifies the update against the publisher signature, and
 //! hands it to a helper that installs it and rolls back if it does not start.
-//! AlamTalk keeps its names, its key, its proxy and its interface.
+//! Alam Talk keeps its names, its key, its proxy and its interface.
 
 pub use fastframe_update::{
     CHECK_INTERVAL, DownloadState, Installation, Kind, Prepared, Release, Source, Unsupported,
@@ -11,16 +11,16 @@ pub use fastframe_update::{
 };
 use fastframe_update::{MacConfig, ReqwestTransport, UpdateConfig};
 
-/// AlamTalk's releases and the names its installations have had.
+/// Alam Talk's releases and the names its installations have had.
 pub const CONFIG: UpdateConfig = UpdateConfig {
     // Cask and bundle names from before the rename. This also accepts
     // fastsapp-* marker files and `fastsapp <version>` answers, which no
     // release produces.
-    legacy_names: &["fastsapp"],
+    legacy_names: &[],
     macos: MacConfig {
-        bundle_ids: &["me.paolino.fastsapp"],
+        bundle_ids: &["com.alamtalk.desktop"],
         executable_names: &[],
-        legacy_bundle_names: &["FastsApp.app"],
+        legacy_bundle_names: &[],
     },
     publisher_key: None,
     // The next release key, backed up outside GitHub. Releases stay signed
@@ -28,8 +28,8 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     additional_publisher_keys: &[],
     ..UpdateConfig::new(
         "Omnicode786/alam-ki-chats",
-        "AlamTalk",
-        "zapfast",
+        "Alam Talk",
+        "alamtalk",
         env!("CARGO_PKG_VERSION"),
     )
 };
@@ -52,7 +52,7 @@ mod tests {
     fn update_config_is_valid() {
         CONFIG.validate().unwrap();
         assert_eq!(CONFIG.current_version, env!("CARGO_PKG_VERSION"));
-        assert_eq!(CONFIG.slug, "zapfast");
+        assert_eq!(CONFIG.slug, "alamtalk");
     }
 
     #[test]

@@ -33,7 +33,7 @@ pub struct NotificationTarget {
 }
 
 /// The xdg-activation token a notification server sends with a click (GNOME
-/// and KDE do), for the window raised in answer. GNOME shows AlamTalk as
+/// and KDE do), for the window raised in answer. GNOME shows Alam Talk as
 /// starting until a window is activated with it (#1072). Each is single use.
 /// It is never logged: `Debug` leaves it out.
 #[derive(Clone, PartialEq, Eq)]
@@ -86,9 +86,9 @@ impl From<NotificationTarget> for Click {
 #[cfg(target_os = "linux")]
 pub fn hand_to_next_window(token: ActivationToken) {
     // SAFETY: not provably sound. Writing the environment races with any
-    // other thread reading it at the same moment, and AlamTalk's runtimes,
+    // other thread reading it at the same moment, and Alam Talk's runtimes,
     // audio and notification threads keep running while a window is made
-    // (none of AlamTalk's own code reads or writes the environment there).
+    // (none of Alam Talk's own code reads or writes the environment there).
     // This is called on the UI thread right before `eframe::run_native`, and
     // eframe itself removes this variable a moment later on the same thread
     // with the same threads running (egui-winit's call to winit's
@@ -383,7 +383,7 @@ impl Notifications {
 const RECEIVE: &[u8] = include_bytes!("../assets/sounds/receive.wav");
 const ALERT: &[u8] = include_bytes!("../assets/sounds/alert.wav");
 
-/// Whether the notification itself plays the sound, instead of AlamTalk. On
+/// Whether the notification itself plays the sound, instead of Alam Talk. On
 /// macOS a sound the notification plays is silenced along with the banner by
 /// Do Not Disturb, Focus, and the app's notification settings, so Pidgin's
 /// sounds go with it when the application bundle carries them.
@@ -463,7 +463,7 @@ impl<T: std::io::Read + std::io::Seek + Send + Sync> ReadSeek for T {}
 /// ("Type a message").
 pub fn locked_lines(locale: crate::i18n::Locale) -> (String, String) {
     (
-        "AlamTalk".to_owned(),
+        "Alam Talk".to_owned(),
         // Translators: the body of a notification that hides who wrote and
         // what: a message has arrived.
         crate::i18n::pgettext(locale, "notification", "New message").into_owned(),
@@ -516,7 +516,7 @@ fn notification_app_id() -> &'static str {
 }
 
 /// Fastframe owns the platform adapters and one bounded native worker. This
-/// thread only keeps AlamTalk's account-scoped cancellation and click routing.
+/// thread only keeps Alam Talk's account-scoped cancellation and click routing.
 #[expect(clippy::too_many_arguments)]
 fn deliver(
     locale: crate::i18n::Locale,
@@ -538,10 +538,10 @@ fn deliver(
     };
     let client = match CLIENT.get_or_init(|| {
         Client::new(
-            App::new(notification_app_id(), "AlamTalk")
+            App::new(notification_app_id(), "Alam Talk")
                 .desktop_entry("zapfast")
                 .icon("zapfast")
-                // AlamTalk's green, the theme's accent, behind the logo on
+                // Alam Talk's green, the theme's accent, behind the logo on
                 // Windows toasts, so Windows 11's dark theme leaves it as drawn.
                 .logo(
                     include_bytes!("../packaging/macos/icon-1024.png"),
@@ -881,7 +881,7 @@ mod tests {
         notifications.show(
             crate::i18n::Locale::default(),
             "Ada Lovelace".into(),
-            "A test from AlamTalk, with a picture".into(),
+            "A test from Alam Talk, with a picture".into(),
             picture,
             NotificationSound::System,
             NotificationTarget {
@@ -903,11 +903,11 @@ mod tests {
             chat: "1@s.whatsapp.net".into(),
             message: Some("m1".into()),
         };
-        let click = Click::new(target.clone(), Some("gnome-shell/AlamTalk/42".into()));
+        let click = Click::new(target.clone(), Some("gnome-shell/Alam Talk/42".into()));
         assert_eq!(click.target, target);
         assert_eq!(
             click.activation,
-            Some(ActivationToken::new("gnome-shell/AlamTalk/42".into()))
+            Some(ActivationToken::new("gnome-shell/Alam Talk/42".into()))
         );
         assert!(
             !format!("{click:?}").contains("gnome-shell"),

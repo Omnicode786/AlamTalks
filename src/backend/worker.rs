@@ -253,13 +253,13 @@ fn archive_failure(locale: crate::i18n::Locale, error: &anyhow::Error) -> String
                     locale,
                     "Archive has no parent directory",
                 ),
-                "The OS keyring could not open AlamTalk's archive key" => crate::i18n::gettext(
+                "The OS keyring could not open Alam Talk's archive key" => crate::i18n::gettext(
                     locale,
-                    "The OS keyring could not open AlamTalk's archive key",
+                    "The OS keyring could not open Alam Talk's archive key",
                 ),
-                "Unlock your OS keyring and restart AlamTalk" => crate::i18n::gettext(
+                "Unlock your OS keyring and restart Alam Talk" => crate::i18n::gettext(
                     locale,
-                    "Unlock your OS keyring and restart AlamTalk",
+                    "Unlock your OS keyring and restart Alam Talk",
                 ),
                 "The archive key in the OS keyring is invalid" => crate::i18n::gettext(
                     locale,
@@ -305,6 +305,8 @@ fn archive_failure(locale: crate::i18n::Locale, error: &anyhow::Error) -> String
                     locale,
                     "Close other programs using the archive before migrating it",
                 ),
+                "Snapshot path is not UTF-8" => crate::i18n::gettext(locale, "Snapshot path is not UTF-8"),
+                "Recovery snapshot failed its integrity check" => crate::i18n::gettext(locale, "Recovery snapshot failed its integrity check"),
                 "Archive path is not UTF-8" => {
                     crate::i18n::gettext(locale, "Archive path is not UTF-8")
                 }
@@ -1107,9 +1109,9 @@ fn registered_number(typed: &str, jid: &Jid, pn_jid: Option<&Jid>) -> String {
 fn device_name() -> String {
     let host = crate::util::hostname();
     if host.is_empty() {
-        "AlamTalk".to_owned()
+        "Alam Talk".to_owned()
     } else {
-        format!("AlamTalk ({host})")
+        format!("Alam Talk ({host})")
     }
 }
 
@@ -1286,7 +1288,7 @@ pub async fn run(
     let privacy_snapshot =
         !privacy_confirmed && archive.chats().is_ok_and(|chats| !chats.is_empty());
     // A new link receives the phone's favorites and its "Keep chats archived"
-    // with its first sync; only an archive filled before AlamTalk followed
+    // with its first sync; only an archive filled before Alam Talk followed
     // them needs them replayed.
     let replayed = [
         stickers::FAVORITES_RECOVERED,
@@ -1328,7 +1330,7 @@ pub async fn run(
             && archive
                 .set_meta(contact_names::FIRST_NAMES_RECOVERED, "complete")
                 .is_ok());
-    // Only stars synced before AlamTalk followed them were consumed unseen.
+    // Only stars synced before Alam Talk followed them were consumed unseen.
     let stars_recovered = archive
         .meta(star_recovery::STARS_RECOVERED)
         .ok()
@@ -1753,13 +1755,13 @@ fn invite_error(locale: crate::i18n::Locale, error: &str) -> String {
 /// unconfirmed. A healthy sync answers well within this.
 const PRIVACY_GRACE: Duration = Duration::from_secs(10);
 
-/// How long AlamTalk stays "available" after the window loses focus.
+/// How long Alam Talk stays "available" after the window loses focus.
 const PRESENCE_LINGER: Duration = Duration::from_secs(10);
 
 /// The window owns every presence transition (#461). Left at the default
 /// `Automatic` policy, the client announces "available" whenever it connects
 /// or the push name syncs, so an account whose window sits in the tray still
-/// shows online and the phone holds back its own notifications. AlamTalk
+/// shows online and the phone holds back its own notifications. Alam Talk
 /// announces through `Command::SetOnline` instead.
 ///
 /// Public so the integration test in `tests/presence.rs` drives the same
@@ -2093,7 +2095,7 @@ struct Worker {
     favorites_pushing: bool,
     /// More favorite changes arrived while a push was running.
     favorites_again: bool,
-    /// The phone's favorites from before AlamTalk followed them were replayed.
+    /// The phone's favorites from before Alam Talk followed them were replayed.
     favorites_recovered: bool,
     /// That replay is running.
     favorites_recovering: bool,
@@ -2103,7 +2105,7 @@ struct Worker {
     first_names_recovering: bool,
     /// Bot chats whose profile name was asked this session.
     bot_names_asked: HashSet<String>,
-    /// The phone's stars from before AlamTalk followed them were replayed.
+    /// The phone's stars from before Alam Talk followed them were replayed.
     stars_recovered: bool,
     /// That replay is running.
     stars_recovering: bool,
@@ -2371,7 +2373,7 @@ const PHONE_RANGE_LOOKBACK: usize = 20;
 
 /// The range WhatsApp checks before it archives or unarchives a chat on the
 /// phone: the chat's newest message. A phone left the chat in place when
-/// the change came without one. A row AlamTalk invented (a local call entry,
+/// the change came without one. A row Alam Talk invented (a local call entry,
 /// a disappearing-timer notice) was never sent under that id, so it gives its
 /// time but names no message, and a message without a time is treated as
 /// none.
@@ -5002,7 +5004,7 @@ impl Worker {
                 self.set_status(LinkStatus::Failed(
                     crate::i18n::gettext(
                         self.locale,
-                        "WhatsApp rejected this version of AlamTalk. Update the app",
+                        "WhatsApp rejected this version of Alam Talk. Update the app",
                     )
                     .into_owned(),
                 ));
@@ -8124,7 +8126,7 @@ impl Worker {
                 return;
             }
             let error =
-                crate::i18n::gettext(self.locale, "This conversation is read-only in AlamTalk")
+                crate::i18n::gettext(self.locale, "This conversation is read-only in Alam Talk")
                     .into_owned();
             if matches!(&command, Command::CreatePoll { .. }) {
                 self.emit(Event::PollCreated {
@@ -9483,7 +9485,7 @@ impl Worker {
                         code,
                         result: Err(crate::i18n::gettext(
                             self.locale,
-                            "AlamTalk is not connected to WhatsApp",
+                            "Alam Talk is not connected to WhatsApp",
                         )
                         .into_owned()),
                     });
@@ -9517,7 +9519,7 @@ impl Worker {
                         code,
                         result: Err(crate::i18n::gettext(
                             self.locale,
-                            "AlamTalk is not connected to WhatsApp",
+                            "Alam Talk is not connected to WhatsApp",
                         )
                         .into_owned()),
                     });
@@ -9829,7 +9831,7 @@ impl Worker {
                         self.emit(Event::Error(
                             crate::i18n::gettext(
                                 self.locale,
-                                "The phone cleared this chat, but AlamTalk could not clear it here",
+                                "The phone cleared this chat, but Alam Talk could not clear it here",
                             )
                             .into_owned(),
                         ));
@@ -11193,7 +11195,7 @@ impl Worker {
             self.emit_chat(&job.0);
             if !reported_read_only {
                 self.emit(Event::Error(
-                    crate::i18n::gettext(self.locale, "This conversation is read-only in AlamTalk")
+                    crate::i18n::gettext(self.locale, "This conversation is read-only in Alam Talk")
                         .into_owned(),
                 ));
                 reported_read_only = true;
@@ -12866,7 +12868,7 @@ impl Worker {
                 }
             }
             Err(_) => {
-                self.emit(Event::Error(crate::i18n::gettext(self.locale, "WhatsApp accepted the deletion, but AlamTalk could not remove its copy. Local cleanup is saved for restart or reconnect").into_owned()));
+                self.emit(Event::Error(crate::i18n::gettext(self.locale, "WhatsApp accepted the deletion, but Alam Talk could not remove its copy. Local cleanup is saved for restart or reconnect").into_owned()));
                 RemovalHere::Failed
             }
         }
@@ -15279,7 +15281,7 @@ fn whatsapp_audio_mime(mime: &str) -> Option<&'static str> {
 /// inline, and WhatsApp drops a video message in another container (a
 /// QuickTime `.mov`, WebM, MKV, AVI) without telling either side, so the
 /// recipient gets nothing (#553). Those go as documents and arrive as the
-/// original file; AlamTalk does not transcode.
+/// original file; Alam Talk does not transcode.
 fn whatsapp_video_mime(mime: &str) -> bool {
     mime == "video/mp4"
 }
@@ -16580,7 +16582,7 @@ fn ensure_message_secret(raw: Vec<u8>, secret: Option<&[u8]>) -> Vec<u8> {
 /// The newest row the archive holds for a chat: the point the phone is asked to
 /// clear or delete through. Its range carries that time and no message id, so a
 /// timer notice's own time is as good as a message's, and running to it keeps
-/// nothing AlamTalk filed for itself behind. An archive that cannot be read
+/// nothing Alam Talk filed for itself behind. An archive that cannot be read
 /// yields no boundary at all, because a guessed one would clear the phone past
 /// messages this device never saw, and the dialog would say both sides matched.
 fn clear_boundary(read: crate::archive::Result<Vec<Message>>) -> Option<i64> {
@@ -19431,7 +19433,7 @@ mod tests {
         client
             .persistence_manager()
             .process_command(whatsapp_rust::store::commands::DeviceCommand::SetPushName(
-                "AlamTalk".to_owned(),
+                "Alam Talk".to_owned(),
             ))
             .await;
         worker.client = Some(client);
@@ -19864,17 +19866,17 @@ mod tests {
         );
         assert_eq!(sticker_failure(locale, "access denied"), "access denied");
         let error = anyhow::Error::new(std::io::Error::other("locked"))
-            .context("Unlock your OS keyring and restart AlamTalk")
-            .context("The OS keyring could not open AlamTalk's archive key");
+            .context("Unlock your OS keyring and restart Alam Talk")
+            .context("The OS keyring could not open Alam Talk's archive key");
         assert_eq!(
             archive_failure(locale, &error),
             [
                 crate::i18n::gettext(
                     locale,
-                    "The OS keyring could not open AlamTalk's archive key",
+                    "The OS keyring could not open Alam Talk's archive key",
                 )
                 .into_owned(),
-                crate::i18n::gettext(locale, "Unlock your OS keyring and restart AlamTalk")
+                crate::i18n::gettext(locale, "Unlock your OS keyring and restart Alam Talk")
                     .into_owned(),
                 "locked".to_owned(),
             ]
@@ -19941,7 +19943,7 @@ mod tests {
             "DROP", "ALTER", "BEGIN",
         ];
         // Only logged by the worker, so never shown.
-        const ONLY_LOGGED: [&str; 1] = ["Only packs made in AlamTalk can change"];
+        const ONLY_LOGGED: [&str; 1] = ["Only packs made in Alam Talk can change"];
         const SAID: &str = include_str!("worker.rs");
         for source in [
             include_str!("../archive/encryption.rs"),
@@ -22614,7 +22616,7 @@ mod receipt_tests {
         assert_eq!(id, "allowed");
         assert_eq!(job.0, PEER);
         let errors = std::iter::from_fn(|| events.try_recv().ok())
-            .filter(|event| matches!(event, Event::Error(reason) if reason == "This conversation is read-only in AlamTalk"))
+            .filter(|event| matches!(event, Event::Error(reason) if reason == "This conversation is read-only in Alam Talk"))
             .count();
         assert_eq!(errors, 1, "skipped jobs report one error per advance");
         assert_eq!(
@@ -25954,7 +25956,7 @@ mod receipt_tests {
         assert_eq!(newest.id, "theirs");
     }
 
-    /// The archive range names no id AlamTalk invented: a timer notice gives
+    /// The archive range names no id Alam Talk invented: a timer notice gives
     /// its time, like a local call entry, but no message key.
     #[test]
     fn archive_range_leaves_timer_notices_out() {
@@ -26111,7 +26113,7 @@ mod receipt_tests {
         let archived = |worker: &Worker| worker.archive.chat(PEER).unwrap().unwrap().archived;
         worker.store_message(incoming("before", 100), None, None);
         worker.archive.set_archived_at(PEER, true, 200_000).unwrap();
-        // Kept archived, the default, as AlamTalk always behaved.
+        // Kept archived, the default, as Alam Talk always behaved.
         worker.store_message(incoming("kept", 300), None, None);
         assert!(archived(&worker));
 

@@ -17,7 +17,7 @@ pub type Catalog = fastframe_theme::Catalog<Palette>;
 pub const DESKTOP_THEMES: fastframe_theme::DesktopThemes = fastframe_theme::DesktopThemes {
     slug: "zapfast",
     omarchy_template: include_str!("../contrib/omarchy/zapfast.json.tpl"),
-    // Every template AlamTalk shipped before, so an untouched copy installed
+    // Every template Alam Talk shipped before, so an untouched copy installed
     // by an older release is replaced with the current one.
     omarchy_previous_templates: &[include_str!(
         "../contrib/omarchy/previous/zapfast-1.json.tpl"
@@ -25,7 +25,7 @@ pub const DESKTOP_THEMES: fastframe_theme::DesktopThemes = fastframe_theme::Desk
     presets: true,
 };
 
-/// The shared palettes, as AlamTalk reads them.
+/// The shared palettes, as Alam Talk reads them.
 pub fn presets() -> impl Iterator<Item = CustomTheme> {
     fastframe_theme::presets::themes::<Palette>()
 }
@@ -81,27 +81,27 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            panel: Color32::from_rgb(0x11, 0x1b, 0x21),
-            surface: Color32::from_rgb(0x20, 0x2c, 0x33),
-            surface_hover: Color32::from_rgb(0x2a, 0x39, 0x42),
-            surface_active: Color32::from_rgb(0x35, 0x44, 0x4d),
-            outline: Color32::from_rgb(0x22, 0x2d, 0x34),
+            window: Color32::from_rgb(0x17, 0x19, 0x1a),
+            panel: Color32::from_rgb(0x20, 0x22, 0x23),
+            surface: Color32::from_rgb(0x2b, 0x2e, 0x30),
+            surface_hover: Color32::from_rgb(0x34, 0x38, 0x3a),
+            surface_active: Color32::from_rgb(0x3d, 0x42, 0x44),
+            outline: Color32::from_rgb(0x36, 0x3a, 0x3c),
             text: Color32::from_rgb(0xe9, 0xed, 0xef),
             // Secondary and dim text reach WCAG AA (4.5:1) on the window,
             // panel, surface, and menu colours.
-            secondary: Color32::from_rgb(0x97, 0xa5, 0xae),
-            dim: Color32::from_rgb(0x8a, 0x98, 0x9f),
-            accent: Color32::from_rgb(0x00, 0xa8, 0x84),
-            accent_hover: Color32::from_rgb(0x06, 0xcf, 0x9c),
-            on_accent: Color32::from_rgb(0x0b, 0x14, 0x1a),
+            secondary: Color32::from_rgb(0xae, 0xb7, 0xbc),
+            dim: Color32::from_rgb(0xa6, 0xaf, 0xb5),
+            accent: Color32::from_rgb(0x18, 0x9f, 0x80),
+            accent_hover: Color32::from_rgb(0x28, 0xae, 0x8f),
+            on_accent: Color32::from_rgb(0x17, 0x19, 0x1a),
             danger: Color32::from_rgb(0xf1, 0x5c, 0x6d),
             warning: Color32::from_rgb(0xff, 0xd2, 0x79),
-            overlay: Color32::from_rgb(0x23, 0x31, 0x38),
+            overlay: Color32::from_rgb(0x2c, 0x30, 0x32),
             shadow: Color32::from_black_alpha(140),
-            chat: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            bubble_in: Color32::from_rgb(0x20, 0x2c, 0x33),
-            bubble_out: Color32::from_rgb(0x00, 0x5c, 0x4b),
+            chat: Color32::from_rgb(0x17, 0x19, 0x1a),
+            bubble_in: Color32::from_rgb(0x2b, 0x2e, 0x30),
+            bubble_out: Color32::from_rgb(0x06, 0x48, 0x3d),
             link: Color32::from_rgb(0x53, 0xbd, 0xeb),
             read: Color32::from_rgb(0x53, 0xbd, 0xeb),
             bubbles: BubbleStyle::WhatsApp,
@@ -479,7 +479,7 @@ impl fastframe_theme::Palette for Palette {
     }
 
     /// Spotifast palettes share the sixteen interface colours. Derive the
-    /// chat-only colours when importing one, while keeping explicit AlamTalk
+    /// chat-only colours when importing one, while keeping explicit Alam Talk
     /// overrides.
     fn derive(&mut self, given: &std::collections::BTreeSet<&str>) {
         if given.contains("window") && !given.contains("chat") {
@@ -868,7 +868,7 @@ pub fn apply_text_rendering_change(ctx: &egui::Context) -> bool {
 
 fastframe_icons::icons! {
     /// Every icon the interface draws. Icons Spotifast ships too come from
-    /// fastframe-icons (`lucide`); the rest are AlamTalk's own files.
+    /// fastframe-icons (`lucide`); the rest are Alam Talk's own files.
     pub enum Icon {
         prefix: "zapfast-icon-",
         directory: "../assets/icons/",
@@ -1052,7 +1052,7 @@ pub fn circle_button(
 }
 
 /// Draws the app's mark as it ships: the lit disc and the ink bubble of
-/// `packaging/icons/zapfast.svg`, rendered once per pixel size.
+/// `packaging/icons/alamtalk.svg`, rendered once per pixel size.
 pub fn mark(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     let ctx = ui.ctx();
     let pixels = (diameter * ctx.pixels_per_point()).round().max(1.0) as usize;
@@ -1080,7 +1080,7 @@ pub fn mark(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
 /// faint watermark.
 pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32, disc: Color32, glyph: Color32) {
     ui.painter().circle_filled(center, diameter / 2.0, disc);
-    // Match `packaging/icons/zapfast-small.svg`: the bubble sits a little
+    // Match `packaging/icons/alamtalk-small.svg`: the bubble sits a little
     // right of and above the centre, where its tail balances it.
     let icon_size = diameter * 0.674;
     let icon_rect = egui::Rect::from_center_size(
@@ -1422,7 +1422,7 @@ pub fn preview_macos(ctx: &egui::Context) {
 
 /// Horizontal clearance for the window's buttons at the left of its top
 /// edge: the traffic lights on macOS, which do not scale with UI zoom, or the
-/// caption buttons AlamTalk draws where the desktop puts them on the left.
+/// caption buttons Alam Talk draws where the desktop puts them on the left.
 pub fn traffic_light_inset(ctx: &egui::Context) -> f32 {
     if cfg!(target_os = "macos") {
         fastframe_titlebar::footprint(ctx, TOP_BAR_HEIGHT).left
@@ -1435,7 +1435,7 @@ pub fn traffic_light_inset(ctx: &egui::Context) -> f32 {
     }
 }
 
-/// Whether AlamTalk draws the window's title bar itself: on Windows and
+/// Whether Alam Talk draws the window's title bar itself: on Windows and
 /// Linux when Settings > Appearance > Custom title bar is on
 /// (fastframe-titlebar), or in a layout test's preview of it.
 pub fn drawn_titlebar(ctx: &egui::Context) -> bool {
@@ -1451,13 +1451,13 @@ pub fn drawn_titlebar(ctx: &egui::Context) -> bool {
 }
 
 /// Whether the headers run to the window's top edge and share it with the
-/// window's buttons: macOS's hidden title bar, or the one AlamTalk draws.
+/// window's buttons: macOS's hidden title bar, or the one Alam Talk draws.
 /// Status banners then go under the open chat's header, not across the top.
 pub fn chrome_in_headers(ctx: &egui::Context) -> bool {
     macos_chrome(ctx) || drawn_titlebar(ctx)
 }
 
-/// The room the caption buttons AlamTalk draws take at each end of the top
+/// The room the caption buttons Alam Talk draws take at each end of the top
 /// edge, beside a header [`TOP_BAR_HEIGHT`] tall. Zero on macOS (the traffic
 /// lights are [`traffic_light_inset`]), under the desktop's own title bar,
 /// and in full screen.
@@ -1843,7 +1843,7 @@ mod tests {
         assert!(ratio >= 4.5, "hover contrast is only {ratio:.2}:1");
     }
 
-    /// Every colour AlamTalk has can be set by name, including the chat
+    /// Every colour Alam Talk has can be set by name, including the chat
     /// colours Spotifast's palettes lack; explicit ones win over derived ones.
     #[test]
     fn palette_files_set_every_colour_and_keep_explicit_chat_colours() {
@@ -1892,7 +1892,7 @@ mod tests {
         );
     }
 
-    /// AlamTalk's Omarchy template adds the chat colours to the base ones and
+    /// Alam Talk's Omarchy template adds the chat colours to the base ones and
     /// renders as Omarchy's own renderer does.
     #[test]
     fn the_omarchy_template_renders_like_omarchy_in_light_and_dark_themes() {

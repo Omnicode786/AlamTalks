@@ -708,7 +708,7 @@ impl Archive {
         if version > SCHEMA_VERSION {
             return Err(rusqlite::Error::SqliteFailure(
                 rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_MISMATCH),
-                Some("This archive requires a newer AlamTalk version. Keep the data and use the newer application.".into()),
+                Some("This archive requires a newer Alam Talk version. Keep the data and use the newer application.".into()),
             ));
         }
         connection.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")?;
@@ -737,6 +737,10 @@ impl Archive {
         connection.execute_batch(UNREAD_MENTION_INDEXES)?;
         favorites::adopt_local_marks(&connection)?;
         Self::prune_receipts(&connection)?;
+        // CREATE IF NOT EXISTS cannot validate a damaged pre-existing table.
+        // Validate required base columns before committing any migration.
+        connection.prepare("SELECT id, name FROM chats LIMIT 0")?;
+        connection.prepare("SELECT chat, id FROM messages LIMIT 0")?;
         connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         migration.commit()?;
         Ok(Self { connection })
@@ -6932,7 +6936,7 @@ pub(crate) mod tests {
         assert_eq!(archive.chat(chat).expect("chat").expect("exists").unread, 0);
     }
 
-    /// The local rows AlamTalk invents (call entries, disappearing-timer
+    /// The local rows Alam Talk invents (call entries, disappearing-timer
     /// notices) have no counterpart on the phone: a receipt for their id would
     /// name a message the phone never sent, and a history anchor for one would
     /// ask for something it does not hold.

@@ -13,7 +13,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         app,
         ui,
         "login",
-        &crate::i18n::gettext(app.locale, "A native WhatsApp client."),
+        &crate::i18n::gettext(app.locale, "Real desktop messaging. Reimagined."),
         body,
     );
 }
@@ -32,8 +32,7 @@ pub(super) fn card(
         .frame(Frame::new().fill(palette.window))
         .show(ui, |ui| {
             let rect = ui.max_rect();
-            let top = theme::blend(palette.window, palette.accent, 0.10);
-            super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
+            ui.painter().rect_filled(rect, 0.0, palette.window);
             let card_width = (460.0_f32.min(rect.width() - 24.0)).max(0.0);
             // Center the card using its previous height. Its content determines
             // the next frame's height.
@@ -53,11 +52,11 @@ pub(super) fn card(
             let shown = Frame::new()
                 .fill(palette.panel)
                 .stroke(Stroke::new(1.0, palette.outline))
-                .corner_radius(CornerRadius::same(theme::RADIUS + 8))
+                .corner_radius(CornerRadius::same(theme::RADIUS))
                 .inner_margin(Margin::same(32))
                 .shadow(egui::epaint::Shadow {
-                    offset: [0, 16],
-                    blur: 48,
+                    offset: [0, 8],
+                    blur: 24,
                     spread: 0,
                     color: palette.shadow,
                 })
@@ -67,7 +66,7 @@ pub(super) fn card(
                     let (logo, _) = ui.allocate_exact_size(Vec2::splat(64.0), egui::Sense::hover());
                     theme::mark(ui, logo.center(), 64.0);
                     ui.add_space(4.0);
-                    theme::text(ui, "AlamTalk", theme::bold(28.0), palette.text);
+                    theme::text(ui, "Alam Talk", theme::bold(28.0), palette.text);
                     theme::text(ui, tagline, theme::regular(14.5), palette.secondary);
                     ui.add_space(16.0);
                     body(app, ui);
@@ -334,8 +333,8 @@ mod start_over_tests {
             assert!(super::archive_key_lost(lost), "{lost}");
         }
         for recoverable in [
-            "Unlock your OS keyring and restart AlamTalk",
-            "The OS keyring could not open AlamTalk's archive key",
+            "Unlock your OS keyring and restart Alam Talk",
+            "The OS keyring could not open Alam Talk's archive key",
         ] {
             assert!(!super::archive_key_lost(recoverable), "{recoverable}");
         }

@@ -1,14 +1,14 @@
-# Javanese translation of AlamTalk.
-# Distributed under the same MIT license as AlamTalk.
+# Javanese translation of Alam Talk.
+# Distributed under the same MIT license as Alam Talk.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: AlamTalk\n"
+"Project-Id-Version: Alam Talk\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/zapfast/issues/new?"
 "template=translation.yml\n"
 "POT-Creation-Date: 2026-11-01 20:11+0100\n"
 "PO-Revision-Date: 2026-11-16 15:55+0700\n"
-"Last-Translator: AlamTalk contributors\n"
+"Last-Translator: Alam Talk contributors\n"
 "Language-Team: Javanese\n"
 "Language: jv\n"
 "MIME-Version: 1.0\n"
@@ -601,8 +601,8 @@ msgid "You left this channel"
 msgstr "Kowe wis metu saka saluran iki"
 
 #: src/ui/conversation.rs:1530
-msgid "Channels are read-only in AlamTalk"
-msgstr "Saluran mung bisa diwaca ing AlamTalk"
+msgid "Channels are read-only in Alam Talk"
+msgstr "Saluran mung bisa diwaca ing Alam Talk"
 
 #: src/ui/conversation.rs:1553
 msgid "You left this group"
@@ -1052,12 +1052,12 @@ msgid "Set up locked chats"
 msgstr "Atur obrolan dikunci"
 
 #: src/ui/dialogs.rs:358
-msgid "Choose a local code to open the Locked tab. It is separate from your phone's code. This hides chats in AlamTalk, it does not add another encryption layer."
-msgstr "Pilih kode lokal kanggo mbukak tab Dikunci. Kode iki beda karo kode HP-mu. Fitur iki ndhelikake obrolan ing AlamTalk, ora nambah lapisan enkripsi maneh."
+msgid "Choose a local code to open the Locked tab. It is separate from your phone's code. This hides chats in Alam Talk, it does not add another encryption layer."
+msgstr "Pilih kode lokal kanggo mbukak tab Dikunci. Kode iki beda karo kode HP-mu. Fitur iki ndhelikake obrolan ing Alam Talk, ora nambah lapisan enkripsi maneh."
 
 #: src/ui/dialogs.rs:363
-msgid "Enter your local AlamTalk code. Leaving the Locked tab or closing the window locks it again."
-msgstr "Lebokna kode lokal AlamTalk-mu. Yen metu saka tab Dikunci utawa nutup jendhela, bakal dikunci maneh."
+msgid "Enter your local Alam Talk code. Leaving the Locked tab or closing the window locks it again."
+msgstr "Lebokna kode lokal Alam Talk-mu. Yen metu saka tab Dikunci utawa nutup jendhela, bakal dikunci maneh."
 
 #: src/ui/dialogs.rs:374
 msgid "Local code"
@@ -1093,8 +1093,8 @@ msgid "Lock this chat?"
 msgstr "Kunci obrolan iki?"
 
 #: src/ui/dialogs.rs:449
-msgid "This moves the chat to the Locked tab, hiding it from the normal chat list, search, unread badges, and notifications. The lock status also syncs to your phone. Open Locked with a separate local AlamTalk code to read it."
-msgstr "Iki mindhah obrolan menyang tab Dikunci, ndhelikake saka daftar obrolan biasa, panggolekan, lencana durung diwaca, lan notifikasi. Status kunci uga disinkronake menyang HP-mu. Bukak Dikunci nganggo kode lokal AlamTalk sing kapisah kanggo maca."
+msgid "This moves the chat to the Locked tab, hiding it from the normal chat list, search, unread badges, and notifications. The lock status also syncs to your phone. Open Locked with a separate local Alam Talk code to read it."
+msgstr "Iki mindhah obrolan menyang tab Dikunci, ndhelikake saka daftar obrolan biasa, panggolekan, lencana durung diwaca, lan notifikasi. Status kunci uga disinkronake menyang HP-mu. Bukak Dikunci nganggo kode lokal Alam Talk sing kapisah kanggo maca."
 
 #: src/ui/dialogs.rs:489
 msgid "New chat"
@@ -1288,8 +1288,8 @@ msgid "Start over?"
 msgstr "Mulai saka awal?"
 
 #: src/ui/dialogs.rs:1446
-msgid "AlamTalk keeps your unreadable archive as a separate file, creates a new one, and asks you to link again. Linking again brings back recent history from your phone. Afterwards, remove the old AlamTalk entry under Linked devices on your phone."
-msgstr "AlamTalk nyimpen arsip sing ora bisa diwaca minangka berkas kapisah, nggawe sing anyar, lan njaluk kowe nyambung maneh. Nyambung maneh bakal nggawa riwayat anyar saka HP-mu. Sawise kuwi, busak entri AlamTalk lawas ing Piranti tertaut ing HP-mu."
+msgid "Alam Talk keeps your unreadable archive as a separate file, creates a new one, and asks you to link again. Linking again brings back recent history from your phone. Afterwards, remove the old Alam Talk entry under Linked devices on your phone."
+msgstr "Alam Talk nyimpen arsip sing ora bisa diwaca minangka berkas kapisah, nggawe sing anyar, lan njaluk kowe nyambung maneh. Nyambung maneh bakal nggawa riwayat anyar saka HP-mu. Sawise kuwi, busak entri Alam Talk lawas ing Piranti tertaut ing HP-mu."
 
 #: src/ui/dialogs.rs:1450
 msgid "If you can restore the original keyring instead, choose Cancel and Try again: nothing is lost that way."
@@ -1543,8 +1543,8 @@ msgid "Custom title bar"
 msgstr "Bilah judhul kustom"
 
 #: src/ui/settings.rs:422
-msgid "Draw AlamTalk's own title bar and window buttons instead of the desktop's."
-msgstr "Gambar bilah judhul lan tombol jendhela AlamTalk dhewe tinimbang duweke desktop."
+msgid "Draw Alam Talk's own title bar and window buttons instead of the desktop's."
+msgstr "Gambar bilah judhul lan tombol jendhela Alam Talk dhewe tinimbang duweke desktop."
 
 #: src/ui/settings.rs:428 src/ui/rail.rs:293
 msgid "Chats"
@@ -1667,8 +1667,8 @@ msgid "Manage"
 msgstr "Atur"
 
 #: src/ui/settings.rs:615
-msgid "Could not load your account privacy. Trying again when AlamTalk reconnects."
-msgstr "Ora bisa ngemuat privasi akunmu. Nyoba maneh nalika AlamTalk nyambung."
+msgid "Could not load your account privacy. Trying again when Alam Talk reconnects."
+msgstr "Ora bisa ngemuat privasi akunmu. Nyoba maneh nalika Alam Talk nyambung."
 
 #: src/ui/settings.rs:620
 msgid "Connect to WhatsApp to change your account privacy."
@@ -1707,16 +1707,16 @@ msgid "Check for updates"
 msgstr "Priksa pembaruan"
 
 #: src/ui/settings.rs:703
-msgid "Asks GitHub once a day, sending only the AlamTalk version."
-msgstr "Takon GitHub sedina sepisan, mung ngirim versi AlamTalk."
+msgid "Asks GitHub once a day, sending only the Alam Talk version."
+msgstr "Takon GitHub sedina sepisan, mung ngirim versi Alam Talk."
 
 #: src/ui/settings.rs:708
 msgid "Download updates automatically"
 msgstr "Undhuh pembaruan otomatis"
 
 #: src/ui/settings.rs:711
-msgid "You still choose when to restart. Package managers and Flatpak update AlamTalk themselves."
-msgstr "Kowe tetep milih kapan kudu miwiti maneh. Manajer paket lan Flatpak nganyari AlamTalk dhewe."
+msgid "You still choose when to restart. Package managers and Flatpak update Alam Talk themselves."
+msgstr "Kowe tetep milih kapan kudu miwiti maneh. Manajer paket lan Flatpak nganyari Alam Talk dhewe."
 
 #: src/ui/settings.rs:724
 #, rust-format
@@ -1857,8 +1857,8 @@ msgid "Lock after"
 msgstr "Kunci sawise"
 
 #: src/ui/settings.rs:952
-msgid "Time without using AlamTalk, also counted while it is in the tray. Ctrl+Shift+L locks it at once."
-msgstr "Wektu tanpa nggunakake AlamTalk, uga diitung nalika ing tray. Ctrl+Shift+L langsung ngunci."
+msgid "Time without using Alam Talk, also counted while it is in the tray. Ctrl+Shift+L locks it at once."
+msgstr "Wektu tanpa nggunakake Alam Talk, uga diitung nalika ing tray. Ctrl+Shift+L langsung ngunci."
 
 #: src/ui/settings.rs:994
 msgid "Set an app lock password"
@@ -2263,13 +2263,13 @@ msgstr "Telpon mlebu"
 
 #: src/app/calls.rs:620
 #, rust-format
-msgid "{caller} is calling {group}. AlamTalk can't join group calls yet: answer on your phone."
-msgstr "{caller} lagi nelpon {group}. AlamTalk durung bisa gabung telpon grup: wangsulana ing HP-mu."
+msgid "{caller} is calling {group}. Alam Talk can't join group calls yet: answer on your phone."
+msgstr "{caller} lagi nelpon {group}. Alam Talk durung bisa gabung telpon grup: wangsulana ing HP-mu."
 
 #: src/app/calls.rs:628
 #, rust-format
-msgid "{caller} is calling you and others. AlamTalk can't join group calls yet: answer on your phone."
-msgstr "{caller} lagi nelpon kowe lan liyane. AlamTalk durung bisa gabung telpon grup: wangsulana ing HP-mu."
+msgid "{caller} is calling you and others. Alam Talk can't join group calls yet: answer on your phone."
+msgstr "{caller} lagi nelpon kowe lan liyane. Alam Talk durung bisa gabung telpon grup: wangsulana ing HP-mu."
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
 #: src/ui/widgets.rs:1178
@@ -2400,8 +2400,8 @@ msgid "WhatsApp hasn't turned on group calls from a computer for your account ye
 msgstr "WhatsApp durung nguripake telpon grup saka komputer kanggo akunmu. Jalukna wong ing grup kuwi kanggo nelpon, banjur wangsulana ing kene."
 
 #: src/app.rs:4907 src/app.rs:8029
-msgid "AlamTalk can't join group calls yet: open the link on your phone."
-msgstr "AlamTalk durung bisa gabung telpon grup: bukak tautane ing HP-mu."
+msgid "Alam Talk can't join group calls yet: open the link on your phone."
+msgstr "Alam Talk durung bisa gabung telpon grup: bukak tautane ing HP-mu."
 
 #: src/app.rs:4913
 msgid "Connect to WhatsApp to change disappearing messages."
@@ -2436,8 +2436,8 @@ msgid "Could not confirm unarchiving on WhatsApp. Try again"
 msgstr "Ora bisa ngonfirmasi pambatalan arsip ing WhatsApp. Coba maneh"
 
 #: src/app.rs:4980
-msgid "WhatsApp updated this chat, but AlamTalk could not save the change"
-msgstr "WhatsApp nganyari obrolan iki, nanging AlamTalk ora bisa nyimpen owah-owahane"
+msgid "WhatsApp updated this chat, but Alam Talk could not save the change"
+msgstr "WhatsApp nganyari obrolan iki, nanging Alam Talk ora bisa nyimpen owah-owahane"
 
 #: src/app.rs:5068
 msgid "Connecting"
@@ -2448,8 +2448,8 @@ msgid "Unblock this contact to send messages."
 msgstr "Bukak blokir kontak iki kanggo ngirim pesen."
 
 #: src/app.rs:5740
-msgid "Not sent: AlamTalk is not connected to WhatsApp."
-msgstr "Ora kekirim: AlamTalk ora nyambung menyang WhatsApp."
+msgid "Not sent: Alam Talk is not connected to WhatsApp."
+msgstr "Ora kekirim: Alam Talk ora nyambung menyang WhatsApp."
 
 #: src/app.rs:5744
 msgid "Not sent: the message you’re replying to isn’t available on this computer. Cancel the reply to send without a quote."
@@ -2473,8 +2473,8 @@ msgstr "Ngirim paket stiker…"
 
 #: src/app.rs:9279 src/ui/labels.rs:257
 #, rust-format
-msgid "You have {limit} labels, the most AlamTalk keeps."
-msgstr "Kowe wis duwe {limit} label, jumlah maksimal sing disimpen AlamTalk."
+msgid "You have {limit} labels, the most Alam Talk keeps."
+msgstr "Kowe wis duwe {limit} label, jumlah maksimal sing disimpen Alam Talk."
 
 #: src/app.rs:9446
 msgid "No chat open"
@@ -2936,8 +2936,8 @@ msgid "Play motion photo"
 msgstr "Puter foto obah"
 
 #: src/ui/image_preview.rs:738
-msgid "This image could not be displayed in AlamTalk."
-msgstr "Gambar iki ora bisa ditampilake ing AlamTalk."
+msgid "This image could not be displayed in Alam Talk."
+msgstr "Gambar iki ora bisa ditampilake ing Alam Talk."
 
 #: src/ui/image_preview.rs:741
 msgid "Open externally"
@@ -2948,8 +2948,8 @@ msgid "Play or pause the video"
 msgstr "Puter utawa mandhegna video"
 
 #: src/ui/lock.rs:17
-msgid "AlamTalk is locked"
-msgstr "AlamTalk dikunci"
+msgid "Alam Talk is locked"
+msgstr "Alam Talk dikunci"
 
 #: src/ui/lock.rs:23
 msgid "Unlinking this computer…"
@@ -3327,8 +3327,8 @@ msgstr "Ngemuat riwayat obrolan…"
 
 #: src/ui/mod.rs:579
 #, rust-format
-msgid "AlamTalk {version} is available"
-msgstr "AlamTalk {version} wis kasedhiya"
+msgid "Alam Talk {version} is available"
+msgstr "Alam Talk {version} wis kasedhiya"
 
 #: src/ui/mod.rs:596
 #, rust-format
@@ -3607,8 +3607,8 @@ msgid "Participant details are not available yet"
 msgstr "Rincian peserta durung kasedhiya"
 
 #: src/ui/update.rs:25 src/ui/update.rs:38
-msgid "Update AlamTalk"
-msgstr "Anyari AlamTalk"
+msgid "Update Alam Talk"
+msgstr "Anyari Alam Talk"
 
 #: src/ui/update.rs:49
 msgid "Close update"
@@ -3636,8 +3636,8 @@ msgid "Ready to install"
 msgstr "Siap dipasang"
 
 #: src/ui/update.rs:113
-msgid "Finish any unsent messages or recordings before restarting. AlamTalk will briefly disconnect, then reconnect automatically."
-msgstr "Rampungna pesen utawa rekaman sing durung kekirim sadurunge miwiti maneh. AlamTalk bakal pedhot sedhela, banjur nyambung maneh otomatis."
+msgid "Finish any unsent messages or recordings before restarting. Alam Talk will briefly disconnect, then reconnect automatically."
+msgstr "Rampungna pesen utawa rekaman sing durung kekirim sadurunge miwiti maneh. Alam Talk bakal pedhot sedhela, banjur nyambung maneh otomatis."
 
 #: src/ui/update.rs:121
 msgid "Restart to update"

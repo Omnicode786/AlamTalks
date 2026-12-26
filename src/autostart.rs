@@ -1,4 +1,4 @@
-//! Starting AlamTalk in the tray when the person logs in, through
+//! Starting Alam Talk in the tray when the person logs in, through
 //! fastframe-autostart.
 //!
 //! The platform's own login-item record is the only state: Settings reads it
@@ -11,7 +11,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use fastframe_autostart::{Autostart, Start, State};
 
 fn autostart() -> Autostart {
-    Autostart::new("AlamTalk", "AlamTalk")
+    Autostart::new("Alam Talk", "AlamTalk")
 }
 
 /// What a finished read or change found.
@@ -46,7 +46,7 @@ impl LoginItem {
         );
     }
 
-    /// Starts AlamTalk in the tray at login, or not at all.
+    /// Starts Alam Talk in the tray at login, or not at all.
     pub fn set(&mut self, enabled: bool, wake: impl Fn() + Send + 'static) {
         self.spawn(
             move || Outcome {
@@ -104,7 +104,7 @@ pub fn switch(state: State) -> Option<bool> {
     }
 }
 
-/// AlamTalk 0.19 and earlier wrote their own LaunchAgent. Registers the bundled
+/// Alam Talk 0.19 and earlier wrote their own LaunchAgent. Registers the bundled
 /// agent in its place and deletes the old file, once; a copy that cannot
 /// register (one run outside its bundle) leaves the file as it is.
 #[cfg(target_os = "macos")]

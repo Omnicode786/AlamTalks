@@ -49,9 +49,9 @@ fn item(id: &str, text: &str, shortcut: Option<&str>) -> MenuItem {
 fn build_menu(locale: crate::i18n::Locale) -> tray_icon::menu::Result<Menu> {
     use crate::i18n::{gettext, pgettext};
     let menu = Menu::new();
-    let app = Submenu::new("AlamTalk", true);
+    let app = Submenu::new("Alam Talk", true);
     app.append_items(&[
-        &item("about", gettext(locale, "About AlamTalk").as_ref(), None),
+        &item("about", gettext(locale, "About Alam Talk").as_ref(), None),
         &Native::separator(),
         &item(
             "settings",
@@ -61,13 +61,13 @@ fn build_menu(locale: crate::i18n::Locale) -> tray_icon::menu::Result<Menu> {
         &Native::separator(),
         &Native::services(None),
         &Native::separator(),
-        &Native::hide(Some(gettext(locale, "Hide AlamTalk").as_ref())),
+        &Native::hide(Some(gettext(locale, "Hide Alam Talk").as_ref())),
         &Native::hide_others(None),
         &Native::show_all(None),
         &Native::separator(),
         &item(
             "quit",
-            gettext(locale, "Quit AlamTalk").as_ref(),
+            gettext(locale, "Quit Alam Talk").as_ref(),
             Some("Super+KeyQ"),
         ),
     ])?;
@@ -151,7 +151,7 @@ fn build_menu(locale: crate::i18n::Locale) -> tray_icon::menu::Result<Menu> {
         &Native::separator(),
         &item(
             "show-window",
-            gettext(locale, "Show AlamTalk").as_ref(),
+            gettext(locale, "Show Alam Talk").as_ref(),
             None,
         ),
     ])?;
@@ -162,7 +162,7 @@ fn build_menu(locale: crate::i18n::Locale) -> tray_icon::menu::Result<Menu> {
             gettext(locale, "Keyboard Shortcuts").as_ref(),
             Some("Super+Slash"),
         ),
-        &item("help", gettext(locale, "AlamTalk Help").as_ref(), None),
+        &item("help", gettext(locale, "Alam Talk Help").as_ref(), None),
     ])?;
     menu.append_items(&[&app, &file, &edit, &view, &window, &help])?;
     window.set_as_windows_menu_for_nsapp();

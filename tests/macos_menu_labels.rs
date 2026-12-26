@@ -17,10 +17,10 @@ fn every_macos_menu_label_is_asked_for_in_the_readers_language() {
         .and_then(|rest| rest.split("\n}\n").next())
         .expect("the function that makes the menu");
     for label in [
-        "About AlamTalk",
+        "About Alam Talk",
         "Settings…",
-        "Hide AlamTalk",
-        "Quit AlamTalk",
+        "Hide Alam Talk",
+        "Quit Alam Talk",
         "File",
         "New Chat…",
         "Close Window",
@@ -39,10 +39,10 @@ fn every_macos_menu_label_is_asked_for_in_the_readers_language() {
         "Actual Size",
         "Zoom",
         "Window",
-        "Show AlamTalk",
+        "Show Alam Talk",
         "Help",
         "Keyboard Shortcuts",
-        "AlamTalk Help",
+        "Alam Talk Help",
     ] {
         // The two words with two senses are asked for in their context, and
         // only those: every other word as a plain message.

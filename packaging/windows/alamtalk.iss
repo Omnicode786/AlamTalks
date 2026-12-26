@@ -1,21 +1,21 @@
 #ifndef Version
-#define Version "0.22.1"
+#define Version "0.1.0"
 #endif
 [Setup]
 AppId={{B92542B5-900A-49E0-BD41-1FC0AC1E3711}
-AppName=AlamTalk
+AppName=Alam Talk
 AppVersion={#Version}
-AppPublisher=AlamTalk
+AppPublisher=Alam Talk
 AppPublisherURL=https://github.com/Omnicode786/alam-ki-chats
 AppUserModelID=com.alamtalk.desktop
 DefaultDirName={localappdata}\Programs\AlamTalk
-DefaultGroupName=AlamTalk
+DefaultGroupName=Alam Talk
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\..\dist
 OutputBaseFilename=AlamTalk-Setup-x64
-SetupIconFile=zapfast.ico
+SetupIconFile=AlamTalk.ico
 UninstallDisplayIcon={app}\AlamTalk.exe
 Compression=lzma2
 SolidCompression=yes
@@ -32,7 +32,7 @@ Source: "..\..\LICENSE"; DestDir: "{app}"
 Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
 Source: "..\..\README.md"; DestDir: "{app}"
 [Icons]
-Name: "{group}\AlamTalk"; Filename: "{app}\AlamTalk.exe"; AppUserModelID: "com.alamtalk.desktop"
-Name: "{autodesktop}\AlamTalk"; Filename: "{app}\AlamTalk.exe"; Tasks: desktopicon; AppUserModelID: "com.alamtalk.desktop"
+Name: "{group}\Alam Talk"; Filename: "{app}\AlamTalk.exe"; AppUserModelID: "com.alamtalk.desktop"
+Name: "{autodesktop}\Alam Talk"; Filename: "{app}\AlamTalk.exe"; Tasks: desktopicon; AppUserModelID: "com.alamtalk.desktop"
 [Run]
-Filename: "{app}\AlamTalk.exe"; Description: "Launch AlamTalk"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\AlamTalk.exe"; Description: "Launch Alam Talk"; Flags: nowait postinstall skipifsilent

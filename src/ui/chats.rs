@@ -150,7 +150,7 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
             bottom: HEADER_BOTTOM as i8,
         })
         .show(ui, |ui| {
-            // Where AlamTalk draws the title bar, the header's top drags the
+            // Where Alam Talk draws the title bar, the header's top drags the
             // window and keeps clear of the caption buttons over a corner it
             // reaches: the left one, or both while it fills a narrow window.
             let top = ui.max_rect();
@@ -410,7 +410,7 @@ enum HeaderButton {
 const HEADER_ICON: f32 = 18.0;
 
 /// What the list header's first row needs beside the caption buttons
-/// AlamTalk draws: the title and its buttons.
+/// Alam Talk draws: the title and its buttons.
 const LIST_HEADER_MIN_CONTENT: f32 = 230.0;
 
 /// The buttons on the right of the chat list header, rightmost first, as
@@ -2607,7 +2607,7 @@ fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
         if local_pinned {
             "Unpin locally"
         } else {
-            "Pin locally (this account on this PC)"
+            "Pin on this PC"
         },
     ) {
         app.actions
@@ -3095,7 +3095,7 @@ mod tests {
         }
     }
 
-    /// fastframe's menu brings AlamTalk's type-ahead to the chat list's
+    /// fastframe's menu brings Alam Talk's type-ahead to the chat list's
     /// menu: a letter moves to the next row starting with it, the same
     /// letter again to the one after, and Enter chooses it.
     #[test]

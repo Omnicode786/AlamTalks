@@ -1,15 +1,15 @@
-//! AlamTalk's look for fastframe-ui's components: its palette as their
+//! Alam Talk's look for fastframe-ui's components: its palette as their
 //! colours, its sizes as their shape, fastframe's pill for its main
-//! buttons, and styles of its own where no built-in one draws as AlamTalk
+//! buttons, and styles of its own where no built-in one draws as Alam Talk
 //! does (the soft filter buttons, menus, the switch).
 //!
 //! The look is built from the palette and set again whenever the palette
-//! changes ([`install`], from `theme::apply`). AlamTalk's palette is its own
+//! changes ([`install`], from `theme::apply`). Alam Talk's palette is its own
 //! setting (built-in, custom or Omarchy), not egui's light or dark
 //! appearance, so both of the theme's appearances carry the one palette.
 //!
 //! Focus: the components never paint fastframe's own focus ring (the
-//! look's ring is zero points wide). AlamTalk shows one ring, the central
+//! look's ring is zero points wide). Alam Talk shows one ring, the central
 //! one in `ui::focus_ring`, after keyboard navigation; the wrappers in
 //! `theme` register each control's outline for it
 //! (`theme::focus_outline`).
@@ -25,7 +25,7 @@ use fastframe_ui::{
 
 use crate::theme::{self, Icon, Palette};
 
-/// The height of a menu row, as AlamTalk's menus have always drawn them.
+/// The height of a menu row, as Alam Talk's menus have always drawn them.
 pub const MENU_ROW: f32 = 28.0;
 
 /// Draws fastframe-ui's components in `palette`, keeping the egui style
@@ -34,11 +34,11 @@ pub fn install(ctx: &egui::Context, palette: &Palette) {
     fastframe_ui::set_look(ctx, look(palette));
 }
 
-/// AlamTalk's look in `palette`.
+/// Alam Talk's look in `palette`.
 pub fn look(palette: &Palette) -> Look {
     let colors = colors(palette);
-    Look::new("AlamTalk", shape(palette))
-        .with_theme(Theme::uniform("AlamTalk", colors))
+    Look::new("Alam Talk", shape(palette))
+        .with_theme(Theme::uniform("Alam Talk", colors))
         .replace(button_styles::Standard, button_styles::Pill)
         .replace(button_styles::Ghost, Soft { palette: *palette })
         .replace(menu_styles::Standard, Menu { palette: *palette })
@@ -50,7 +50,7 @@ pub fn look(palette: &Palette) -> Look {
 fn colors(palette: &Palette) -> Colors {
     let p = *palette;
     let mut colors = Colors::from_base(
-        "AlamTalk",
+        "Alam Talk",
         p.dark,
         &BaseColors {
             window: p.window,
@@ -70,7 +70,7 @@ fn colors(palette: &Palette) -> Colors {
             scrim: p.shadow,
         },
     );
-    // The pill's outline at rest is muted ink, which AlamTalk has always
+    // The pill's outline at rest is muted ink, which Alam Talk has always
     // drawn in its faintest text colour.
     colors.muted_foreground = p.dim;
     colors.shadows = ShadowColors::uniform(
@@ -81,7 +81,7 @@ fn colors(palette: &Palette) -> Colors {
     colors
 }
 
-/// AlamTalk's corners, type and density.
+/// Alam Talk's corners, type and density.
 fn shape(palette: &Palette) -> Shape {
     let mut shape = Shape {
         radius: f32::from(theme::RADIUS_SMALL + 2),
@@ -93,7 +93,7 @@ fn shape(palette: &Palette) -> Shape {
             ShadowShape::from(palette.modal_shadow()),
         ),
         controls: controls(),
-        // AlamTalk's central ring shows focus (see the module's notes).
+        // Alam Talk's central ring shows focus (see the module's notes).
         focus_ring: FocusRing {
             width: 0.0,
             ..FocusRing::default()
@@ -106,7 +106,7 @@ fn shape(palette: &Palette) -> Shape {
         row_height: MENU_ROW,
         small_row_height: 24.0,
         label_height: MENU_ROW,
-        // egui's item spacing, which AlamTalk's menu rows always had.
+        // egui's item spacing, which Alam Talk's menu rows always had.
         row_gap: 6.0,
         padding: 6.0,
         inset: 10.0,
@@ -162,7 +162,7 @@ impl ButtonStyle for Soft {
     }
 }
 
-/// AlamTalk's menus: its raised menu surface, rows that light up in the
+/// Alam Talk's menus: its raised menu surface, rows that light up in the
 /// surface's hover colour, and greyed rows that stay readable.
 struct Menu {
     palette: Palette,
@@ -189,7 +189,7 @@ impl MenuStyle for Menu {
             self.palette.dim
         };
         // Icons dimmer than their labels, in the shortcut's colour, as
-        // AlamTalk's menus drew them before fastframe-ui; check marks keep
+        // Alam Talk's menus drew them before fastframe-ui; check marks keep
         // the label's.
         item.paint_content(
             ui,
@@ -209,7 +209,7 @@ impl MenuStyle for Menu {
     }
 }
 
-/// AlamTalk's switch, which shows its state by shape as well as colour: off
+/// Alam Talk's switch, which shows its state by shape as well as colour: off
 /// is an outlined track with a small grey knob, on a filled track with a
 /// larger white knob carrying a check (WCAG 1.4.1). It replaces fastframe's
 /// switch.
@@ -287,7 +287,7 @@ mod tests {
     }
 
     /// An icon button is its icon with twelve points round it at every
-    /// size AlamTalk uses, as before fastframe-ui: the composer's 22-point
+    /// size Alam Talk uses, as before fastframe-ui: the composer's 22-point
     /// plus and emoji are 34 points square, not the look's 32.
     #[test]
     fn icon_buttons_keep_twelve_points_round_their_icon() {

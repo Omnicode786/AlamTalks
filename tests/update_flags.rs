@@ -26,7 +26,7 @@ fn zapfast(home: &Path, arguments: &[&str]) -> Output {
     ] {
         command.env(variable, home);
     }
-    command.output().expect("the AlamTalk executable runs")
+    command.output().expect("the Alam Talk executable runs")
 }
 
 fn entries(directory: &Path) -> Vec<String> {

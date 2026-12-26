@@ -294,15 +294,15 @@ impl App {
             }
             let placement = window.placement.clone();
             let title = if self.app_lock.is_locked() {
-                "AlamTalk | Locked".to_owned()
+                "Alam Talk | Locked".to_owned()
             } else {
                 self.accounts
                     .iter()
                     .find(|a| a.id.as_str() == key.account)
                     .filter(|a| !matches!(a.link, LinkStatus::LoggedOut))
                     .and_then(|a| a.chats.iter().find(|c| c.id == key.chat))
-                    .map(|c| format!("{} | AlamTalk", c.name))
-                    .unwrap_or_else(|| "AlamTalk".to_owned())
+                    .map(|c| format!("{} | Alam Talk", c.name))
+                    .unwrap_or_else(|| "Alam Talk".to_owned())
             };
             let level = if placement.always_on_top {
                 egui::WindowLevel::AlwaysOnTop

@@ -1033,9 +1033,9 @@ mod tests {
         assert_eq!(decode(&path, 1).unwrap().frames[0].0.resolution(), [64, 48]);
     }
 
-    /// Tall animated posters stay bounded while playback retains its previous resolution.
+    /// Tall animation frames share a bounded aspect-correct GPU resolution.
     #[test]
-    fn animated_webp_posters_bound_both_sides_without_shrinking_playback() {
+    fn animated_webp_playback_and_posters_bound_both_sides() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("tall.webp");
         let mut encoder = webp_animation::Encoder::new((320, 4096)).unwrap();
@@ -1051,7 +1051,7 @@ mod tests {
         assert!((size[0] as f32 / size[1] as f32 - 320.0 / 4096.0).abs() < 0.005);
         let playback = decode(&path, MAX_FRAMES).unwrap();
         assert_eq!(playback.frames.len(), 2);
-        assert_eq!(playback.frames[0].0.resolution(), [320, 4096]);
+        assert_eq!(playback.frames[0].0.resolution(), size);
         assert_eq!(poster.frames[0].1, playback.frames[0].1);
     }
 

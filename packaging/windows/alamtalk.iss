@@ -27,10 +27,11 @@ LicenseFile=..\..\LICENSE
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
 Source: "..\..\target\release\alamtalk.exe"; DestDir: "{app}"; DestName: "AlamTalk.exe"; Flags: ignoreversion
-Source: "..\..\target\release\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\runtime\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\..\LICENSE"; DestDir: "{app}"
 Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
 Source: "..\..\README.md"; DestDir: "{app}"
+Source: "..\..\dist\build-info.json"; DestDir: "{app}"
 [Icons]
 Name: "{group}\Alam Talk"; Filename: "{app}\AlamTalk.exe"; AppUserModelID: "com.alamtalk.desktop"
 Name: "{autodesktop}\Alam Talk"; Filename: "{app}\AlamTalk.exe"; Tasks: desktopicon; AppUserModelID: "com.alamtalk.desktop"

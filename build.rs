@@ -2,6 +2,7 @@
 //! Windows executables.
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=ALAMTALK_GIT_SHA");
     fastframe_i18n::build::compile_catalogs("assets/i18n");
 
     #[cfg(windows)]

@@ -964,11 +964,27 @@ impl Settings {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DownloadPolicy { pub images: bool, pub videos: bool, pub documents: bool, pub audio: bool }
+impl Default for DownloadPolicy {
+    fn default() -> Self { Self { images: true, videos: true, documents: true, audio: true } }
+}
+impl DownloadPolicy {
+    pub fn allows(self, media: &crate::model::Media) -> bool {
+        if media.mime.starts_with("image/") { self.images }
+        else if media.mime.starts_with("video/") { self.videos }
+        else if media.mime.starts_with("audio/") { self.audio }
+        else { self.documents }
+    }
+}
+
 /// Preferences that belong to one WhatsApp account.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AccountSettings {
     pub local_pins: crate::local_pins::LocalPins,
+    pub download_policy: DownloadPolicy,
     pub local_bookmarks: Vec<(String, String)>,
     pub saved_searches: Vec<String>,
     pub send_read_receipts: bool,
@@ -998,6 +1014,7 @@ impl Default for AccountSettings {
     fn default() -> Self {
         Self {
             local_pins: Default::default(),
+            download_policy: DownloadPolicy::default(),
             local_bookmarks: Vec::new(),
             saved_searches: Vec::new(),
             send_read_receipts: true,
@@ -1019,6 +1036,7 @@ impl AccountSettings {
     pub fn from_legacy(settings: &Settings) -> Self {
         Self {
             local_pins: Default::default(),
+            download_policy: DownloadPolicy::default(),
             local_bookmarks: Vec::new(),
             saved_searches: Vec::new(),
             send_read_receipts: settings.send_read_receipts,

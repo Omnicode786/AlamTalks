@@ -508,6 +508,10 @@ fn sections(app: &App) -> Vec<Section> {
         ),
         |settings| &mut settings.auto_download,
     );
+    chats.account_toggle("Automatic images", "Download visible images when automatic downloads are enabled.", |settings| &mut settings.download_policy.images);
+    chats.account_toggle("Automatic videos", "Download visible videos and GIF clips when automatic downloads are enabled.", |settings| &mut settings.download_policy.videos);
+    chats.account_toggle("Automatic documents", "Download visible documents when automatic downloads are enabled.", |settings| &mut settings.download_policy.documents);
+    chats.account_toggle("Automatic audio", "Download visible audio when automatic downloads are enabled.", |settings| &mut settings.download_policy.audio);
     chats.account_toggle(
         translated(locale, "Fetch older history"),
         translated(
@@ -2073,6 +2077,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
                 theme::semibold(16.0),
                 palette.text,
             );
+            theme::text(ui, format!("Build {}", &crate::BUILD_REVISION[..crate::BUILD_REVISION.len().min(12)]), theme::regular(11.5), palette.dim);
             theme::paragraph(
                 ui,
                 crate::i18n::gettext(

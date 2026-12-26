@@ -16,6 +16,13 @@ mod windows_input;
 struct Cli {
     #[command(subcommand)]
     command: Option<Control>,
+    /// Print the product, version and exact source revision without opening a profile.
+    #[arg(long)]
+    build_info: bool,
+    /// Use a separate profile folder, for example on another drive.
+    #[arg(long, value_name = "PATH")]
+    data_dir: Option<std::path::PathBuf>,
+
     /// Log more from the WhatsApp library.
     #[arg(short, long)]
     verbose: bool,
@@ -210,7 +217,12 @@ fn run() -> eframe::Result<()> {
     // `--update-receipt` and `--update-error` off the command line.
     let launch = fastframe_update::intercept(&zapfast::updates::CONFIG);
     let cli = Cli::parse_from(&launch.arguments);
-    let discovered = paths::AppDirs::discover();
+    if cli.build_info {
+        println!("{}", serde_json::json!({"product": "Alam Talk", "version": env!("CARGO_PKG_VERSION"),
+            "revision": zapfast::BUILD_REVISION, "renderer": "glow", "profile_accessed": false}));
+        return Ok(());
+    }
+    let discovered = cli.data_dir.as_ref().map(|path| paths::AppDirs::under(path)).unwrap_or_else(paths::AppDirs::discover);
     // A control command only talks to the running copy: whatever the answer,
     // it never starts Alam Talk and never stops a process itself.
     if let Some(command) = &cli.command {

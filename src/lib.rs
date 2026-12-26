@@ -81,3 +81,5 @@ pub mod windows_appearance;
 
 pub mod global_hotkey;
 pub mod shortcuts;
+
+pub const BUILD_REVISION: &str = match option_env!("ALAMTALK_GIT_SHA") { Some(revision) => revision, None => "development" };

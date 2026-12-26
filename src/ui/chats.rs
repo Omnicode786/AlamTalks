@@ -1396,6 +1396,7 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
         0.0
     };
     let output = scroll_area.show_rows(ui, row_height, total, |ui, range| {
+        crate::internal_drag::edge_scroll(ui);
         if carried != 0.0 {
             ui.scroll_with_delta_animation(
                 vec2(0.0, carried),
@@ -1964,6 +1965,7 @@ fn row(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
             }
         }
     }
+    crate::internal_drag::target(app, ui, rect, &chat.id, true);
     theme::reveal_focus(&response);
     // The preview area and the whole last message, when the row cuts it short.
     let mut full_preview: Option<(Rect, String, String)> = None;

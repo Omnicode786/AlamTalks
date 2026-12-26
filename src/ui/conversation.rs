@@ -61,6 +61,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         empty(app, ui);
         return;
     };
+    crate::internal_drag::target(app, ui, ui.max_rect(), &chat.id, false);
     if reviewing_attachments(app, &chat) {
         ui.painter()
             .rect_filled(ui.available_rect_before_wrap(), 0.0, app.palette.surface);
@@ -5226,7 +5227,8 @@ fn reaction_affordance(
         }
     }
     if forward_fits {
-        let forward = ui.interact(forward_rect, bubble.id.with("forward"), Sense::CLICK);
+        let forward = ui.interact(forward_rect, bubble.id.with("forward"), Sense::click_and_drag());
+        queue_attachment_drag(&forward, view, message, actions);
         if ui.is_rect_visible(forward_rect) && uncovered && revealed {
             floating_circle(ui, &view.palette, forward_rect, forward.hovered());
             theme::paint_icon(
@@ -10031,7 +10033,8 @@ fn album_tile(
     actions: &mut Vec<Action>,
 ) -> Option<Rect> {
     let media = message.content.media()?;
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    queue_attachment_drag(&response, view, message, actions);
     let kind = if matches!(message.content, Content::Image { .. }) {
         crate::i18n::gettext(view.locale, "Photo")
     } else {
@@ -11267,7 +11270,7 @@ fn picture(
                 media.height.unwrap_or(180) as f32,
             );
             let (rect, response) = ui.allocate_exact_size(size, attachment_sense(true));
-            queue_attachment_drag(&response, Some(path), actions);
+            queue_attachment_drag(&response, view, message, actions);
             let mut unreadable = false;
             if ui.is_rect_visible(rect) {
                 // An audio sticker moves while its sound plays, in step with it.
@@ -11349,7 +11352,7 @@ fn picture(
                         .sense(attachment_sense(true)),
                 );
                 let rect = response.rect;
-                queue_attachment_drag(&response, Some(path), actions);
+                queue_attachment_drag(&response, view, message, actions);
                 if response
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
@@ -11432,7 +11435,8 @@ fn picture(
         };
     }
     let size = frame_size(media, None, max_width, max_height);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    queue_attachment_drag(&response, view, message, actions);
     if ui.is_rect_visible(rect) {
         let thumbnail = message
             .thumbnail
@@ -11772,7 +11776,7 @@ fn video(
         PICTURE_HEIGHT.min(limit * 1.3),
     );
     let (rect, response) = ui.allocate_exact_size(size, attachment_sense(media.path.is_some()));
-    queue_attachment_drag(&response, media.path.as_deref(), actions);
+    queue_attachment_drag(&response, view, message, actions);
     let playing = match (&media.path, gif) {
         (Some(path), true) => Some(animation::frame(
             ui,
@@ -12389,24 +12393,18 @@ fn attachment_name_width(card: f32) -> f32 {
     (card - 70.0).max(0.0)
 }
 
-fn attachment_sense(downloaded: bool) -> Sense {
-    if cfg!(windows) && downloaded {
-        Sense::click_and_drag()
-    } else {
-        Sense::click()
-    }
+fn attachment_sense(_downloaded: bool) -> Sense {
+    Sense::click_and_drag()
 }
 
 fn queue_attachment_drag(
     _response: &egui::Response,
-    _path: Option<&Path>,
+    view: &View<'_>,
+    message: &Message,
     _actions: &mut Vec<Action>,
 ) {
-    #[cfg(windows)]
-    if _response.drag_started()
-        && let Some(path) = _path
-    {
-        _actions.push(Action::DragFiles(vec![path.to_path_buf()]));
+    if _response.drag_started() {
+        _actions.push(Action::BeginMessageDrag { chat: view.chat.id.clone(), message: message.id.clone() });
     }
 }
 
@@ -12528,7 +12526,7 @@ fn attachment(
     } else {
         response
     };
-    queue_attachment_drag(&response, media.path.as_deref(), actions);
+    queue_attachment_drag(&response, view, message, actions);
     if response.clicked() && !auto {
         match &media.path {
             Some(path) => actions.push(Action::OpenFile(path.clone())),

@@ -28,16 +28,32 @@ pub fn enter(viewport: egui::ViewportId) -> ViewportScope {
 }
 
 pub fn view(ctx: &egui::Context) -> egui::ViewportId {
-    VIEWPORT.with(|current| if current.get() == egui::ViewportId::ROOT { ctx.viewport_id() } else { current.get() })
+    VIEWPORT.with(|current| {
+        if current.get() == egui::ViewportId::ROOT {
+            ctx.viewport_id()
+        } else {
+            current.get()
+        }
+    })
 }
 
 pub fn active(ctx: &egui::Context) -> egui::ViewportId {
-    ctx.data(|data| data.get_temp(egui::Id::unique(("alamtalk-active-view", ctx.viewport_id()))))
-        .unwrap_or(ctx.viewport_id())
+    ctx.data(|data| {
+        data.get_temp(egui::Id::unique((
+            "alamtalk-active-view",
+            ctx.viewport_id(),
+        )))
+    })
+    .unwrap_or(ctx.viewport_id())
 }
 
 pub fn set_active(ctx: &egui::Context, view: egui::ViewportId) {
-    ctx.data_mut(|data| data.insert_temp(egui::Id::unique(("alamtalk-active-view", ctx.viewport_id())), view));
+    ctx.data_mut(|data| {
+        data.insert_temp(
+            egui::Id::unique(("alamtalk-active-view", ctx.viewport_id())),
+            view,
+        )
+    });
 }
 
 pub fn unique(source: impl Hash + Debug) -> egui::Id {

@@ -68,7 +68,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         show_detached_conversation(app, ui);
         return;
     }
-    if app.view_accepts_input(ctx) { keys::handle(app, ctx); }
+    if app.view_accepts_input(ctx) {
+        keys::handle(app, ctx);
+    }
     history_buttons(app, ctx);
     let main_navigation = app.is_linked()
         && app.chat_view()
@@ -194,7 +196,9 @@ fn main_view(app: &mut App, ui: &mut egui::Ui, list_only: bool) {
     }
     tabs::show(app, ui);
     if app.page == Page::Chats && app.has_split() {
-        egui::CentralPanel::default().frame(central_frame(app)).show(ui, |ui| app.render_split(ui));
+        egui::CentralPanel::default()
+            .frame(central_frame(app))
+            .show(ui, |ui| app.render_split(ui));
         return;
     }
     let search_overlay = pane::show(app, ui);
@@ -1843,7 +1847,9 @@ mod idle_tests {
 
 fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
-    if app.view_accepts_input(&ctx) { keys::handle(app, &ctx); }
+    if app.view_accepts_input(&ctx) {
+        keys::handle(app, &ctx);
+    }
     if !app.is_linked() {
         egui::CentralPanel::default().show(ui, |ui| {
             ui.label("Reconnect this account in the main Alam Talk window.");
@@ -1882,7 +1888,13 @@ fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
 pub(crate) fn show_split_pane(app: &mut App, ui: &mut egui::Ui) {
     let search = pane::show(app, ui);
     let info = info::show(app, ui);
-    egui::CentralPanel::default().frame(central_frame(app)).show(ui, |ui| conversation::show(app, ui));
-    if let Some(region) = search { pane::show_overlay(app, ui.ctx(), region); }
-    if let Some(region) = info { info::show_overlay(app, ui.ctx(), region); }
+    egui::CentralPanel::default()
+        .frame(central_frame(app))
+        .show(ui, |ui| conversation::show(app, ui));
+    if let Some(region) = search {
+        pane::show_overlay(app, ui.ctx(), region);
+    }
+    if let Some(region) = info {
+        info::show_overlay(app, ui.ctx(), region);
+    }
 }

@@ -112,7 +112,10 @@ pub struct ConversationTab {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SplitAxis { Horizontal, Vertical }
+pub enum SplitAxis {
+    Horizontal,
+    Vertical,
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SplitLayout {

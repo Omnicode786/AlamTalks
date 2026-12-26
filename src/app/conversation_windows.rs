@@ -283,9 +283,14 @@ impl App {
         }
         let keys: Vec<_> = self.conversation_windows.windows.keys().cloned().collect();
         for key in keys {
-            let Some(window) = self.conversation_windows.windows.get(&key) else {
+            let Some(window) = self.conversation_windows.windows.get_mut(&key) else {
                 continue;
             };
+            #[cfg(all(windows, not(test)))]
+            if !window.graphics_attached {
+                let scale = ctx.input(|input| input.viewport().native_pixels_per_point.unwrap_or(1.0));
+                window.placement.recover_on_windows(scale);
+            }
             let placement = window.placement.clone();
             let title = if self.app_lock.is_locked() {
                 "AlamTalk | Locked".to_owned()

@@ -46,12 +46,17 @@ pub(super) fn thread_cpu() -> Duration {
         let mut user = FILETIME::default();
         // SAFETY: the pseudo handle is borrowed and all output buffers are live.
         unsafe {
-            GetThreadTimes(GetCurrentThread(), &mut created, &mut exited, &mut kernel, &mut user)
-                .expect("Windows thread CPU clock");
+            GetThreadTimes(
+                GetCurrentThread(),
+                &mut created,
+                &mut exited,
+                &mut kernel,
+                &mut user,
+            )
+            .expect("Windows thread CPU clock");
         }
-        let ticks = |time: FILETIME| {
-            (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
-        };
+        let ticks =
+            |time: FILETIME| (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
         Duration::from_nanos((ticks(kernel) + ticks(user)).saturating_mul(100))
     }
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -366,14 +371,20 @@ fn perf_bulk_selection() {
     let mut app = app();
     grow(&mut app, 1, 1, 10000, false);
     let chat = "491500000000@s.whatsapp.net";
-    app.actions.push(crate::model::Action::OpenChat(chat.into()));
+    app.actions
+        .push(crate::model::Action::OpenChat(chat.into()));
     let mut h = Harness::with_app(app, true);
     h.settle();
     for run in 0..3 {
-        h.app.selection = Some((chat.into(), (9000..9999).rev().map(|n| format!("syn-0-{n}")).collect()));
+        h.app.selection = Some((
+            chat.into(),
+            (9000..9999).rev().map(|n| format!("syn-0-{n}")).collect(),
+        ));
         let mut frames = Vec::new();
         for _ in 0..30 {
-            h.app.actions.push(crate::model::Action::ToggleSelected("syn-0-9999".into()));
+            h.app
+                .actions
+                .push(crate::model::Action::ToggleSelected("syn-0-9999".into()));
             frames.push(h.frame(Vec::new()));
             h.time += VSYNC;
         }

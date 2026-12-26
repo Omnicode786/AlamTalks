@@ -7,10 +7,10 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+mod cache;
 pub mod conversation_state;
 mod conversation_windows;
 mod split;
-mod cache;
 mod tabs;
 
 use crate::account::Account;

@@ -988,8 +988,14 @@ mod tests {
                 let viewport = ui.ctx().input(|input| input.viewport().clone());
                 let inner = viewport.inner_rect.unwrap();
                 let outer = viewport.outer_rect.unwrap();
-                assert_eq!(placement.size, Some([inner.width() * zoom, inner.height() * zoom]));
-                assert_eq!(placement.position, Some([outer.min.x * zoom, outer.min.y * zoom]));
+                assert_eq!(
+                    placement.size,
+                    Some([inner.width() * zoom, inner.height() * zoom])
+                );
+                assert_eq!(
+                    placement.position,
+                    Some([outer.min.x * zoom, outer.min.y * zoom])
+                );
                 assert!(!capture_geometry(ui.ctx(), &mut placement));
             });
             output.textures_delta.clear();

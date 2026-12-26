@@ -12765,6 +12765,8 @@ impl App {
     }
 
     pub fn frame_ui(&mut self, ui: &mut egui::Ui) {
+        crate::transcript::register_rows(ui.ctx(), &self.copy_rows);
+        crate::ui::conversation::register_selection_view(ui.ctx(), &self.selection_view);
         crate::motion::configure(ui.ctx(), self.settings.reduced_resource);
         let ctx = ui.ctx().clone();
         let ctx = &ctx;

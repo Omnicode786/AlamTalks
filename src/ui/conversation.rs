@@ -5441,14 +5441,27 @@ fn bubble(
 /// view rectangle.
 pub struct SelectionLeash {
     pub view: std::sync::Arc<std::sync::Mutex<Option<Rect>>>,
-    holding: bool,
+    holding: std::collections::HashMap<egui::ViewportId, bool>,
+}
+
+type SelectionView = std::sync::Arc<std::sync::Mutex<Option<Rect>>>;
+
+pub fn register_selection_view(ctx: &egui::Context, view: &SelectionView) {
+    let id = egui::Id::unique(("alamtalk-selection-view", ctx.viewport_id()));
+    ctx.data_mut(|data| data.insert_temp(id, std::sync::Arc::clone(view)));
+}
+
+pub fn unregister_selection_view(ctx: &egui::Context, viewport: egui::ViewportId) {
+    ctx.data_mut(|data| {
+        data.remove::<SelectionView>(egui::Id::unique(("alamtalk-selection-view", viewport)));
+    });
 }
 
 impl SelectionLeash {
     pub fn new(view: std::sync::Arc<std::sync::Mutex<Option<Rect>>>) -> Self {
         Self {
             view,
-            holding: false,
+            holding: std::collections::HashMap::new(),
         }
     }
 }
@@ -5459,10 +5472,18 @@ impl egui::plugin::Plugin for SelectionLeash {
     }
 
     fn input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
-        let Some(view) = *self.view.lock().unwrap_or_else(|p| p.into_inner()) else {
-            self.holding = false;
+        let viewport = ctx.viewport_id();
+        let source = ctx.data(|data| {
+            data.get_temp::<SelectionView>(egui::Id::unique(("alamtalk-selection-view", viewport)))
+        }).or_else(|| {
+            (viewport == egui::ViewportId::ROOT).then(|| std::sync::Arc::clone(&self.view))
+        });
+        let view = source.and_then(|source| *source.lock().unwrap_or_else(|p| p.into_inner()));
+        let Some(view) = view else {
+            self.holding.remove(&viewport);
             return;
         };
+        let mut holding = self.holding.get(&viewport).copied().unwrap_or(false);
         // The chat list's resize handle reaches into the view from its left
         // edge, as the scroll bar does on the right. Leashing a drag of the
         // handle pinned the pointer, and the list's edge, just inside the
@@ -5481,25 +5502,26 @@ impl egui::plugin::Plugin for SelectionLeash {
                     ..
                 } => {
                     if *pressed {
-                        self.holding = inside(pos);
+                        holding = inside(pos);
                     } else {
-                        if self.holding && !view.contains(*pos) {
+                        if holding && !view.contains(*pos) {
                             *pos = clamp_into(*pos, view);
                         }
-                        self.holding = false;
+                        holding = false;
                     }
                 }
-                egui::Event::PointerMoved(pos) if self.holding && !view.contains(*pos) => {
+                egui::Event::PointerMoved(pos) if holding && !view.contains(*pos) => {
                     *pos = clamp_into(*pos, view);
                 }
                 // Ignore PointerGone during a drag so selection continues.
-                egui::Event::PointerGone if self.holding => gone.push(index),
+                egui::Event::PointerGone if holding => gone.push(index),
                 _ => {}
             }
         }
         for index in gone.into_iter().rev() {
             input.events.remove(index);
         }
+        self.holding.insert(viewport, holding);
     }
 }
 
@@ -15593,4 +15615,33 @@ fn view_once_button(app: &App, ui: &mut egui::Ui) -> egui::Response {
             app.locale,
             "The recipient can open this photo only once, on their phone.",
         ))
+}
+
+
+#[cfg(test)]
+mod alamtalk_leash_tests {
+    use super::*;
+    use egui::plugin::Plugin as _;
+
+    #[test]
+    fn a_child_without_a_message_view_does_not_inherit_the_main_selection_bounds() {
+        let ctx = egui::Context::default();
+        let view = std::sync::Arc::new(std::sync::Mutex::new(Some(Rect::from_min_size(
+            egui::Pos2::ZERO, vec2(300.0, 200.0),
+        ))));
+        let mut leash = SelectionLeash::new(view);
+        let child = egui::ViewportId::from_hash_of("synthetic-call-window");
+        let mut input = egui::RawInput { viewport_id: child, ..Default::default() };
+        input.viewports.insert(child, Default::default());
+        let mut output = ctx.run_ui(input, |ui| {
+            let point = egui::pos2(900.0, 800.0);
+            let mut raw = egui::RawInput {
+                events: vec![egui::Event::PointerMoved(point)],
+                ..Default::default()
+            };
+            leash.input_hook(ui.ctx(), &mut raw);
+            assert!(matches!(raw.events[0], egui::Event::PointerMoved(p) if p == point));
+        });
+        output.textures_delta.clear();
+    }
 }

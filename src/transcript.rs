@@ -10,13 +10,45 @@ pub struct CopyAnnotator {
     pub rows: std::sync::Arc<std::sync::Mutex<Vec<Row>>>,
 }
 
+type Rows = std::sync::Arc<std::sync::Mutex<Vec<Row>>>;
+
+pub fn register_rows(ctx: &egui::Context, rows: &Rows) {
+    let id = egui::Id::unique(("alamtalk-copy-rows", ctx.viewport_id()));
+    ctx.data_mut(|data| data.insert_temp(id, std::sync::Arc::clone(rows)));
+}
+
+pub fn rows_for(ctx: &egui::Context) -> Option<Rows> {
+    let viewport = ctx.viewport_id();
+    ctx.data(|data| {
+        data.get_temp::<Rows>(egui::Id::unique(("alamtalk-copy-rows", viewport)))
+            .or_else(|| {
+                (viewport == egui::ViewportId::ROOT)
+                    .then(|| data.get_temp::<Rows>(egui::Id::unique("copy-rows")))
+                    .flatten()
+            })
+    })
+}
+
+pub fn unregister_rows(ctx: &egui::Context, viewport: egui::ViewportId) {
+    ctx.data_mut(|data| {
+        data.remove::<Rows>(egui::Id::unique(("alamtalk-copy-rows", viewport)));
+    });
+}
+
 impl egui::plugin::Plugin for CopyAnnotator {
     fn debug_name(&self) -> &'static str {
         "zapfast-transcript"
     }
 
-    fn output_hook(&mut self, _ctx: &egui::Context, output: &mut egui::FullOutput) {
-        let rows = self.rows.lock().unwrap_or_else(|p| p.into_inner());
+    fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
+        let rows = rows_for(ctx).or_else(|| {
+            (ctx.viewport_id() == egui::ViewportId::ROOT)
+                .then(|| std::sync::Arc::clone(&self.rows))
+        });
+        let Some(rows) = rows else {
+            return;
+        };
+        let rows = rows.lock().unwrap_or_else(|p| p.into_inner());
         if rows.is_empty() {
             return;
         }
@@ -314,5 +346,48 @@ mod tests {
                 "[9:00, 1/2/2026] Ada: [photo] at this (❤️ You)\n[9:05, 1/2/2026] You: (replying to Ada: \"look at this\") lovely"
             )
         );
+    }
+}
+
+
+#[cfg(test)]
+mod alamtalk_viewport_tests {
+    use super::*;
+    use egui::plugin::Plugin as _;
+
+    #[test]
+    fn a_child_window_never_uses_the_main_conversations_copy_rows() {
+        let ctx = egui::Context::default();
+        let rows = std::sync::Arc::new(std::sync::Mutex::new(vec![
+            Row {
+                header: "[9:00, 1/2/2026] Main A: ".into(),
+                body: "hello".into(),
+                ..Default::default()
+            },
+            Row {
+                header: "[9:01, 1/2/2026] Main B: ".into(),
+                body: "world".into(),
+                ..Default::default()
+            },
+        ]));
+        register_rows(&ctx, &rows);
+        let mut plugin = CopyAnnotator { rows };
+        let child = egui::ViewportId::from_hash_of("synthetic-child");
+        let mut input = egui::RawInput {
+            viewport_id: child,
+            ..Default::default()
+        };
+        input.viewports.insert(child, Default::default());
+        let mut result = ctx.run_ui(input, |ui| {
+            assert!(rows_for(ui.ctx()).is_none());
+            let mut output = egui::FullOutput::default();
+            output.platform_output.commands.push(egui::OutputCommand::CopyText("hello\nworld".into()));
+            plugin.output_hook(ui.ctx(), &mut output);
+            assert!(matches!(
+                &output.platform_output.commands[0],
+                egui::OutputCommand::CopyText(text) if text == "hello\nworld"
+            ));
+        });
+        result.textures_delta.clear();
     }
 }

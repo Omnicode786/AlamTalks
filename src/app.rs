@@ -8630,8 +8630,10 @@ impl App {
             }
             Action::ShowCommandPalette => {
                 self.dialog = Some(Dialog::CommandPalette);
-                ctx.memory_mut(|memory| memory.request_focus(crate::ui::ids::unique("command-palette-query")));
-            },
+                ctx.memory_mut(|memory| {
+                    memory.request_focus(crate::ui::ids::unique("command-palette-query"))
+                });
+            }
             Action::ToggleWindowPin => {
                 if ctx.viewport_id() != egui::ViewportId::ROOT
                     && let Some(key) = self.conversation_windows.context.clone()
@@ -8675,7 +8677,9 @@ impl App {
                 self.local_bookmarks_request = request;
                 self.local_bookmarks_loading = true;
                 self.dialog = Some(Dialog::LocalBookmarks);
-                ctx.memory_mut(|memory| memory.request_focus(crate::ui::ids::unique("local-bookmark-search")));
+                ctx.memory_mut(|memory| {
+                    memory.request_focus(crate::ui::ids::unique("local-bookmark-search"))
+                });
                 self.backend.send(Command::LoadLocalBookmarks {
                     entries: self.account().settings.local_bookmarks.clone(),
                     request,

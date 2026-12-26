@@ -2441,22 +2441,33 @@ fn local_bookmarks(app: &mut App, ui: &mut egui::Ui) {
     let mut query = ui
         .ctx()
         .data(|data| data.get_temp::<String>(search_id).unwrap_or_default());
-    ui.add(egui::TextEdit::singleline(&mut query).id(search_id).hint_text("Search saved text, files and links"));
+    ui.add(
+        egui::TextEdit::singleline(&mut query)
+            .id(search_id)
+            .hint_text("Search saved text, files and links"),
+    );
     ui.ctx()
         .data_mut(|data| data.insert_temp(search_id, query.clone()));
     let needle = crate::util::search_key(query.trim());
     if app.local_bookmarks_loading {
         ui.spinner();
     }
-    let rows: Vec<_> = app.local_bookmark_messages.iter().filter(|message| {
-        if app.chat(&message.chat).is_some_and(|chat| chat.locked) {
-            return false;
-        }
-        let title = app.chat(&message.chat).map_or("Conversation", |chat| chat.name.as_str());
-        needle.is_empty()
-            || crate::util::search_key(&format!("{title} {}", message.summary_in(app.locale))).contains(&needle)
-            || message.text_matching(&query).is_some()
-    }).collect();
+    let rows: Vec<_> = app
+        .local_bookmark_messages
+        .iter()
+        .filter(|message| {
+            if app.chat(&message.chat).is_some_and(|chat| chat.locked) {
+                return false;
+            }
+            let title = app
+                .chat(&message.chat)
+                .map_or("Conversation", |chat| chat.name.as_str());
+            needle.is_empty()
+                || crate::util::search_key(&format!("{title} {}", message.summary_in(app.locale)))
+                    .contains(&needle)
+                || message.text_matching(&query).is_some()
+        })
+        .collect();
     let mut actions = Vec::new();
     egui::ScrollArea::vertical()
         .max_height(420.0)
@@ -2464,7 +2475,9 @@ fn local_bookmarks(app: &mut App, ui: &mut egui::Ui) {
             for index in range {
                 let message = rows[index];
                 let text = message.summary_in(app.locale);
-                let title = app.chat(&message.chat).map_or("Conversation", |chat| chat.name.as_str());
+                let title = app
+                    .chat(&message.chat)
+                    .map_or("Conversation", |chat| chat.name.as_str());
                 ui.push_id((&message.chat, &message.id), |ui| {
                     ui.set_min_height(64.0);
                     ui.horizontal(|ui| {
@@ -2500,7 +2513,11 @@ fn command_palette(app: &mut App, ui: &mut egui::Ui) {
     let mut query = ui
         .ctx()
         .data(|data| data.get_temp::<String>(id).unwrap_or_default());
-    ui.add(egui::TextEdit::singleline(&mut query).id(id).hint_text("Find a command or conversation"));
+    ui.add(
+        egui::TextEdit::singleline(&mut query)
+            .id(id)
+            .hint_text("Find a command or conversation"),
+    );
     ui.ctx()
         .data_mut(|data| data.insert_temp(id, query.clone()));
     let needle = crate::util::search_key(query.trim());

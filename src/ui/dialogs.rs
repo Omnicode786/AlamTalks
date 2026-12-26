@@ -653,7 +653,10 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
     let footer_rect = footer.min_rect();
     #[cfg(any(test, feature = "demo"))]
     ui.ctx().data_mut(|data| {
-        data.insert_temp(crate::ui::ids::unique(("forward-layout", "footer")), footer_rect)
+        data.insert_temp(
+            crate::ui::ids::unique(("forward-layout", "footer")),
+            footer_rect,
+        )
     });
     if app.forward_reviewing {
         theme::text(
@@ -739,7 +742,10 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
                 });
                 #[cfg(any(test, feature = "demo"))]
                 ui.ctx().data_mut(|data| {
-                    data.insert_temp(crate::ui::ids::unique(("forward-recipient", &chat.id)), rect)
+                    data.insert_temp(
+                        crate::ui::ids::unique(("forward-recipient", &chat.id)),
+                        rect,
+                    )
                 });
                 let selected = app.forward_recipients.contains(&chat.id);
                 let blocked = full && !selected;
@@ -957,7 +963,10 @@ fn title(ui: &mut egui::Ui, app: &mut App, label: &str) {
             #[cfg(any(test, feature = "demo"))]
             if matches!(app.dialog, Some(Dialog::Forward { .. })) {
                 ui.ctx().data_mut(|data| {
-                    data.insert_temp(crate::ui::ids::unique(("forward-layout", "close")), close.rect)
+                    data.insert_temp(
+                        crate::ui::ids::unique(("forward-layout", "close")),
+                        close.rect,
+                    )
                 });
             }
             if close.clicked() {

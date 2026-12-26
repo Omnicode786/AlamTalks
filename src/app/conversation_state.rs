@@ -148,8 +148,10 @@ pub struct ConversationUiState {
     pub(super) picture_edit: Option<crate::model::PictureEdit>,
     pub(super) picture_inspecting: Option<AttachmentId>,
     pub(super) picture_edit_followed: Option<bool>,
-    pub(super) picture_applying: std::collections::HashMap<AttachmentId, crate::model::PictureOrigin>,
-    pub(super) picture_origins: std::collections::HashMap<AttachmentId, crate::model::PictureOrigin>,
+    pub(super) picture_applying:
+        std::collections::HashMap<AttachmentId, crate::model::PictureOrigin>,
+    pub(super) picture_origins:
+        std::collections::HashMap<AttachmentId, crate::model::PictureOrigin>,
     pub(super) picture_texture: Option<(usize, egui::TextureHandle)>,
     pub(super) sticker_draft: Option<crate::model::StickerDraft>,
     pub(super) sticker_preview: Option<(StickerPack, String)>,
@@ -333,20 +335,56 @@ impl ConversationUiState {
         std::mem::swap(&mut self.label_color, &mut app.label_color);
         std::mem::swap(&mut self.label_editing, &mut app.label_editing);
         std::mem::swap(&mut self.announced_offline, &mut app.announced_offline);
-        std::mem::swap(&mut self.announced_connecting, &mut app.announced_connecting);
-        std::mem::swap(&mut self.reply_when_loaded, &mut app.accounts[active].reply_when_loaded);
+        std::mem::swap(
+            &mut self.announced_connecting,
+            &mut app.announced_connecting,
+        );
+        std::mem::swap(
+            &mut self.reply_when_loaded,
+            &mut app.accounts[active].reply_when_loaded,
+        );
         std::mem::swap(&mut self.poll_draft, &mut app.accounts[active].poll_draft);
-        std::mem::swap(&mut self.location_draft, &mut app.accounts[active].location_draft);
-        std::mem::swap(&mut self.poll_creating, &mut app.accounts[active].poll_creating);
-        std::mem::swap(&mut self.contact_edit, &mut app.accounts[active].contact_edit);
-        std::mem::swap(&mut self.new_contact_phone, &mut app.accounts[active].new_contact_phone);
-        std::mem::swap(&mut self.new_contact_name, &mut app.accounts[active].new_contact_name);
-        std::mem::swap(&mut self.new_contact_last, &mut app.accounts[active].new_contact_last);
-        std::mem::swap(&mut self.new_contact_pending, &mut app.accounts[active].new_contact_pending);
-        std::mem::swap(&mut self.new_contact_request, &mut app.accounts[active].new_contact_request);
-        std::mem::swap(&mut self.new_contact_dialog_request, &mut app.accounts[active].new_contact_dialog_request);
+        std::mem::swap(
+            &mut self.location_draft,
+            &mut app.accounts[active].location_draft,
+        );
+        std::mem::swap(
+            &mut self.poll_creating,
+            &mut app.accounts[active].poll_creating,
+        );
+        std::mem::swap(
+            &mut self.contact_edit,
+            &mut app.accounts[active].contact_edit,
+        );
+        std::mem::swap(
+            &mut self.new_contact_phone,
+            &mut app.accounts[active].new_contact_phone,
+        );
+        std::mem::swap(
+            &mut self.new_contact_name,
+            &mut app.accounts[active].new_contact_name,
+        );
+        std::mem::swap(
+            &mut self.new_contact_last,
+            &mut app.accounts[active].new_contact_last,
+        );
+        std::mem::swap(
+            &mut self.new_contact_pending,
+            &mut app.accounts[active].new_contact_pending,
+        );
+        std::mem::swap(
+            &mut self.new_contact_request,
+            &mut app.accounts[active].new_contact_request,
+        );
+        std::mem::swap(
+            &mut self.new_contact_dialog_request,
+            &mut app.accounts[active].new_contact_dialog_request,
+        );
         std::mem::swap(&mut self.new_group, &mut app.accounts[active].new_group);
-        std::mem::swap(&mut self.new_group_request, &mut app.accounts[active].new_group_request);
+        std::mem::swap(
+            &mut self.new_group_request,
+            &mut app.accounts[active].new_group_request,
+        );
         std::mem::swap(&mut self.composer, &mut app.composer);
         std::mem::swap(&mut self.composer_mentions, &mut app.composer_mentions);
         std::mem::swap(&mut self.composer_preview, &mut app.composer_preview);
@@ -364,12 +402,21 @@ impl ConversationUiState {
         std::mem::swap(&mut self.chat_search_open, &mut app.chat_search_open);
         std::mem::swap(&mut self.chat_search, &mut app.chat_search);
         std::mem::swap(&mut self.chat_search_hits, &mut app.chat_search_hits);
-        std::mem::swap(&mut self.chat_search_truncated, &mut app.chat_search_truncated);
+        std::mem::swap(
+            &mut self.chat_search_truncated,
+            &mut app.chat_search_truncated,
+        );
         std::mem::swap(&mut self.chat_search_pending, &mut app.chat_search_pending);
-        std::mem::swap(&mut self.chat_search_selected, &mut app.chat_search_selected);
+        std::mem::swap(
+            &mut self.chat_search_selected,
+            &mut app.chat_search_selected,
+        );
         std::mem::swap(&mut self.chat_search_day, &mut app.chat_search_day);
         std::mem::swap(&mut self.chat_search_month, &mut app.chat_search_month);
-        std::mem::swap(&mut self.chat_search_calendar, &mut app.chat_search_calendar);
+        std::mem::swap(
+            &mut self.chat_search_calendar,
+            &mut app.chat_search_calendar,
+        );
         std::mem::swap(&mut self.focus_chat_search, &mut app.focus_chat_search);
         std::mem::swap(&mut self.info, &mut app.info);
         std::mem::swap(&mut self.info_media, &mut app.info_media);
@@ -399,7 +446,10 @@ impl ConversationUiState {
         std::mem::swap(&mut self.picker_focus, &mut app.picker_focus);
         std::mem::swap(&mut self.reaction_target, &mut app.reaction_target);
         std::mem::swap(&mut self.reaction_anchor, &mut app.reaction_anchor);
-        std::mem::swap(&mut self.reaction_beside_menu, &mut app.reaction_beside_menu);
+        std::mem::swap(
+            &mut self.reaction_beside_menu,
+            &mut app.reaction_beside_menu,
+        );
         std::mem::swap(&mut self.open_message_menu, &mut app.open_message_menu);
         std::mem::swap(&mut self.reaction_from_list, &mut app.reaction_from_list);
         std::mem::swap(&mut self.emoji_jump, &mut app.emoji_jump);
@@ -431,12 +481,18 @@ impl ConversationUiState {
         std::mem::swap(&mut self.forward_reviewing, &mut app.forward_reviewing);
         std::mem::swap(&mut self.forward_limit, &mut app.forward_limit);
         std::mem::swap(&mut self.group_name_edit, &mut app.group_name_edit);
-        std::mem::swap(&mut self.group_description_edit, &mut app.group_description_edit);
+        std::mem::swap(
+            &mut self.group_description_edit,
+            &mut app.group_description_edit,
+        );
         std::mem::swap(&mut self.sidebar_visible, &mut app.sidebar_visible);
         std::mem::swap(&mut self.prefilled, &mut app.prefilled);
         std::mem::swap(&mut self.focus_composer, &mut app.focus_composer);
         std::mem::swap(&mut self.scroll_to_bottom, &mut app.scroll_to_bottom);
-        std::mem::swap(&mut self.scroll_to_bottom_forced, &mut app.scroll_to_bottom_forced);
+        std::mem::swap(
+            &mut self.scroll_to_bottom_forced,
+            &mut app.scroll_to_bottom_forced,
+        );
         std::mem::swap(&mut self.at_bottom, &mut app.at_bottom);
         std::mem::swap(&mut self.jump_highlight, &mut app.jump_highlight);
         std::mem::swap(&mut self.scroll_page, &mut app.scroll_page);
@@ -464,14 +520,23 @@ impl ConversationUiState {
         std::mem::swap(&mut self.camera_texture, &mut app.camera_texture);
         std::mem::swap(&mut self.picture_edit, &mut app.picture_edit);
         std::mem::swap(&mut self.picture_inspecting, &mut app.picture_inspecting);
-        std::mem::swap(&mut self.picture_edit_followed, &mut app.picture_edit_followed);
+        std::mem::swap(
+            &mut self.picture_edit_followed,
+            &mut app.picture_edit_followed,
+        );
         std::mem::swap(&mut self.picture_applying, &mut app.picture_applying);
         std::mem::swap(&mut self.picture_origins, &mut app.picture_origins);
         std::mem::swap(&mut self.picture_texture, &mut app.picture_texture);
         std::mem::swap(&mut self.sticker_draft, &mut app.sticker_draft);
         std::mem::swap(&mut self.sticker_preview, &mut app.sticker_preview);
-        std::mem::swap(&mut self.sticker_preview_pending, &mut app.sticker_preview_pending);
-        std::mem::swap(&mut self.sticker_pack_created, &mut app.sticker_pack_created);
+        std::mem::swap(
+            &mut self.sticker_preview_pending,
+            &mut app.sticker_preview_pending,
+        );
+        std::mem::swap(
+            &mut self.sticker_pack_created,
+            &mut app.sticker_pack_created,
+        );
         std::mem::swap(&mut self.page, &mut app.page);
         std::mem::swap(&mut self.receipts_watch, &mut app.receipts_watch);
         std::mem::swap(&mut self.message_receipts, &mut app.message_receipts);
@@ -486,10 +551,7 @@ mod tests {
     #[test]
     fn swapping_views_preserves_drafts_and_never_replaces_the_backend() {
         let root = tempfile::tempdir().unwrap();
-        let (mut app, _events) = App::headless(
-            AppDirs::under(root.path()),
-            Settings::default(),
-        );
+        let (mut app, _events) = App::headless(AppDirs::under(root.path()), Settings::default());
         let backend = &app.accounts[0].backend as *const Backend;
         app.composer = "main draft".into();
         let mut detached = ConversationUiState::new(app.waker.clone());

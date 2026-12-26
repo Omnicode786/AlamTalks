@@ -1,7 +1,6 @@
 //! Window layout: panels, overlays, keyboard shortcuts.
 
 pub mod accounts;
-pub mod ids;
 mod attachment_preview;
 mod blocking;
 pub mod call;
@@ -13,6 +12,7 @@ pub mod conversation;
 pub mod dialogs;
 pub(crate) mod focus;
 mod glass;
+pub mod ids;
 pub mod image_editor;
 pub mod image_preview;
 pub mod info;
@@ -1835,7 +1835,6 @@ mod idle_tests {
     }
 }
 
-
 fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     keys::handle(app, &ctx);
@@ -1848,9 +1847,11 @@ fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
     call::strip(app, ui);
     let search_overlay = pane::show(app, ui);
     let info_overlay = info::show(app, ui);
-    egui::CentralPanel::default().frame(central_frame(app)).show(ui, |ui| {
-        conversation::show(app, ui);
-    });
+    egui::CentralPanel::default()
+        .frame(central_frame(app))
+        .show(ui, |ui| {
+            conversation::show(app, ui);
+        });
     if let Some(region) = search_overlay {
         pane::show_overlay(app, &ctx, region);
     }

@@ -2545,12 +2545,13 @@ impl App {
     /// Follows the window's own focus, which `window_focused` does not: that
     /// one stays false behind the app lock.
     fn track_focus(&mut self, ctx: &egui::Context, now: Instant) {
-        let focused = !self.window_hidden && ctx.input(|input| {
-            input.viewport().focused == Some(true)
-                || input.raw.viewports.iter().any(|(id, view)| {
-                    *id != egui::ViewportId::ROOT && view.focused == Some(true)
-                })
-        });
+        let focused = !self.window_hidden
+            && ctx.input(|input| {
+                input.viewport().focused == Some(true)
+                    || input.raw.viewports.iter().any(|(id, view)| {
+                        *id != egui::ViewportId::ROOT && view.focused == Some(true)
+                    })
+            });
         if self.has_focus && !focused {
             self.focus_left = Some(now);
         }
@@ -4138,7 +4139,9 @@ impl App {
             return None;
         }
         let detached = self.detached_conversation_state(chat);
-        let text = detached.filter(|view| view.editing.is_none()).map(|view| &view.composer)
+        let text = detached
+            .filter(|view| view.editing.is_none())
+            .map(|view| &view.composer)
             .or_else(|| self.drafts.get(chat));
         let line = text
             .map(|draft| draft.split_whitespace().collect::<Vec<_>>().join(" "))
@@ -7100,10 +7103,9 @@ impl App {
     fn open_chat(&mut self, id: ChatId) {
         if self.is_detached_conversation() {
             if self.open_chat.as_deref() != Some(id.as_str()) {
-                self.conversation_windows.pending_main.push((
-                    self.account().id.clone(),
-                    Action::OpenChat(id),
-                ));
+                self.conversation_windows
+                    .pending_main
+                    .push((self.account().id.clone(), Action::OpenChat(id)));
                 return;
             }
         }
@@ -7247,7 +7249,8 @@ impl App {
     /// Returns keyboard focus to the open conversation when no search or
     /// overlay is active.
     fn refocus_composer(&mut self, ctx: &egui::Context) {
-        let search_focused = ctx.memory(|memory| memory.has_focus(crate::ui::ids::unique("chat-search")));
+        let search_focused =
+            ctx.memory(|memory| memory.has_focus(crate::ui::ids::unique("chat-search")));
         if self.chat_view()
             && self.dialog.is_none()
             && self.picker.is_none()
@@ -11746,9 +11749,14 @@ impl App {
             self.window_focused && !self.window_hidden && !self.power.conditions().display_off;
         let active = self.active;
         let focused: HashSet<_> = if self.has_conversation_windows() {
-            self.accounts.iter().filter(|account| self.account_has_focused_conversation(&account.id))
-                .map(|account| account.id.clone()).collect()
-        } else { HashSet::new() };
+            self.accounts
+                .iter()
+                .filter(|account| self.account_has_focused_conversation(&account.id))
+                .map(|account| account.id.clone())
+                .collect()
+        } else {
+            HashSet::new()
+        };
         let multiple = self.has_conversation_windows();
         let display_on = !self.power.conditions().display_off && !self.app_lock.is_locked();
         for (index, account) in self.accounts.iter_mut().enumerate() {
@@ -11904,8 +11912,13 @@ impl App {
             return;
         }
         // Recording a voice message is using AlamTalk, keys or not.
-        if self.recording.is_some() || self.conversation_windows.windows.values()
-            .any(|window| window.state.recording.is_some()) {
+        if self.recording.is_some()
+            || self
+                .conversation_windows
+                .windows
+                .values()
+                .any(|window| window.state.recording.is_some())
+        {
             self.app_lock.note_input();
         }
         let left = self
@@ -12860,7 +12873,10 @@ impl App {
         // Behind the lock screen nobody is reading; unlocking counts as
         // coming back to the window.
         let focused = ctx.input(|input| {
-            input.viewport().focused.unwrap_or(!self.is_detached_conversation())
+            input
+                .viewport()
+                .focused
+                .unwrap_or(!self.is_detached_conversation())
         }) && !locked;
         let regained_focus = focused && !self.window_focused;
         // Mark messages received while hidden as read on window return.
@@ -12904,7 +12920,9 @@ impl App {
                 && paste.editing == self.editing
                 && self.chat_view()
             {
-                ctx.memory_mut(|memory| memory.request_focus(crate::ui::ids::unique("composer-text")));
+                ctx.memory_mut(|memory| {
+                    memory.request_focus(crate::ui::ids::unique("composer-text"))
+                });
                 ctx.input_mut(|input| input.events.push(paste.event));
                 self.focus_composer = true;
             }
@@ -14128,7 +14146,10 @@ mod tests {
         app.apply(Action::OpenChat(a.clone()), &ctx);
         assert_eq!(app.open_chat.as_ref(), Some(&a));
         assert_eq!(app.composer, "draft A");
-        assert_eq!(app.reply_to.as_ref().map(|r| r.id.as_str()), Some("reply-A"));
+        assert_eq!(
+            app.reply_to.as_ref().map(|r| r.id.as_str()),
+            Some("reply-A")
+        );
         assert_eq!(app.scroll_anchor.as_deref(), Some("anchor-A"));
         assert_eq!(app.drafts.get(&b).map(String::as_str), Some("draft B"));
         assert!(app.conversation_windows.windows.is_empty());
@@ -14150,17 +14171,28 @@ mod tests {
         app.apply(Action::DetachConversation(a.clone()), &ctx);
         app.apply(Action::OpenChat(b.clone()), &ctx);
         app.composer = "draft B".into();
-        events.send(Event::Incoming {
-            chat: a.clone(),
-            message: Box::new(message(&a, "synthetic-incoming", 1)),
-            notify: false,
-        }).unwrap();
+        events
+            .send(Event::Incoming {
+                chat: a.clone(),
+                message: Box::new(message(&a, "synthetic-incoming", 1)),
+                notify: false,
+            })
+            .unwrap();
         app.handle_events();
         assert_eq!(app.open_chat.as_ref(), Some(&b));
         assert_eq!(app.composer, "draft B");
-        assert_eq!(app.conversations[&a].messages.iter()
-            .filter(|m| m.id == "synthetic-incoming").count(), 1);
-        assert_eq!(app.detached_conversation_state(&a).unwrap().composer, "draft A");
+        assert_eq!(
+            app.conversations[&a]
+                .messages
+                .iter()
+                .filter(|m| m.id == "synthetic-incoming")
+                .count(),
+            1
+        );
+        assert_eq!(
+            app.detached_conversation_state(&a).unwrap().composer,
+            "draft A"
+        );
     }
 
     use crate::model::{ChatKind, Content, Dialog, Media, MediaState, ReplyTarget, ToastKind};
@@ -24647,7 +24679,9 @@ mod tests {
         assert!(strip.bottom() <= pill.top(), "{strip:?} above {pill:?}");
         assert!(strip.height() >= 64.0, "room for the thumbnail: {strip:?}");
         let close = ctx
-            .data(|data| data.get_temp::<egui::Rect>(crate::ui::ids::unique("link-preview-dismiss")))
+            .data(|data| {
+                data.get_temp::<egui::Rect>(crate::ui::ids::unique("link-preview-dismiss"))
+            })
             .unwrap();
         let at = close.center();
         composer_undo_boundary_frame(

@@ -42,7 +42,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         // Nothing on screen: the strip centres on the current item again the
         // next time the viewer opens, whatever it was left on.
         ctx.data_mut(|data| {
-            data.remove::<(String, String, Option<usize>)>(crate::ui::ids::unique("viewer-strip-centred"))
+            data.remove::<(String, String, Option<usize>)>(crate::ui::ids::unique(
+                "viewer-strip-centred",
+            ))
         });
         return;
     };
@@ -933,7 +935,11 @@ fn video(
     // Clicking the frame plays or pauses, as in the bubble. A clip that is not
     // here yet is offered for download instead.
     let response = ui
-        .interact(media, crate::ui::ids::unique("viewer-video"), Sense::click())
+        .interact(
+            media,
+            crate::ui::ids::unique("viewer-video"),
+            Sense::click(),
+        )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     let downloading = path.is_none()
         && matches!(

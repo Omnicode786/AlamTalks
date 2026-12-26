@@ -2593,7 +2593,8 @@ fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
     if !ui.ctx().embed_viewports()
         && super::menu::item(ui, Some(Icon::ExternalLink), "Open in separate window")
     {
-        app.actions.push(Action::DetachConversation(chat.id.clone()));
+        app.actions
+            .push(Action::DetachConversation(chat.id.clone()));
     }
     let local_pinned = app.account().settings.local_pins.contains(&chat.id);
     if super::menu::item(

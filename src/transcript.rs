@@ -42,8 +42,7 @@ impl egui::plugin::Plugin for CopyAnnotator {
 
     fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
         let rows = rows_for(ctx).or_else(|| {
-            (ctx.viewport_id() == egui::ViewportId::ROOT)
-                .then(|| std::sync::Arc::clone(&self.rows))
+            (ctx.viewport_id() == egui::ViewportId::ROOT).then(|| std::sync::Arc::clone(&self.rows))
         });
         let Some(rows) = rows else {
             return;
@@ -349,7 +348,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod alamtalk_viewport_tests {
     use super::*;
@@ -381,7 +379,10 @@ mod alamtalk_viewport_tests {
         let mut result = ctx.run_ui(input, |ui| {
             assert!(rows_for(ui.ctx()).is_none());
             let mut output = egui::FullOutput::default();
-            output.platform_output.commands.push(egui::OutputCommand::CopyText("hello\nworld".into()));
+            output
+                .platform_output
+                .commands
+                .push(egui::OutputCommand::CopyText("hello\nworld".into()));
             plugin.output_hook(ui.ctx(), &mut output);
             assert!(matches!(
                 &output.platform_output.commands[0],

@@ -174,7 +174,15 @@ fn search_box(
     hint: &str,
 ) -> egui::Response {
     let width = ui.available_width();
-    widgets::search_field(ui, locale, palette, crate::ui::ids::unique(id), text, hint, width)
+    widgets::search_field(
+        ui,
+        locale,
+        palette,
+        crate::ui::ids::unique(id),
+        text,
+        hint,
+        width,
+    )
 }
 
 // --- emoji ---------------------------------------------------------------
@@ -696,7 +704,10 @@ fn visible_category(ui: &egui::Ui, scroll_salt: &str, query: &str) -> Option<&'s
     }
     ui.ctx()
         .data(|data| {
-            data.get_temp::<Option<&'static str>>(crate::ui::ids::unique(("emoji-visible", scroll_salt)))
+            data.get_temp::<Option<&'static str>>(crate::ui::ids::unique((
+                "emoji-visible",
+                scroll_salt,
+            )))
         })
         .flatten()
 }

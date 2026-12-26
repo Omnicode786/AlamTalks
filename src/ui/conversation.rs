@@ -5487,11 +5487,16 @@ impl egui::plugin::Plugin for SelectionLeash {
 
     fn input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         let viewport = ctx.viewport_id();
-        let source = ctx.data(|data| {
-            data.get_temp::<SelectionView>(egui::Id::unique(("alamtalk-selection-view", viewport)))
-        }).or_else(|| {
-            (viewport == egui::ViewportId::ROOT).then(|| std::sync::Arc::clone(&self.view))
-        });
+        let source = ctx
+            .data(|data| {
+                data.get_temp::<SelectionView>(egui::Id::unique((
+                    "alamtalk-selection-view",
+                    viewport,
+                )))
+            })
+            .or_else(|| {
+                (viewport == egui::ViewportId::ROOT).then(|| std::sync::Arc::clone(&self.view))
+            });
         let view = source.and_then(|source| *source.lock().unwrap_or_else(|p| p.into_inner()));
         let Some(view) = view else {
             self.holding.remove(&viewport);
@@ -11985,8 +11990,9 @@ pub(crate) fn video_controls(
     let window =
         Rect::from_center_size(pos2(bar.right() - 18.0, bar.center().y), Vec2::splat(26.0));
     if controls.window {
-        ui.ctx()
-            .data_mut(|data| data.insert_temp(crate::ui::ids::unique(("video-window", message)), window));
+        ui.ctx().data_mut(|data| {
+            data.insert_temp(crate::ui::ids::unique(("video-window", message)), window)
+        });
         theme::paint_icon(
             ui,
             if controls.expanded {
@@ -15631,7 +15637,6 @@ fn view_once_button(app: &App, ui: &mut egui::Ui) -> egui::Response {
         ))
 }
 
-
 #[cfg(test)]
 mod alamtalk_leash_tests {
     use super::*;
@@ -15641,11 +15646,15 @@ mod alamtalk_leash_tests {
     fn a_child_without_a_message_view_does_not_inherit_the_main_selection_bounds() {
         let ctx = egui::Context::default();
         let view = std::sync::Arc::new(std::sync::Mutex::new(Some(Rect::from_min_size(
-            egui::Pos2::ZERO, vec2(300.0, 200.0),
+            egui::Pos2::ZERO,
+            vec2(300.0, 200.0),
         ))));
         let mut leash = SelectionLeash::new(view);
         let child = egui::ViewportId::from_hash_of("synthetic-call-window");
-        let mut input = egui::RawInput { viewport_id: child, ..Default::default() };
+        let mut input = egui::RawInput {
+            viewport_id: child,
+            ..Default::default()
+        };
         input.viewports.insert(child, Default::default());
         let mut output = ctx.run_ui(input, |ui| {
             let point = egui::pos2(900.0, 800.0);

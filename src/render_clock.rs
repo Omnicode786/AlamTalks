@@ -40,7 +40,10 @@ mod tests {
         output.textures_delta.clear();
         let root_clock = (frame(&ctx), pass(&ctx));
         let child = egui::ViewportId::from_hash_of("synthetic-child");
-        let mut input = egui::RawInput { viewport_id: child, ..Default::default() };
+        let mut input = egui::RawInput {
+            viewport_id: child,
+            ..Default::default()
+        };
         input.viewports.insert(child, Default::default());
         let mut output = ctx.run_ui(input, |ui| {
             begin(ui.ctx());

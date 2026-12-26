@@ -1057,8 +1057,6 @@ fn window_chrome(app: &App, ui: &mut egui::Ui) {
     fastframe_titlebar::resize(ui);
 }
 
-
-
 fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     if app.view_accepts_input(&ctx) {

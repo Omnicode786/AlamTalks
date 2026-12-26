@@ -839,11 +839,20 @@ impl App {
         self.conversation_windows.main_focused = !locked
             && !self.window_hidden
             && ctx.input(|input| input.viewport().focused.unwrap_or(false));
-        let split = self.has_split().then(|| self.conversation_windows.split.as_ref().map(|split| split.key.clone())).flatten();
+        let split = self
+            .has_split()
+            .then(|| {
+                self.conversation_windows
+                    .split
+                    .as_ref()
+                    .map(|split| split.key.clone())
+            })
+            .flatten();
         for (key, window) in &mut self.conversation_windows.windows {
             let viewport = ConversationWindow::viewport(key);
             if split.as_ref() == Some(key) {
-                window.state.window_focused = !locked && ctx.input(|input| input.viewport().focused.unwrap_or(false))
+                window.state.window_focused = !locked
+                    && ctx.input(|input| input.viewport().focused.unwrap_or(false))
                     && crate::ui::ids::active(ctx) == viewport;
                 continue;
             }
@@ -877,7 +886,10 @@ impl App {
     }
 
     pub(super) fn has_native_conversation_windows(&self) -> bool {
-        self.conversation_windows.windows.values().any(|window| !window.parked_tab)
+        self.conversation_windows
+            .windows
+            .values()
+            .any(|window| !window.parked_tab)
     }
 
     pub(super) fn has_conversation_windows(&self) -> bool {
@@ -885,7 +897,8 @@ impl App {
             .windows
             .values()
             .any(|window| !window.parked_tab)
-            || self.has_split() || self.is_detached_conversation()
+            || self.has_split()
+            || self.is_detached_conversation()
     }
 
     pub(super) fn tick_conversation_windows(&mut self, ctx: &egui::Context) {
@@ -897,10 +910,18 @@ impl App {
             .map(|(key, _)| key.clone())
             .collect();
         for key in keys {
-            let split = self.has_split() && self.conversation_windows.split.as_ref().is_some_and(|split| split.key == key);
+            let split = self.has_split()
+                && self
+                    .conversation_windows
+                    .split
+                    .as_ref()
+                    .is_some_and(|split| split.key == key);
             self.with_conversation_window(&key, |app, window| {
-                if !window.parked_tab || split { app.follow_receipts(); }
-                else { app.clear_receipt_subscription(); }
+                if !window.parked_tab || split {
+                    app.follow_receipts();
+                } else {
+                    app.clear_receipt_subscription();
+                }
                 app.tick_audio(ctx);
                 app.tick_video(ctx);
                 if app.composing

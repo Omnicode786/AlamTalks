@@ -5780,14 +5780,24 @@ impl Worker {
         self.receipts_watch
             .as_ref()
             .is_some_and(|(watched, message)| watched == chat && message == id)
-            || self.conversation_receipt_watches.values().any(|(watched, message)| watched == chat && message == id)
+            || self
+                .conversation_receipt_watches
+                .values()
+                .any(|(watched, message)| watched == chat && message == id)
     }
 
     /// Sends the followed message's receipts, with privacy ids resolved as far
     /// as they are known.
     fn emit_receipts(&self) {
-        let targets: HashSet<_> = self.receipts_watch.iter().chain(self.conversation_receipt_watches.values()).cloned().collect();
-        for (chat, message) in targets { self.emit_receipts_for(chat, message); }
+        let targets: HashSet<_> = self
+            .receipts_watch
+            .iter()
+            .chain(self.conversation_receipt_watches.values())
+            .cloned()
+            .collect();
+        for (chat, message) in targets {
+            self.emit_receipts_for(chat, message);
+        }
     }
 
     fn emit_receipts_for(&self, chat: ChatId, message: String) {
@@ -8345,8 +8355,11 @@ impl Worker {
                 Err(error) => self.emit(Event::Error(error.to_string())),
             },
             Command::WatchConversationReceipts { owner, watch } => {
-                if let Some(target) = watch { self.conversation_receipt_watches.insert(owner, target); }
-                else { self.conversation_receipt_watches.remove(&owner); }
+                if let Some(target) = watch {
+                    self.conversation_receipt_watches.insert(owner, target);
+                } else {
+                    self.conversation_receipt_watches.remove(&owner);
+                }
                 self.emit_receipts();
             }
             Command::WatchReceipts(watch) => {
@@ -23010,7 +23023,7 @@ mod receipt_tests {
             awaiting_ack: HashMap::new(),
             send_turns: HashMap::new(),
             receipts_watch: None,
-        conversation_receipt_watches: HashMap::new(),
+            conversation_receipt_watches: HashMap::new(),
             receipts_pruned: Instant::now(),
             early: Default::default(),
             link_watch: Default::default(),

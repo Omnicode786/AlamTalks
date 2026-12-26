@@ -243,7 +243,10 @@ mod tests {
     fn configurable_chords_preserve_lock_and_altgr_combinations() {
         let mut input = egui::InputState::default();
         input.events.push(egui::Event::Key {
-            key: egui::Key::L, physical_key: None, pressed: true, repeat: false,
+            key: egui::Key::L,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
             modifiers: egui::Modifiers::CTRL | egui::Modifiers::SHIFT,
         });
         assert!(!take_chord(&mut input, parse("Ctrl+L").unwrap()));
@@ -251,7 +254,10 @@ mod tests {
         assert!(take_chord(&mut input, parse("Ctrl+Shift+L").unwrap()));
         assert!(input.events.is_empty());
         input.events.push(egui::Event::Key {
-            key: egui::Key::K, physical_key: None, pressed: true, repeat: false,
+            key: egui::Key::K,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
             modifiers: egui::Modifiers::CTRL | egui::Modifiers::ALT,
         });
         assert!(!take_chord(&mut input, parse("Ctrl+K").unwrap()));

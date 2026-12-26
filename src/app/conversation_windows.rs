@@ -590,9 +590,9 @@ impl App {
                 },
             );
         }
-        self.conversation_windows.split = saved.split.filter(|split| {
-            self.conversation_windows.windows.contains_key(&split.key)
-        });
+        self.conversation_windows.split = saved
+            .split
+            .filter(|split| self.conversation_windows.windows.contains_key(&split.key));
     }
 
     pub(super) fn save_conversation_windows(&mut self, ctx: Option<&egui::Context>) {

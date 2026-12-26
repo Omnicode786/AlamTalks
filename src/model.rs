@@ -1648,7 +1648,10 @@ impl Content {
         if let Some(path) = self.sticker_audio().and_then(|audio| audio.path.as_ref()) {
             paths.push(path.clone());
         }
-        if let Self::Interactive { card: Some(card), .. } = self {
+        if let Self::Interactive {
+            card: Some(card), ..
+        } = self
+        {
             let mut cards = vec![card];
             while let Some(card) = cards.pop() {
                 if let Some(path) = card.image.as_ref().and_then(|image| image.path.as_ref()) {

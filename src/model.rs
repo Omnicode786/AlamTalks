@@ -3378,7 +3378,10 @@ pub enum Action {
     DownloadReferences(Vec<crate::internal_drag::Reference>),
     CancelBatch(u64),
     DismissBatch(u64),
-    CancelDownload { chat: ChatId, message: String },
+    CancelDownload {
+        chat: ChatId,
+        message: String,
+    },
     /// Adds a chat to the forwarding dialog's recipients or removes it,
     /// within the forwarding limit. Nothing is sent.
     ToggleForwardRecipient(ChatId),

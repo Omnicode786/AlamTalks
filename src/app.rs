@@ -4413,8 +4413,13 @@ impl App {
         match event {
             Event::BatchTransfer(update) => crate::transfers::apply(&mut self.transfers, update),
             Event::DownloadCancelled { chat, message } => {
-                if let Some(progress) = self.download_progress.get_mut(&chat) { progress.remove(&message); }
-                if let Some(message) = self.conversations.get_mut(&chat).and_then(|conversation| conversation.message_mut(&message))
+                if let Some(progress) = self.download_progress.get_mut(&chat) {
+                    progress.remove(&message);
+                }
+                if let Some(message) = self
+                    .conversations
+                    .get_mut(&chat)
+                    .and_then(|conversation| conversation.message_mut(&message))
                     && let Some(media) = message.content.media_mut()
                 {
                     media.state = MediaState::Idle;
@@ -5997,8 +6002,12 @@ impl App {
         let Some(conversation) = self.conversations.get(chat).filter(|_| selected == chat) else {
             return;
         };
-        let positions: HashMap<&str, usize> = conversation.messages.iter()
-            .enumerate().map(|(index, message)| (message.id.as_str(), index)).collect();
+        let positions: HashMap<&str, usize> = conversation
+            .messages
+            .iter()
+            .enumerate()
+            .map(|(index, message)| (message.id.as_str(), index))
+            .collect();
         ids.sort_by_key(|id| positions.get(id.as_str()).copied());
         self.selection = Some((selected, ids));
     }
@@ -9797,13 +9806,26 @@ impl App {
                 self.forward_reviewing = false;
                 self.selection = None;
             }
-            Action::DownloadReferences(items) => self.backend.send(Command::DownloadBatch { items }),
+            Action::DownloadReferences(items) => {
+                self.backend.send(Command::DownloadBatch { items })
+            }
             Action::CancelBatch(id) => self.backend.send(Command::CancelBatch(id)),
-            Action::DismissBatch(id) => self.transfers.retain(|batch| batch.id != id || !batch.finished()),
-            Action::CancelDownload { chat, message } => self.backend.send(Command::CancelDownload { chat, message }),
+            Action::DismissBatch(id) => self
+                .transfers
+                .retain(|batch| batch.id != id || !batch.finished()),
+            Action::CancelDownload { chat, message } => {
+                self.backend.send(Command::CancelDownload { chat, message })
+            }
             Action::SelectAllMessages => {
-                if let Some(chat) = self.open_chat.clone() && let Some(conversation) = self.conversations.get(&chat) {
-                    let ids: Vec<_> = conversation.messages.iter().filter(|message| can_select(&message.content)).map(|message| message.id.clone()).collect();
+                if let Some(chat) = self.open_chat.clone()
+                    && let Some(conversation) = self.conversations.get(&chat)
+                {
+                    let ids: Vec<_> = conversation
+                        .messages
+                        .iter()
+                        .filter(|message| can_select(&message.content))
+                        .map(|message| message.id.clone())
+                        .collect();
                     self.selection_anchor = ids.first().cloned();
                     self.selection = Some((chat, ids));
                 }
@@ -9915,9 +9937,15 @@ impl App {
                     } else {
                         ids.push(id);
                         if let Some(conversation) = self.conversations.get(chat.as_str()) {
-                            let positions: HashMap<&str, usize> = conversation.messages.iter()
-                                .enumerate().map(|(index, message)| (message.id.as_str(), index)).collect();
-                            ids.sort_by_key(|id| positions.get(id.as_str()).copied().unwrap_or(usize::MAX));
+                            let positions: HashMap<&str, usize> = conversation
+                                .messages
+                                .iter()
+                                .enumerate()
+                                .map(|(index, message)| (message.id.as_str(), index))
+                                .collect();
+                            ids.sort_by_key(|id| {
+                                positions.get(id.as_str()).copied().unwrap_or(usize::MAX)
+                            });
                         }
                     }
                 }

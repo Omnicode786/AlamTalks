@@ -2305,28 +2305,49 @@ pub(super) fn danger_button(ui: &mut egui::Ui, app: &mut App, label: &str) -> eg
 
 fn transfer_center(app: &mut App, ui: &mut egui::Ui) {
     ui.heading("Transfers");
-    if app.transfers.is_empty() { ui.label("No recent bulk transfers"); }
+    if app.transfers.is_empty() {
+        ui.label("No recent bulk transfers");
+    }
     let mut actions = Vec::new();
-    egui::ScrollArea::vertical().max_height(430.0).show(ui, |ui| {
-        for batch in &app.transfers {
-            ui.horizontal_wrapped(|ui| {
-                ui.strong(format!("{} / {} saved", batch.saved(), batch.items.len()));
-                if ui.button("Open folder").clicked() { actions.push(Action::OpenFolder(batch.folder.clone())); }
-                if !batch.finished() && ui.button("Cancel").clicked() { actions.push(Action::CancelBatch(batch.id)); }
-            });
-            if !batch.finished() { ui.add(egui::ProgressBar::new(batch.fraction()).show_percentage()); }
-            egui::ScrollArea::vertical().id_salt(("transfer-items", batch.id)).max_height(240.0).show_rows(ui, 48.0, batch.items.len(), |ui, range| {
-                for index in range {
-                    let item = &batch.items[index];
-                    ui.label(&item.name);
-                    ui.small(format!("{} · {} / {} · {}/s", item.stage.label(), crate::util::bytes(item.metrics.received), crate::util::bytes(item.metrics.total), crate::util::bytes(item.metrics.bytes_per_second)));
+    egui::ScrollArea::vertical()
+        .max_height(430.0)
+        .show(ui, |ui| {
+            for batch in &app.transfers {
+                ui.horizontal_wrapped(|ui| {
+                    ui.strong(format!("{} / {} saved", batch.saved(), batch.items.len()));
+                    if ui.button("Open folder").clicked() {
+                        actions.push(Action::OpenFolder(batch.folder.clone()));
+                    }
+                    if !batch.finished() && ui.button("Cancel").clicked() {
+                        actions.push(Action::CancelBatch(batch.id));
+                    }
+                });
+                if !batch.finished() {
+                    ui.add(egui::ProgressBar::new(batch.fraction()).show_percentage());
                 }
-            });
-            ui.separator();
-        }
-    });
+                egui::ScrollArea::vertical()
+                    .id_salt(("transfer-items", batch.id))
+                    .max_height(240.0)
+                    .show_rows(ui, 48.0, batch.items.len(), |ui, range| {
+                        for index in range {
+                            let item = &batch.items[index];
+                            ui.label(&item.name);
+                            ui.small(format!(
+                                "{} · {} / {} · {}/s",
+                                item.stage.label(),
+                                crate::util::bytes(item.metrics.received),
+                                crate::util::bytes(item.metrics.total),
+                                crate::util::bytes(item.metrics.bytes_per_second)
+                            ));
+                        }
+                    });
+                ui.separator();
+            }
+        });
     app.actions.extend(actions);
-    if ui.button("Close").clicked() { app.actions.push(Action::CloseDialog); }
+    if ui.button("Close").clicked() {
+        app.actions.push(Action::CloseDialog);
+    }
 }
 
 #[cfg(test)]

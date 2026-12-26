@@ -191,7 +191,10 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
     drop_shortcut_text(ctx);
     // Escape cancels the topmost state. Menus handle Escape themselves.
     let menu_open = egui::Popup::is_any_open(ctx);
-    if app.selection.is_some() && app.dialog.is_none() && !menu_open && (!editing_text || composer_focused)
+    if app.selection.is_some()
+        && app.dialog.is_none()
+        && !menu_open
+        && (!editing_text || composer_focused)
         && ctx.input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::A))
     {
         actions.push(Action::SelectAllMessages);

@@ -45,9 +45,13 @@ pub fn lookup(text: &str) -> Option<&'static emojis::Emoji> {
 
 fn synchronous_rasterization() -> bool {
     #[cfg(test)]
-    { std::env::var_os("ALAMTALK_PERF_ASYNC_EMOJI").is_none() }
+    {
+        std::env::var_os("ALAMTALK_PERF_ASYNC_EMOJI").is_none()
+    }
     #[cfg(not(test))]
-    { false }
+    {
+        false
+    }
 }
 
 fn setup() {

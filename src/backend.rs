@@ -166,12 +166,31 @@ pub struct SendTurn {
 
 #[derive(Debug)]
 pub enum Command {
-    DownloadBatch { items: Vec<crate::internal_drag::Reference> },
-    BatchFolderPicked { request: u64, folder: Option<std::path::PathBuf>, items: Vec<crate::internal_drag::Reference> },
+    DownloadBatch {
+        items: Vec<crate::internal_drag::Reference>,
+    },
+    BatchFolderPicked {
+        request: u64,
+        folder: Option<std::path::PathBuf>,
+        items: Vec<crate::internal_drag::Reference>,
+    },
     CancelBatch(u64),
-    CancelDownload { chat: ChatId, message: String },
-    DownloadTaskFinished { generation: u64, chat: ChatId, message: String, card: Option<usize>, result: Result<std::path::PathBuf, String> },
-    DownloadMetrics { chat: ChatId, message: String, metrics: crate::transfers::Metrics },
+    CancelDownload {
+        chat: ChatId,
+        message: String,
+    },
+    DownloadTaskFinished {
+        generation: u64,
+        chat: ChatId,
+        message: String,
+        card: Option<usize>,
+        result: Result<std::path::PathBuf, String>,
+    },
+    DownloadMetrics {
+        chat: ChatId,
+        message: String,
+        metrics: crate::transfers::Metrics,
+    },
     FetchBlocklist,
     SetBlocked {
         chat: ChatId,
@@ -1375,7 +1394,10 @@ pub enum Command {
 #[derive(Debug)]
 pub enum Event {
     BatchTransfer(crate::transfers::Update),
-    DownloadCancelled { chat: ChatId, message: String },
+    DownloadCancelled {
+        chat: ChatId,
+        message: String,
+    },
     Blocklist {
         state: crate::blocking::Blocklist,
         error: Option<crate::blocking::Failure>,

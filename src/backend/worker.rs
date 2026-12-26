@@ -468,15 +468,23 @@ impl Progress {
             }
         };
         if let Some(observer) = &self.observer
-            && (self.observed_at.is_none_or(|at| at.elapsed() >= Duration::from_millis(100)) || total > 0 && done >= total)
+            && (self
+                .observed_at
+                .is_none_or(|at| at.elapsed() >= Duration::from_millis(100))
+                || total > 0 && done >= total)
         {
             self.observed_at = Some(now);
             observer(crate::transfers::Metrics {
-                received: done, total,
-                bytes_per_second: (done.saturating_sub(from) as f64 / (now - started).as_secs_f64().max(0.001)) as u64,
+                received: done,
+                total,
+                bytes_per_second: (done.saturating_sub(from) as f64
+                    / (now - started).as_secs_f64().max(0.001))
+                    as u64,
             });
         }
-        let Some(percent) = percent(done, total) else { return; };
+        let Some(percent) = percent(done, total) else {
+            return;
+        };
         if self.shown != Some(percent) {
             self.shown = Some(percent);
             let left = seconds_left(
@@ -8217,24 +8225,47 @@ impl Worker {
         }
         match command {
             Command::DownloadBatch { items } => self.request_bulk_download(items),
-            Command::BatchFolderPicked { request, folder, items } => self.start_bulk_download(request, folder, items),
+            Command::BatchFolderPicked {
+                request,
+                folder,
+                items,
+            } => self.start_bulk_download(request, folder, items),
             Command::CancelBatch(id) => {
                 let references = self.bulk_downloads.cancel(id);
                 for reference in references {
                     let key = (reference.chat.clone(), reference.message.clone(), None);
-                    if self.download_tasks.get(&key).is_some_and(|task| !task.manual) {
+                    if self
+                        .download_tasks
+                        .get(&key)
+                        .is_some_and(|task| !task.manual)
+                    {
                         self.cancel_download(reference.chat, reference.message);
                     }
                 }
             }
             Command::CancelDownload { chat, message } => self.cancel_download(chat, message),
-            Command::DownloadTaskFinished { generation, chat, message, card, result } => {
-                if self.download_tasks.get(&(chat.clone(), message.clone(), card)).is_some_and(|task| task.generation == generation) {
+            Command::DownloadTaskFinished {
+                generation,
+                chat,
+                message,
+                card,
+                result,
+            } => {
+                if self
+                    .download_tasks
+                    .get(&(chat.clone(), message.clone(), card))
+                    .is_some_and(|task| task.generation == generation)
+                {
                     self.downloaded(chat, message, card, result);
                 }
             }
-            Command::DownloadMetrics { chat, message, metrics } => {
-                self.bulk_downloads.progress(&crate::internal_drag::Reference { chat, message }, metrics);
+            Command::DownloadMetrics {
+                chat,
+                message,
+                metrics,
+            } => {
+                self.bulk_downloads
+                    .progress(&crate::internal_drag::Reference { chat, message }, metrics);
             }
             Command::FetchBlocklist => self.fetch_blocklist(),
             Command::SetBlocked { chat, blocked } => self.set_blocked(chat, blocked),
@@ -11705,9 +11736,20 @@ impl Worker {
         self.download_media_owned(chat, id, card, manual, true);
     }
 
-    fn download_media_owned(&mut self, chat: ChatId, id: String, card: Option<usize>, manual: bool, manual_consumer: bool) {
+    fn download_media_owned(
+        &mut self,
+        chat: ChatId,
+        id: String,
+        card: Option<usize>,
+        manual: bool,
+        manual_consumer: bool,
+    ) {
         if !self.downloads.insert((chat.clone(), id.clone(), card)) {
-            if manual_consumer && let Some(task) = self.download_tasks.get_mut(&(chat.clone(), id.clone(), card)) {
+            if manual_consumer
+                && let Some(task) = self
+                    .download_tasks
+                    .get_mut(&(chat.clone(), id.clone(), card))
+            {
                 task.manual = true;
             }
             // A click while only the picker is fetching it: the picker's
@@ -11927,7 +11969,11 @@ impl Worker {
                 },
             );
             progress.observer = Some(Arc::new(move |metrics| {
-                let _ = metrics_commands.send(Command::DownloadMetrics { chat: metrics_chat.clone(), message: metrics_message.clone(), metrics });
+                let _ = metrics_commands.send(Command::DownloadMetrics {
+                    chat: metrics_chat.clone(),
+                    message: metrics_message.clone(),
+                    metrics,
+                });
             }));
             progress
         });
@@ -11935,9 +11981,14 @@ impl Worker {
         let generation = self.download_sequence;
         let key = (chat.clone(), id.clone(), card);
         let task = tokio::spawn(async move {
-            static SLOTS: std::sync::OnceLock<Arc<tokio::sync::Semaphore>> = std::sync::OnceLock::new();
-            let slots = SLOTS.get_or_init(|| Arc::new(tokio::sync::Semaphore::new(4))).clone();
-            let Ok(_slot) = slots.acquire_owned().await else { return; };
+            static SLOTS: std::sync::OnceLock<Arc<tokio::sync::Semaphore>> =
+                std::sync::OnceLock::new();
+            let slots = SLOTS
+                .get_or_init(|| Arc::new(tokio::sync::Semaphore::new(4)))
+                .clone();
+            let Ok(_slot) = slots.acquire_owned().await else {
+                return;
+            };
             let cache_id = card.map_or_else(|| id.clone(), |index| format!("{id}-card-{index}"));
             let cache_path = media_path(&cache, &chat, &cache_id, &mime, file_name.as_deref());
             let named = file_name
@@ -12004,7 +12055,14 @@ impl Worker {
                 result,
             });
         });
-        self.download_tasks.insert(key, DownloadTask { generation, abort: task.abort_handle(), manual: manual_consumer });
+        self.download_tasks.insert(
+            key,
+            DownloadTask {
+                generation,
+                abort: task.abort_handle(),
+                manual: manual_consumer,
+            },
+        );
     }
 
     /// Keeps a motion photo's clip for its photo, which may not be here yet.
@@ -12127,9 +12185,16 @@ impl Worker {
         result: Result<PathBuf, String>,
     ) {
         self.downloads.remove(&(chat.clone(), id.clone(), card));
-        self.download_tasks.remove(&(chat.clone(), id.clone(), card));
+        self.download_tasks
+            .remove(&(chat.clone(), id.clone(), card));
         if card.is_none() {
-            self.bulk_downloads.arrived(&crate::internal_drag::Reference { chat: chat.clone(), message: id.clone() }, &result);
+            self.bulk_downloads.arrived(
+                &crate::internal_drag::Reference {
+                    chat: chat.clone(),
+                    message: id.clone(),
+                },
+                &result,
+            );
         }
         let key = (chat.clone(), id.clone());
         let for_picker = self.sticker_downloads.remove(&key);
@@ -23200,9 +23265,9 @@ mod receipt_tests {
             stars_recovered: true,
             stars_recovering: false,
             downloads: HashSet::new(),
-        download_tasks: HashMap::new(),
-        download_sequence: 0,
-        bulk_downloads: Default::default(),
+            download_tasks: HashMap::new(),
+            download_sequence: 0,
+            bulk_downloads: Default::default(),
             status_downloads: HashSet::new(),
             read_sync: ReadSync::default(),
             favorite_chats: Default::default(),

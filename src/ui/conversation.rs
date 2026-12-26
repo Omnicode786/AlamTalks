@@ -13115,32 +13115,87 @@ fn selection_bar(app: &mut App, ui: &mut egui::Ui, chat: &str, selected: &[Strin
 
 fn selection_tools(app: &mut App, ui: &mut egui::Ui, chat: &str, selected: &[String]) {
     ui.horizontal_wrapped(|ui| {
-        if ui.small_button("Select all").clicked() { app.actions.push(Action::SelectAllMessages); }
-        if ui.add_enabled(!selected.is_empty(), egui::Button::new("Copy")).clicked()
+        if ui.small_button("Select all").clicked() {
+            app.actions.push(Action::SelectAllMessages);
+        }
+        if ui
+            .add_enabled(!selected.is_empty(), egui::Button::new("Copy"))
+            .clicked()
             && let Some(text) = selected_text(app)
-        { app.actions.push(Action::CopyText(text)); }
-        let downloads = ui.add_enabled(!selected.is_empty(), egui::Button::new("Download selected…"));
+        {
+            app.actions.push(Action::CopyText(text));
+        }
+        let downloads = ui.add_enabled(
+            !selected.is_empty(),
+            egui::Button::new("Download selected…"),
+        );
         if downloads.clicked() {
             let selected: HashSet<_> = selected.iter().map(String::as_str).collect();
-            let items = app.conversations.get(chat).map(|conversation| conversation.messages.iter()
-                .filter(|message| selected.contains(message.id.as_str()) && message.content.media().is_some())
-                .map(|message| crate::internal_drag::Reference { chat: chat.to_owned(), message: message.id.clone() }).collect::<Vec<_>>()).unwrap_or_default();
-            if !items.is_empty() { app.actions.push(Action::DownloadReferences(items)); }
+            let items = app
+                .conversations
+                .get(chat)
+                .map(|conversation| {
+                    conversation
+                        .messages
+                        .iter()
+                        .filter(|message| {
+                            selected.contains(message.id.as_str())
+                                && message.content.media().is_some()
+                        })
+                        .map(|message| crate::internal_drag::Reference {
+                            chat: chat.to_owned(),
+                            message: message.id.clone(),
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            if !items.is_empty() {
+                app.actions.push(Action::DownloadReferences(items));
+            }
         }
         if let Some(first) = selected.first() {
             let drag = ui.add(egui::Label::new("Drag selected items").sense(Sense::drag()));
-            if drag.drag_started() { app.actions.push(Action::BeginMessageDrag { chat: chat.to_owned(), message: first.clone() }); }
+            if drag.drag_started() {
+                app.actions.push(Action::BeginMessageDrag {
+                    chat: chat.to_owned(),
+                    message: first.clone(),
+                });
+            }
         }
     });
 }
 
 fn bulk_transfer_strip(app: &mut App, ui: &mut egui::Ui) {
-    let Some((id, saved, count, fraction, finished)) = app.transfers.last().map(|batch| (batch.id, batch.saved(), batch.items.len(), batch.fraction(), batch.finished())) else { return; };
+    let Some((id, saved, count, fraction, finished)) = app.transfers.last().map(|batch| {
+        (
+            batch.id,
+            batch.saved(),
+            batch.items.len(),
+            batch.fraction(),
+            batch.finished(),
+        )
+    }) else {
+        return;
+    };
     ui.horizontal_wrapped(|ui| {
-        if ui.button(format!("Transfers · {saved}/{count} saved")).clicked() { app.actions.push(Action::ShowDialog(Dialog::Transfers)); }
-        if !finished { ui.add(egui::ProgressBar::new(fraction).desired_width(100.0)); }
-        if ui.small_button(if finished { "Dismiss" } else { "Cancel" }).clicked() {
-            app.actions.push(if finished { Action::DismissBatch(id) } else { Action::CancelBatch(id) });
+        if ui
+            .button(format!("Transfers · {saved}/{count} saved"))
+            .clicked()
+        {
+            app.actions.push(Action::ShowDialog(Dialog::Transfers));
+        }
+        if !finished {
+            ui.add(egui::ProgressBar::new(fraction).desired_width(100.0));
+        }
+        if ui
+            .small_button(if finished { "Dismiss" } else { "Cancel" })
+            .clicked()
+        {
+            app.actions.push(if finished {
+                Action::DismissBatch(id)
+            } else {
+                Action::CancelBatch(id)
+            });
         }
     });
 }

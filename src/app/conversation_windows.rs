@@ -477,10 +477,14 @@ impl App {
             .cloned()
             .collect();
         for (key, metadata) in saved.detached() {
-            if metadata.parked_tab && self.accounts.iter().any(|account| {
-                account.id.as_str() == key.account
-                    && account.open_chat.as_deref() == Some(key.chat.as_str())
-            }) { continue; }
+            if metadata.parked_tab
+                && self.accounts.iter().any(|account| {
+                    account.id.as_str() == key.account
+                        && account.open_chat.as_deref() == Some(key.chat.as_str())
+                })
+            {
+                continue;
+            }
             let Some(index) = self
                 .accounts
                 .iter()

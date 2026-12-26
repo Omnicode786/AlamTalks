@@ -6,6 +6,7 @@
 use super::*;
 
 pub struct ConversationUiState {
+    pub(super) composer_undo_epoch: u64,
     pub(super) actions: Vec<Action>,
     pub(super) toasts: Vec<Toast>,
     pub(super) announcer: crate::announcer::Announcer,
@@ -154,7 +155,6 @@ pub struct ConversationUiState {
     pub(super) sticker_preview: Option<(StickerPack, String)>,
     pub(super) sticker_preview_pending: bool,
     pub(super) sticker_pack_created: Option<String>,
-    pub(super) nav_history: History,
     pub(super) page: Page,
     pub(super) receipts_watch: Option<(ChatId, String)>,
     pub(super) message_receipts: Option<crate::model::MessageReceipts>,
@@ -164,6 +164,7 @@ pub struct ConversationUiState {
 impl ConversationUiState {
     pub fn new(waker: Waker) -> Self {
         Self {
+            composer_undo_epoch: 0,
             actions: Vec::new(),
             toasts: Vec::new(),
             announcer: Default::default(),
@@ -312,7 +313,6 @@ impl ConversationUiState {
             sticker_preview: None,
             sticker_preview_pending: false,
             sticker_pack_created: None,
-            nav_history: History::default(),
             page: Page::Chats,
             receipts_watch: None,
             message_receipts: None,
@@ -323,6 +323,7 @@ impl ConversationUiState {
     /// Exchange ownership of view state without cloning message or media data.
     pub fn swap_with(&mut self, app: &mut App) {
         let active = app.active;
+        std::mem::swap(&mut self.composer_undo_epoch, &mut app.composer_undo_epoch);
         std::mem::swap(&mut self.actions, &mut app.actions);
         std::mem::swap(&mut self.toasts, &mut app.toasts);
         std::mem::swap(&mut self.announcer, &mut app.announcer);
@@ -471,7 +472,6 @@ impl ConversationUiState {
         std::mem::swap(&mut self.sticker_preview, &mut app.sticker_preview);
         std::mem::swap(&mut self.sticker_preview_pending, &mut app.sticker_preview_pending);
         std::mem::swap(&mut self.sticker_pack_created, &mut app.sticker_pack_created);
-        std::mem::swap(&mut self.nav_history, &mut app.nav_history);
         std::mem::swap(&mut self.page, &mut app.page);
         std::mem::swap(&mut self.receipts_watch, &mut app.receipts_watch);
         std::mem::swap(&mut self.message_receipts, &mut app.message_receipts);

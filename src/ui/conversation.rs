@@ -696,6 +696,20 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     fastframe_ui::Menu::new()
                         .id(more.id.with("popup"))
                         .show(&more, |ui| {
+                            if !ui.ctx().embed_viewports() {
+                                let label = if app.is_detached_conversation() {
+                                    "Return to main window"
+                                } else {
+                                    "Open in separate window"
+                                };
+                                if super::menu::item(ui, Some(Icon::ExternalLink), label) {
+                                    app.actions.push(if app.is_detached_conversation() {
+                                        Action::ReturnConversationToMain(chat.id.clone())
+                                    } else {
+                                        Action::DetachConversation(chat.id.clone())
+                                    });
+                                }
+                            }
                             if folded {
                                 if super::menu::item(ui, Some(Icon::Search), search_label.as_ref())
                                 {

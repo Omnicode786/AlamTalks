@@ -59,7 +59,7 @@ fn registry(ctx: &egui::Context) -> Registry {
 /// Re-registers them after [`sweep`] has forgotten the image, or after egui
 /// has dropped them once the texture was uploaded.
 pub fn include(ctx: &egui::Context, uri: &str, bytes: &[u8]) {
-    let frame = ctx.cumulative_frame_nr();
+    let frame = crate::render_clock::frame(ctx);
     let registry = registry(ctx);
     let mut entries = registry.0.lock().unwrap_or_else(|p| p.into_inner());
     let fresh = match entries.get_mut(uri) {
@@ -80,7 +80,7 @@ pub fn include(ctx: &egui::Context, uri: &str, bytes: &[u8]) {
 
 /// Marks an image URI as drawn this frame.
 pub fn touch(ctx: &egui::Context, uri: &str) {
-    let frame = ctx.cumulative_frame_nr();
+    let frame = crate::render_clock::frame(ctx);
     let registry = registry(ctx);
     let mut entries = registry.0.lock().unwrap_or_else(|p| p.into_inner());
     match entries.get_mut(uri) {
@@ -134,7 +134,7 @@ pub fn forget(ctx: &egui::Context, uri: &str) {
 /// Images the current frame drew are never forgotten, so a frame that shows
 /// more than the budget holds does not reload them on the next one.
 pub fn sweep(ctx: &egui::Context) {
-    let frame = ctx.cumulative_frame_nr();
+    let frame = crate::render_clock::frame(ctx);
     let stale: Vec<String> = {
         let registry = registry(ctx);
         let mut entries = registry.0.lock().unwrap_or_else(|p| p.into_inner());

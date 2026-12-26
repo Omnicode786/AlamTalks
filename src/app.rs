@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 pub mod conversation_state;
+mod conversation_windows;
 
 use crate::account::Account;
 use crate::audio::{Player, Recorder};
@@ -508,6 +509,8 @@ pub struct UnreadRow {
 }
 
 pub struct App {
+    conversation_windows: conversation_windows::Runtime,
+    ui_request_sequence: u64,
     pub dirs: AppDirs,
     pub settings: Settings,
     /// Writes settings and the account roster on a thread of its own, so
@@ -1910,6 +1913,8 @@ impl App {
             start_with_system: None,
             login_item: Default::default(),
             waker,
+            conversation_windows: Default::default(),
+            ui_request_sequence: 0,
             tray: None,
             tray_allowed: false,
             tray_failed: false,
@@ -1952,6 +1957,7 @@ impl App {
         app.settings.voice_speed = app.player.set_speed(app.settings.voice_speed);
         // The chip comes back with its account; a label is the window's.
         app.label_filter = app.remembered_label();
+        app.restore_conversation_windows();
         app
     }
 
@@ -2142,7 +2148,7 @@ impl App {
     /// Drops App-owned pointers into the previous account's chats and media.
     fn clear_account_ui(&mut self) {
         self.invalidate_composer_undo();
-        self.gif_request = self.gif_request.wrapping_add(1);
+        self.gif_request = self.next_view_request();
         self.gif_query.clear();
         self.gif_results.clear();
         self.gif_next_offset = None;
@@ -2311,6 +2317,7 @@ impl App {
         self.accounts[index].backend.shutdown();
         // The backend ends its call on the way out; the surface goes with it.
         let removed = self.accounts[index].id.clone();
+        self.remove_account_windows(&removed);
         self.forget_call_of(&removed);
         let dirs = self.accounts[index].dirs.clone();
         // The key outlives the archive only by mistake: forget it once the
@@ -2355,6 +2362,7 @@ impl App {
 
     /// Updates the linked app while no window exists.
     pub fn window_gone(&mut self) {
+        self.detached_windows_gone();
         self.flush_open_draft();
         self.clear_chat_lock_entry();
         if self.dialog == Some(Dialog::UnlockLockedChats) {
@@ -2537,8 +2545,12 @@ impl App {
     /// Follows the window's own focus, which `window_focused` does not: that
     /// one stays false behind the app lock.
     fn track_focus(&mut self, ctx: &egui::Context, now: Instant) {
-        let focused =
-            !self.window_hidden && ctx.input(|input| input.viewport().focused) == Some(true);
+        let focused = !self.window_hidden && ctx.input(|input| {
+            input.viewport().focused == Some(true)
+                || input.raw.viewports.iter().any(|(id, view)| {
+                    *id != egui::ViewportId::ROOT && view.focused == Some(true)
+                })
+        });
         if self.has_focus && !focused {
             self.focus_left = Some(now);
         }
@@ -4099,6 +4111,8 @@ impl App {
     fn draft_priority(&self, chat: &str) -> bool {
         if self.open_chat.as_deref() == Some(chat) {
             self.open_draft_priority
+        } else if let Some(priority) = self.detached_draft_priority(chat) {
+            priority
         } else {
             self.parked_draft(chat)
         }
@@ -4109,6 +4123,8 @@ impl App {
     fn has_draft(&self, chat: &str) -> bool {
         if self.open_chat.as_deref() == Some(chat) {
             (self.editing.is_none() && !self.composer.trim().is_empty()) || !self.pending.is_empty()
+        } else if let Some(view) = self.detached_conversation_state(chat) {
+            (view.editing.is_none() && !view.composer.trim().is_empty()) || !view.pending.is_empty()
         } else {
             self.parked_draft(chat)
         }
@@ -4121,15 +4137,20 @@ impl App {
         if self.open_chat.as_deref() == Some(chat) {
             return None;
         }
-        let line = self
-            .drafts
-            .get(chat)
+        let detached = self.detached_conversation_state(chat);
+        let text = detached.filter(|view| view.editing.is_none()).map(|view| &view.composer)
+            .or_else(|| self.drafts.get(chat));
+        let line = text
             .map(|draft| draft.split_whitespace().collect::<Vec<_>>().join(" "))
             .unwrap_or_default();
         if !line.is_empty() {
             return Some(line);
         }
-        let attachment = &self.attachment_drafts.get(chat)?.pending.first()?.item;
+        let attachment = if let Some(view) = detached {
+            &view.pending.first()?.item
+        } else {
+            &self.attachment_drafts.get(chat)?.pending.first()?.item
+        };
         Some(match attachment {
             Pending::File(path) | Pending::Document(path) => path.file_name().map_or_else(
                 || "📎".to_owned(),
@@ -4264,7 +4285,12 @@ impl App {
                     continue;
                 }
                 self.events_hidden = !live;
-                self.apply_backend_event(event, live);
+                if let Event::LinkPreview { url, preview } = &event {
+                    self.share_detached_link_preview(url, preview);
+                }
+                if let Err(event) = self.route_conversation_event(event) {
+                    self.apply_backend_event(event, live);
+                }
                 self.events_hidden = false;
             }
             let queued: Vec<_> = self.actions.drain(pending_before..).collect();
@@ -4490,6 +4516,9 @@ impl App {
                 // Unsent text stored by an earlier session. Text typed in
                 // this session wins over the stored copy.
                 for (chat, text) in drafts {
+                    if self.restore_detached_draft(&chat, &text) {
+                        continue;
+                    }
                     // The chat reopened at startup shows its draft at once.
                     if live
                         && self.open_chat.as_deref() == Some(chat.as_str())
@@ -6265,7 +6294,7 @@ impl App {
     fn reset_info_media(&mut self) {
         self.info_media = None;
         self.info_released.append(&mut self.info_uris);
-        self.info_media_request += 1;
+        self.info_media_request = self.next_view_request();
         self.info_media_pending = false;
         self.info_media_stale = false;
         self.info_media_failed = false;
@@ -6341,7 +6370,7 @@ impl App {
             return;
         }
         if let Some(info) = &self.info {
-            self.info_media_request += 1;
+            self.info_media_request = self.next_view_request();
             self.info_media_pending = true;
             self.info_media_failed = false;
             self.backend.send(Command::ListChatShared {
@@ -6985,6 +7014,9 @@ impl App {
     /// place is built only when it changed, so an idle frame allocates
     /// nothing.
     fn record_location(&mut self) {
+        if self.is_detached_conversation() {
+            return;
+        }
         if self
             .nav_history
             .is_current(&self.page, self.open_chat.as_deref())
@@ -7066,6 +7098,15 @@ impl App {
 
     /// Opens an eligible chat, parking the previous draft and restoring this chat's composer.
     fn open_chat(&mut self, id: ChatId) {
+        if self.is_detached_conversation() {
+            if self.open_chat.as_deref() != Some(id.as_str()) {
+                self.conversation_windows.pending_main.push((
+                    self.account().id.clone(),
+                    Action::OpenChat(id),
+                ));
+                return;
+            }
+        }
         // Community parent containers are browsed in Communities, not opened as conversations.
         if self
             .chat(&id)
@@ -7077,6 +7118,9 @@ impl App {
         // Notifications and stale actions must not open a locked chat from
         // outside the authenticated folder.
         if self.chat(&id).is_some_and(|chat| chat.locked) && !self.locked_folder_open() {
+            return;
+        }
+        if !self.is_detached_conversation() && self.return_conversation_to_main(&id) {
             return;
         }
         if self.locked_folder && self.chat(&id).is_some_and(|chat| !chat.locked) {
@@ -8190,6 +8234,9 @@ impl App {
 
     /// Applies one model action after drawing the views, respecting the app lock and account state.
     fn apply(&mut self, action: Action, ctx: &egui::Context) {
+        if self.defer_detached_navigation(&action) {
+            return;
+        }
         self.all_unread_stale = true;
         if self.app_lock.is_locked() && !allowed_while_locked(&action) {
             // A clicked notification opens its message once unlocked, and a
@@ -8377,6 +8424,10 @@ impl App {
                     Page::Settings
                 };
                 self.apply(Action::Open(page), ctx);
+            }
+            Action::DetachConversation(id) => self.detach_conversation(id),
+            Action::ReturnConversationToMain(id) => {
+                self.return_conversation_to_main(&id);
             }
             Action::OpenChat(id) => {
                 // A chat where someone mentioned us opens at the mention, as
@@ -11694,8 +11745,18 @@ impl App {
         let looking =
             self.window_focused && !self.window_hidden && !self.power.conditions().display_off;
         let active = self.active;
+        let focused: HashSet<_> = if self.has_conversation_windows() {
+            self.accounts.iter().filter(|account| self.account_has_focused_conversation(&account.id))
+                .map(|account| account.id.clone()).collect()
+        } else { HashSet::new() };
+        let multiple = self.has_conversation_windows();
+        let display_on = !self.power.conditions().display_off && !self.app_lock.is_locked();
         for (index, account) in self.accounts.iter_mut().enumerate() {
-            let online = looking && index == active;
+            let online = if multiple {
+                display_on && focused.contains(&account.id)
+            } else {
+                looking && index == active
+            };
             if account.reported_online != Some(online) {
                 account.reported_online = Some(online);
                 account.backend.send(Command::SetOnline(online));
@@ -11722,6 +11783,7 @@ impl App {
         if self.app_lock.is_locked() {
             self.window_focused = false;
         }
+        self.refresh_conversation_focus(ctx);
         self.report_presence();
         self.handle_power();
         self.track_focus(ctx, Instant::now());
@@ -11736,6 +11798,7 @@ impl App {
         // Before this frame's pages: a reader who moved on ends the wait.
         self.end_pending_follow(ctx);
         self.handle_events();
+        self.tick_conversation_windows(ctx);
         self.forget_vanished_pictures(Instant::now());
         for uri in std::mem::take(&mut self.stale_images) {
             crate::image_cache::forget(ctx, &uri);
@@ -11841,7 +11904,8 @@ impl App {
             return;
         }
         // Recording a voice message is using AlamTalk, keys or not.
-        if self.recording.is_some() {
+        if self.recording.is_some() || self.conversation_windows.windows.values()
+            .any(|window| window.state.recording.is_some()) {
             self.app_lock.note_input();
         }
         let left = self
@@ -11863,6 +11927,7 @@ impl App {
             return;
         }
         self.app_lock.lock();
+        self.secure_detached_windows();
         // Nothing private stays readable in the tree behind the lock screen.
         self.announcer.forget_private();
         self.window_focused = false;
@@ -12766,6 +12831,7 @@ impl App {
 
     pub fn frame_ui(&mut self, ui: &mut egui::Ui) {
         let _widget_ids = crate::ui::ids::enter(ui.ctx().viewport_id());
+        crate::render_clock::begin(ui.ctx());
         crate::transcript::register_rows(ui.ctx(), &self.copy_rows);
         crate::ui::conversation::register_selection_view(ui.ctx(), &self.selection_view);
         crate::motion::configure(ui.ctx(), self.settings.reduced_resource);
@@ -12793,7 +12859,9 @@ impl App {
         let locked = self.app_lock.is_locked();
         // Behind the lock screen nobody is reading; unlocking counts as
         // coming back to the window.
-        let focused = ctx.input(|input| input.viewport().focused.unwrap_or(true)) && !locked;
+        let focused = ctx.input(|input| {
+            input.viewport().focused.unwrap_or(!self.is_detached_conversation())
+        }) && !locked;
         let regained_focus = focused && !self.window_focused;
         // Mark messages received while hidden as read on window return.
         if regained_focus
@@ -12816,6 +12884,9 @@ impl App {
             self.refocus_composer(ctx);
         }
         self.window_focused = focused;
+        if !self.is_detached_conversation() {
+            self.refresh_conversation_focus(ctx);
+        }
         self.report_presence();
         if locked {
             // Files dropped or pasted on the lock screen go nowhere.
@@ -12868,9 +12939,13 @@ impl App {
         }
         crate::ui::overlay::settle(self, ctx);
         // The old colours, if a change is being revealed, go over everything.
-        self.theme_transition.paint(ctx);
-        // Release the image caches of everything that scrolled away.
-        crate::image_cache::sweep(ctx);
+        if !self.is_detached_conversation() {
+            self.theme_transition.paint(ctx);
+        }
+        if !self.is_detached_conversation() {
+            self.render_conversation_windows(ctx);
+            crate::image_cache::sweep(ctx);
+        }
         // Only fading info toasts animate. Errors wait for the reader.
         if self
             .toasts
@@ -12882,7 +12957,7 @@ impl App {
     }
 
     fn request_gif_page(&mut self, offset: usize) {
-        self.gif_request = self.gif_request.wrapping_add(1);
+        self.gif_request = self.next_view_request();
         self.gif_pending = true;
         self.gif_error = None;
         self.backend.send(Command::SearchGifs {
@@ -13323,6 +13398,7 @@ impl App {
     }
 
     pub fn save_state(&mut self) {
+        self.save_conversation_windows(None);
         if self.settings_dirty {
             self.save_settings();
         }
@@ -13334,6 +13410,7 @@ impl App {
     }
 
     pub fn shutdown(&mut self) {
+        self.flush_detached_drafts();
         self.call_tones.set(None);
         self.save_state();
         self.flush_open_draft();
@@ -14028,6 +14105,64 @@ fn composer_format_spans(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detached_chat_returns_its_view_and_draft_to_main_without_replacing_the_backend() {
+        let root = tempfile::tempdir().unwrap();
+        let (mut app, _events) = App::headless(AppDirs::under(root.path()), Settings::default());
+        let ctx = egui::Context::default();
+        let a = "a@example.test".to_owned();
+        let b = "b@example.test".to_owned();
+        app.chats.push(Chat::new(a.clone(), "Synthetic A".into()));
+        app.chats.push(Chat::new(b.clone(), "Synthetic B".into()));
+        app.apply(Action::OpenChat(a.clone()), &ctx);
+        app.composer = "draft A".into();
+        app.reply_to = Some("reply-A".to_owned().into());
+        app.scroll_anchor = Some("anchor-A".into());
+        let backend = &app.accounts[0].backend as *const Backend;
+        app.apply(Action::DetachConversation(a.clone()), &ctx);
+        assert!(app.open_chat.is_none());
+        assert!(app.composer.is_empty());
+        app.apply(Action::OpenChat(b.clone()), &ctx);
+        app.composer = "draft B".into();
+        app.apply(Action::OpenChat(a.clone()), &ctx);
+        assert_eq!(app.open_chat.as_ref(), Some(&a));
+        assert_eq!(app.composer, "draft A");
+        assert_eq!(app.reply_to.as_ref().map(|r| r.id.as_str()), Some("reply-A"));
+        assert_eq!(app.scroll_anchor.as_deref(), Some("anchor-A"));
+        assert_eq!(app.drafts.get(&b).map(String::as_str), Some("draft B"));
+        assert!(app.conversation_windows.windows.is_empty());
+        assert_eq!(&app.accounts[0].backend as *const Backend, backend);
+        assert_eq!(app.accounts.len(), 1);
+    }
+
+    #[test]
+    fn incoming_detached_message_is_reduced_once_without_touching_main_draft() {
+        let root = tempfile::tempdir().unwrap();
+        let (mut app, events) = App::headless(AppDirs::under(root.path()), Settings::default());
+        let ctx = egui::Context::default();
+        let a = "a@example.test".to_owned();
+        let b = "b@example.test".to_owned();
+        app.chats.push(Chat::new(a.clone(), "Synthetic A".into()));
+        app.chats.push(Chat::new(b.clone(), "Synthetic B".into()));
+        app.apply(Action::OpenChat(a.clone()), &ctx);
+        app.composer = "draft A".into();
+        app.apply(Action::DetachConversation(a.clone()), &ctx);
+        app.apply(Action::OpenChat(b.clone()), &ctx);
+        app.composer = "draft B".into();
+        events.send(Event::Incoming {
+            chat: a.clone(),
+            message: Box::new(message(&a, "synthetic-incoming", 1)),
+            notify: false,
+        }).unwrap();
+        app.handle_events();
+        assert_eq!(app.open_chat.as_ref(), Some(&b));
+        assert_eq!(app.composer, "draft B");
+        assert_eq!(app.conversations[&a].messages.iter()
+            .filter(|m| m.id == "synthetic-incoming").count(), 1);
+        assert_eq!(app.detached_conversation_state(&a).unwrap().composer, "draft A");
+    }
+
     use crate::model::{ChatKind, Content, Dialog, Media, MediaState, ReplyTarget, ToastKind};
 
     fn composer_undo_boundary_frame(

@@ -1,0 +1,605 @@
+//! Native conversation windows over the application's existing account engines.
+
+use super::*;
+use crate::workspace::{ConversationKey, WindowPlacement, Workspace};
+use std::collections::BTreeMap;
+
+pub(super) struct ConversationWindow {
+    pub(super) state: conversation_state::ConversationUiState,
+    pub(super) placement: WindowPlacement,
+    pub(super) opened: bool,
+    pub(super) draft_priority: bool,
+    pub(super) graphics_attached: bool,
+}
+
+impl ConversationWindow {
+    pub(super) fn viewport(key: &ConversationKey) -> egui::ViewportId {
+        egui::ViewportId::from_hash_of(("alamtalk-chat", &key.account, &key.chat))
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Runtime {
+    pub(super) windows: BTreeMap<ConversationKey, ConversationWindow>,
+    index: HashMap<String, HashMap<String, ConversationKey>>,
+    pub(super) context: Option<ConversationKey>,
+    pub(super) pending_main: Vec<(AccountId, Action)>,
+    pub(super) closing: Vec<ConversationKey>,
+    pub(super) closed_viewports: Vec<egui::ViewportId>,
+    pub(super) focus: Vec<egui::ViewportId>,
+    pub(super) dirty: bool,
+    pub(super) workspace_failed: bool,
+    last_save: Option<Instant>,
+    main_focused: bool,
+    main_account: Option<AccountId>,
+}
+
+impl App {
+    pub(crate) fn is_detached_conversation(&self) -> bool {
+        self.conversation_windows.context.is_some()
+    }
+
+    fn conversation_key(&self, chat: &str) -> ConversationKey {
+        ConversationKey {
+            account: self.account().id.as_str().to_owned(),
+            chat: chat.to_owned(),
+        }
+    }
+
+    pub(super) fn detach_conversation(&mut self, chat: ChatId) {
+        if self.app_lock.is_locked()
+            || self.chat(&chat).is_none()
+            || self.chat(&chat).is_some_and(|row| self.is_community_parent(row))
+            || self.chat(&chat).is_some_and(|row| row.locked) && !self.locked_folder_open()
+        {
+            return;
+        }
+        let key = self.conversation_key(&chat);
+        if self.conversation_windows.windows.contains_key(&key) {
+            self.conversation_windows.focus.push(ConversationWindow::viewport(&key));
+            return;
+        }
+        let mut state = conversation_state::ConversationUiState::new(self.waker.clone());
+        let opened = self.open_chat.as_deref() == Some(chat.as_str());
+        let draft_priority = self.open_draft_priority;
+        if opened {
+            self.flush_open_draft();
+            state.swap_with(self);
+            self.accounts[self.active].open_chat = None;
+            self.accounts[self.active].settings.last_chat = None;
+            self.accounts[self.active].settings_dirty = true;
+            self.page = Page::Chats;
+            self.sidebar_visible = true;
+        }
+        state.window_focused = false;
+        self.conversation_windows.windows.insert(key.clone(), ConversationWindow {
+            state,
+            placement: WindowPlacement::default(),
+            opened,
+            draft_priority,
+            graphics_attached: false,
+        });
+        self.conversation_windows.index.entry(key.account.clone()).or_default()
+            .insert(key.chat.clone(), key.clone());
+        self.conversation_windows.focus.push(ConversationWindow::viewport(&key));
+        self.conversation_windows.dirty = true;
+        self.waker.wake();
+    }
+
+    /// Temporarily lend the existing renderer one window's state. The account
+    /// and backend stay in their original allocations for the entire operation.
+    pub(super) fn with_conversation_window<R>(
+        &mut self,
+        key: &ConversationKey,
+        draw: impl FnOnce(&mut App, &mut ConversationWindow) -> R,
+    ) -> Option<R> {
+        let mut window = self.conversation_windows.windows.remove(key)?;
+        let Some(index) = self.accounts.iter().position(|account| account.id.as_str() == key.account) else {
+            self.forget_conversation_window(key);
+            return None;
+        };
+        let previous_active = self.active;
+        let previous_context = self.conversation_windows.context.replace(key.clone());
+        let previous_open = self.accounts[index].open_chat.clone();
+        let previous_priority = self.accounts[index].open_draft_priority;
+        let previous_last = self.accounts[index].settings.last_chat.clone();
+        let previous_legacy_last = self.settings.last_chat.clone();
+        self.active = index;
+        window.state.swap_with(self);
+        self.accounts[index].open_chat = Some(key.chat.clone());
+        self.accounts[index].open_draft_priority = window.draft_priority;
+        let _widget_ids = crate::ui::ids::enter(ConversationWindow::viewport(key));
+        if !window.opened {
+            self.open_draft_priority = self.parked_draft(&key.chat);
+            self.composer = self.drafts.remove(&key.chat).unwrap_or_default();
+            self.composer_mentions = self.draft_mentions.remove(&key.chat).unwrap_or_default();
+            let attachments = self.attachment_drafts.remove(&key.chat).unwrap_or_default();
+            self.pending = attachments.pending;
+            self.pending_view_once = attachments.view_once;
+            self.reply_to = attachments.quoting;
+            self.ensure_loaded(&key.chat);
+            self.backend.send(Command::LoadPins(key.chat.clone()));
+            window.opened = true;
+        }
+        self.page = Page::Chats;
+        self.sidebar_visible = false;
+        let result = draw(self, &mut window);
+        window.draft_priority = self.open_draft_priority;
+        window.state.swap_with(self);
+        self.accounts[index].open_chat = previous_open;
+        self.accounts[index].open_draft_priority = previous_priority;
+        self.accounts[index].settings.last_chat = previous_last;
+        self.settings.last_chat = previous_legacy_last;
+        self.active = previous_active;
+        self.conversation_windows.context = previous_context;
+        self.conversation_windows.windows.insert(key.clone(), window);
+        Some(result)
+    }
+
+    pub(super) fn return_conversation_to_main(&mut self, chat: &str) -> bool {
+        let key = self.conversation_key(chat);
+        let Some(mut window) = self.conversation_windows.windows.remove(&key) else {
+            return false;
+        };
+        if let Some(index) = self.conversation_windows.index.get_mut(&key.account) {
+            index.remove(&key.chat);
+        }
+        self.close_open_chat();
+        window.state.swap_with(self);
+        self.accounts[self.active].open_chat = Some(chat.to_owned());
+        self.accounts[self.active].open_draft_priority = window.draft_priority;
+        self.accounts[self.active].settings.last_chat = Some(chat.to_owned());
+        self.accounts[self.active].settings_dirty = true;
+        self.page = Page::Chats;
+        self.sidebar_visible = true;
+        self.focus_composer = true;
+        self.conversation_windows.closed_viewports.push(ConversationWindow::viewport(&key));
+        self.conversation_windows.dirty = true;
+        self.waker.wake();
+        true
+    }
+
+    pub(super) fn defer_detached_navigation(&mut self, action: &Action) -> bool {
+        let Some(key) = self.conversation_windows.context.as_ref() else {
+            return false;
+        };
+        let defer = match action {
+            Action::OpenChat(chat) | Action::OpenMessage { chat, .. }
+            | Action::PrefillComposer { chat, .. } => chat != &key.chat,
+            Action::Open(_) | Action::SwitchAccount(_) | Action::StartChat { .. }
+            | Action::NavigateBack | Action::NavigateForward
+            | Action::ReturnConversationToMain(_) => true,
+            Action::CloseChat => {
+                self.conversation_windows.closing.push(key.clone());
+                return true;
+            }
+            _ => false,
+        };
+        if defer {
+            self.conversation_windows.pending_main.push((self.account().id.clone(), action.clone()));
+        }
+        defer
+    }
+
+    fn forget_conversation_window(&mut self, key: &ConversationKey) {
+        self.conversation_windows.windows.remove(key);
+        if let Some(index) = self.conversation_windows.index.get_mut(&key.account) {
+            index.remove(&key.chat);
+        }
+        self.conversation_windows.closed_viewports.push(ConversationWindow::viewport(key));
+        self.conversation_windows.dirty = true;
+    }
+
+    pub(super) fn close_conversation_window(&mut self, key: &ConversationKey) {
+        let save = self.conversation_windows.windows.get(key).is_some_and(|window| window.opened)
+            && self.accounts.iter().any(|account| account.id.as_str() == key.account
+                && account.chats.iter().any(|chat| chat.id == key.chat));
+        if save {
+            self.with_conversation_window(key, |app, _window| {
+                app.flush_open_draft();
+                app.close_open_chat();
+            });
+        }
+        self.forget_conversation_window(key);
+    }
+
+    pub(super) fn remove_account_windows(&mut self, account: &AccountId) {
+        let keys: Vec<_> = self.conversation_windows.windows.keys()
+            .filter(|key| key.account == account.as_str()).cloned().collect();
+        for key in keys { self.forget_conversation_window(&key); }
+        self.conversation_windows.index.remove(account.as_str());
+    }
+
+    pub(super) fn secure_detached_windows(&mut self) {
+        self.flush_detached_drafts();
+        for window in self.conversation_windows.windows.values_mut() {
+            window.state.window_focused = false;
+            window.state.announcer.forget_private();
+            window.state.recording = None;
+            window.state.camera = None;
+            window.state.camera_texture = None;
+            window.state.player.stop();
+            window.state.video.stop();
+            window.state.voice_chat = None;
+            window.state.voice_wanted = None;
+            window.state.video_wanted = None;
+            window.state.dropping = false;
+            window.state.copy_rows.lock().unwrap_or_else(|p| p.into_inner()).clear();
+        }
+    }
+
+    pub(crate) fn render_conversation_windows(&mut self, ctx: &egui::Context) {
+        if self.is_detached_conversation() || ctx.embed_viewports() {
+            return;
+        }
+        let keys: Vec<_> = self.conversation_windows.windows.keys().cloned().collect();
+        for key in keys {
+            let Some(window) = self.conversation_windows.windows.get(&key) else { continue; };
+            let placement = window.placement.clone();
+            let title = if self.app_lock.is_locked() {
+                "AlamTalk | Locked".to_owned()
+            } else {
+                self.accounts.iter().find(|a| a.id.as_str() == key.account)
+                    .filter(|a| !matches!(a.link, LinkStatus::LoggedOut))
+                    .and_then(|a| a.chats.iter().find(|c| c.id == key.chat))
+                    .map(|c| format!("{} | AlamTalk", c.name))
+                    .unwrap_or_else(|| "AlamTalk".to_owned())
+            };
+            let level = if placement.always_on_top {
+                egui::WindowLevel::AlwaysOnTop
+            } else { egui::WindowLevel::Normal };
+            let mut builder = egui::ViewportBuilder::default()
+                .with_title(title)
+                .with_inner_size(placement.size.unwrap_or([520.0, 700.0]))
+                .with_min_inner_size([320.0, 360.0])
+                .with_window_level(level)
+                .with_active(false)
+                .with_decorations(!self.settings.custom_titlebar);
+            if let Some(position) = placement.position {
+                builder = builder.with_position(position);
+            }
+            ctx.show_viewport_immediate(ConversationWindow::viewport(&key), builder, |ui, _class| {
+                let child_ctx = ui.ctx().clone();
+                let mut close = false;
+                self.with_conversation_window(&key, |app, window| {
+                    if child_ctx.input(|i| i.viewport().close_requested()) {
+                        close = true;
+                        return;
+                    }
+                    if !window.graphics_attached {
+                        app.video.attach(&child_ctx);
+                        window.graphics_attached = true;
+                    }
+                    egui::Panel::top("detached-window-toolbar").show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            if ui.checkbox(&mut window.placement.always_on_top, "Always on top").changed() {
+                                app.conversation_windows.dirty = true;
+                                child_ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+                                    if window.placement.always_on_top {
+                                        egui::WindowLevel::AlwaysOnTop
+                                    } else { egui::WindowLevel::Normal }
+                                ));
+                            }
+                            if ui.button("Return to main window").clicked() {
+                                app.actions.push(Action::ReturnConversationToMain(key.chat.clone()));
+                            }
+                        });
+                    });
+                    app.frame_ui(ui);
+                    child_ctx.input(|input| {
+                        if let Some(inner) = input.viewport().inner_rect {
+                            let zoom = child_ctx.zoom_factor();
+                            let size = [inner.width() * zoom, inner.height() * zoom];
+                            if window.placement.size != Some(size) {
+                                window.placement.size = Some(size);
+                                app.conversation_windows.dirty = true;
+                            }
+                        }
+                        if let Some(outer) = input.viewport().outer_rect {
+                            let zoom = child_ctx.zoom_factor();
+                            let position = [outer.min.x * zoom, outer.min.y * zoom];
+                            if window.placement.position != Some(position) {
+                                window.placement.position = Some(position);
+                                app.conversation_windows.dirty = true;
+                            }
+                        }
+                    });
+                });
+                if close { self.conversation_windows.closing.push(key.clone()); }
+            });
+        }
+        for key in std::mem::take(&mut self.conversation_windows.closing) {
+            self.close_conversation_window(&key);
+        }
+        for (account, action) in std::mem::take(&mut self.conversation_windows.pending_main) {
+            self.switch_account(&account);
+            self.apply(action, ctx);
+        }
+        for viewport in std::mem::take(&mut self.conversation_windows.closed_viewports) {
+            ctx.send_viewport_cmd_to(viewport, egui::ViewportCommand::Close);
+            crate::transcript::unregister_rows(ctx, viewport);
+            crate::ui::conversation::unregister_selection_view(ctx, viewport);
+        }
+        for viewport in std::mem::take(&mut self.conversation_windows.focus) {
+            ctx.send_viewport_cmd_to(viewport, egui::ViewportCommand::Focus);
+        }
+        self.save_conversation_windows(Some(ctx));
+    }
+}
+
+
+impl App {
+    pub(super) fn restore_conversation_windows(&mut self) {
+        let path = self.dirs.workspace_file();
+        let saved = match Workspace::load(&path) {
+            Ok(saved) => saved,
+            Err(_) => {
+                self.conversation_windows.workspace_failed = true;
+                log::warn!("Workspace layout could not be restored; its file was preserved");
+                return;
+            }
+        };
+        for (key, metadata) in saved.detached() {
+            let Some(index) = self.accounts.iter().position(|a| a.id.as_str() == key.account) else {
+                continue;
+            };
+            self.conversation_windows.index.entry(key.account.clone()).or_default()
+                .insert(key.chat.clone(), key.clone());
+            if self.accounts[index].open_chat.as_deref() == Some(key.chat.as_str()) {
+                self.accounts[index].open_chat = None;
+                self.accounts[index].settings.last_chat = None;
+                self.accounts[index].settings_dirty = true;
+            }
+            self.conversation_windows.windows.insert(key.clone(), ConversationWindow {
+                state: conversation_state::ConversationUiState::new(self.waker.clone()),
+                placement: metadata.placement.clone(),
+                opened: false,
+                draft_priority: false,
+                graphics_attached: false,
+            });
+        }
+    }
+
+    pub(super) fn save_conversation_windows(&mut self, ctx: Option<&egui::Context>) {
+        if !self.conversation_windows.dirty || self.conversation_windows.workspace_failed {
+            return;
+        }
+        if let (Some(ctx), Some(saved)) = (ctx, self.conversation_windows.last_save) {
+            let remaining = Duration::from_secs(1).saturating_sub(saved.elapsed());
+            if !remaining.is_zero() {
+                ctx.request_repaint_after(remaining);
+                return;
+            }
+        }
+        let mut workspace = Workspace::default();
+        for (key, window) in &self.conversation_windows.windows {
+            workspace.detach(key.clone()).placement = window.placement.clone();
+        }
+        self.conversation_windows.last_save = Some(Instant::now());
+        self.conversation_windows.dirty = false;
+        if workspace.save(&self.dirs.workspace_file()).is_err() {
+            log::warn!("Workspace layout could not be saved; the previous layout was preserved");
+        }
+    }
+
+    pub(super) fn flush_detached_drafts(&mut self) {
+        let keys: Vec<_> = self.conversation_windows.windows.keys().cloned().collect();
+        for key in keys {
+            self.with_conversation_window(&key, |app, _window| app.flush_open_draft());
+        }
+        self.save_conversation_windows(None);
+    }
+
+    pub(super) fn detached_windows_gone(&mut self) {
+        self.flush_detached_drafts();
+        self.conversation_windows.main_focused = false;
+        for window in self.conversation_windows.windows.values_mut() {
+            window.state.window_focused = false;
+            window.state.recording = None;
+            window.state.camera = None;
+            window.state.camera_texture = None;
+            window.state.picture_texture = None;
+            window.state.image_preview = None;
+            window.state.player.stop();
+            window.state.video.stop();
+            window.state.media_hold = None;
+            window.state.voice_wanted = None;
+            window.graphics_attached = false;
+        }
+    }
+}
+
+
+impl App {
+    /// Route a backend update to its existing conversation owner. Shared
+    /// account state is reduced exactly once, using the same backend event.
+    pub(super) fn route_conversation_event(&mut self, event: Event) -> Result<(), Event> {
+        let chat = match &event {
+            Event::Incoming { chat, .. }
+            | Event::Messages { chat, .. }
+            | Event::HistoryUnavailable { chat, .. }
+            | Event::ChatHits { chat, .. }
+            | Event::ChatMedia { chat, .. }
+            | Event::Stars { chat, .. }
+            | Event::StarChanged { chat, .. }
+            | Event::Pins { chat, .. }
+            | Event::PinChanged { chat, .. }
+            | Event::InteractiveReplyState { chat, .. }
+            | Event::PollCreated { chat, .. }
+            | Event::PollVoted { chat, .. }
+            | Event::Picked { chat, .. }
+            | Event::Typing { chat, .. }
+            | Event::Media { chat, .. }
+            | Event::DownloadProgress { chat, .. }
+            | Event::UploadProgress { chat, .. }
+            | Event::Motion { chat, .. }
+            | Event::OlderFetched { chat, .. }
+            | Event::ChatSoundPicked { chat, .. }
+            | Event::GroupInviteLink { chat, .. }
+            | Event::GroupMembersAdded { chat, .. }
+            | Event::GroupPermissionSaved { chat, .. }
+            | Event::GroupMemberChanged { chat, .. }
+            | Event::MessageDeleted { chat, .. }
+            | Event::ChatRemoved { chat }
+            | Event::ChatCleared { chat, .. } => Some(chat.as_str()),
+            Event::ChatSharedChanged(chat) => Some(chat.as_str()),
+            Event::MessageUpdated(message) => Some(message.chat.as_str()),
+            Event::ChatUpdated(chat) => Some(chat.id.as_str()),
+            Event::Receipts(receipts) => Some(receipts.chat.as_str()),
+            _ => None,
+        };
+        let key = chat.map(|chat| self.conversation_key(chat)).filter(|key| {
+            self.conversation_windows.windows.contains_key(key)
+        }).or_else(|| match &event {
+            Event::ChatShared { request, .. } => self.conversation_windows.windows.iter()
+                .find(|(key, window)| key.account == self.account().id.as_str()
+                    && window.state.info_media_pending
+                    && window.state.info_media_request == *request)
+                .map(|(key, _)| key.clone()),
+            Event::ContactReady { request, .. } | Event::ContactFailed { request, .. } =>
+                self.conversation_windows.windows.iter()
+                    .find(|(key, window)| key.account == self.account().id.as_str()
+                        && window.state.new_contact_request == Some(*request))
+                    .map(|(key, _)| key.clone()),
+            Event::GroupCreated { request, .. } => self.conversation_windows.windows.iter()
+                .find(|(key, window)| key.account == self.account().id.as_str()
+                    && window.state.new_group_request == Some(*request))
+                .map(|(key, _)| key.clone()),
+            Event::PictureInspected { target, .. } | Event::PictureEdited { target, .. }
+            | Event::PicturePreviewReady { target, .. } =>
+                self.conversation_windows.windows.iter()
+                    .find(|(key, window)| key.account == self.account().id.as_str()
+                        && (window.state.pending.iter().any(|item| item.id == *target)
+                            || window.state.picture_inspecting == Some(*target)
+                            || window.state.picture_applying.contains_key(target)))
+                    .map(|(key, _)| key.clone()),
+            Event::Gifs { request, .. } => self.conversation_windows.windows.iter()
+                .find(|(key, window)| key.account == self.account().id.as_str()
+                    && window.state.gif_pending
+                    && window.state.gif_request == *request)
+                .map(|(key, _)| key.clone()),
+            _ => None,
+        });
+        let Some(key) = key else { return Err(event); };
+        let removed = matches!(event, Event::ChatRemoved { .. });
+        self.with_conversation_window(&key, |app, _window| {
+            let hidden = app.events_hidden;
+            app.events_hidden = false;
+            app.apply_backend_event(event, true);
+            app.events_hidden = hidden;
+        });
+        if removed {
+            self.conversation_windows.closing.push(key);
+        }
+        Ok(())
+    }
+
+    pub(super) fn share_detached_link_preview(
+        &mut self,
+        url: &str,
+        preview: &Option<crate::model::ComposedPreview>,
+    ) {
+        let account = self.account().id.as_str();
+        let keys: Vec<_> = self.conversation_windows.windows.keys()
+            .filter(|key| key.account == account)
+            .cloned().collect();
+        for key in keys {
+            self.with_conversation_window(&key, |app, _window| {
+                let hidden = app.events_hidden;
+                app.events_hidden = false;
+                app.link_preview_arrived(url.to_owned(), preview.clone());
+                app.events_hidden = hidden;
+            });
+        }
+    }
+
+    pub(super) fn restore_detached_draft(&mut self, chat: &str, text: &str) -> bool {
+        let key = self.conversation_key(chat);
+        let Some(window) = self.conversation_windows.windows.get_mut(&key) else {
+            return false;
+        };
+        if !window.opened { return false; }
+        if window.state.editing.is_none() && window.state.composer.is_empty() {
+            if window.state.pending.is_empty() {
+                window.draft_priority = !text.trim().is_empty();
+            }
+            window.state.composer = text.to_owned();
+        }
+        true
+    }
+
+    pub(super) fn next_view_request(&mut self) -> u64 {
+        self.ui_request_sequence = self.ui_request_sequence.wrapping_add(1);
+        self.ui_request_sequence
+    }
+}
+
+
+impl App {
+    pub(super) fn detached_conversation_state(
+        &self,
+        chat: &str,
+    ) -> Option<&conversation_state::ConversationUiState> {
+        let key = self.conversation_windows.index
+            .get(self.account().id.as_str())?.get(chat)?;
+        Some(&self.conversation_windows.windows.get(key)?.state)
+    }
+
+    pub(super) fn detached_draft_priority(&self, chat: &str) -> Option<bool> {
+        let key = self.conversation_windows.index
+            .get(self.account().id.as_str())?.get(chat)?;
+        Some(self.conversation_windows.windows.get(key)?.draft_priority)
+    }
+}
+
+
+impl App {
+    pub(super) fn refresh_conversation_focus(&mut self, ctx: &egui::Context) {
+        if self.conversation_windows.windows.is_empty() {
+            return;
+        }
+        let locked = self.app_lock.is_locked();
+        self.conversation_windows.main_account = Some(self.account().id.clone());
+        self.conversation_windows.main_focused = !locked && !self.window_hidden
+            && ctx.input(|input| input.viewport().focused.unwrap_or(false));
+        for (key, window) in &mut self.conversation_windows.windows {
+            let viewport = ConversationWindow::viewport(key);
+            window.state.window_focused = !locked && !self.window_hidden && ctx.input(|input| {
+                input.raw.viewports.get(&viewport).and_then(|view| view.focused).unwrap_or(false)
+            });
+        }
+    }
+
+    pub(super) fn account_has_focused_conversation(&self, account: &AccountId) -> bool {
+        (self.conversation_windows.main_focused
+            && self.conversation_windows.main_account.as_ref() == Some(account))
+            || self.conversation_windows.windows.iter().any(|(key, window)| {
+                key.account == account.as_str() && window.state.window_focused
+            })
+            || self.conversation_windows.context.as_ref().is_some_and(|key| {
+                key.account == account.as_str() && self.window_focused
+            })
+    }
+
+    pub(super) fn has_conversation_windows(&self) -> bool {
+        !self.conversation_windows.windows.is_empty() || self.is_detached_conversation()
+    }
+
+    pub(super) fn tick_conversation_windows(&mut self, ctx: &egui::Context) {
+        let keys: Vec<_> = self.conversation_windows.windows.iter()
+            .filter(|(_, window)| window.opened)
+            .map(|(key, _)| key.clone()).collect();
+        for key in keys {
+            self.with_conversation_window(&key, |app, _window| {
+                app.tick_audio(ctx);
+                app.tick_video(ctx);
+                if app.composing
+                    && app.last_keystroke.is_some_and(|last| last.elapsed() > COMPOSING_TIMEOUT)
+                {
+                    app.stop_composing(&key.chat);
+                }
+                app.hold_media();
+            });
+        }
+    }
+}

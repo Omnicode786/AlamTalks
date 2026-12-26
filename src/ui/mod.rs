@@ -63,6 +63,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         window_chrome(app, ui);
         return;
     }
+    if app.is_detached_conversation() {
+        show_detached_conversation(app, ui);
+        return;
+    }
     keys::handle(app, ctx);
     history_buttons(app, ctx);
     let main_navigation = app.is_linked()
@@ -1829,4 +1833,40 @@ mod idle_tests {
             "the oldest never flashes: {shown:?}"
         );
     }
+}
+
+
+fn show_detached_conversation(app: &mut App, ui: &mut egui::Ui) {
+    let ctx = ui.ctx().clone();
+    keys::handle(app, &ctx);
+    if !app.is_linked() {
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.label("Reconnect this account in the main AlamTalk window.");
+        });
+        return;
+    }
+    call::strip(app, ui);
+    let search_overlay = pane::show(app, ui);
+    let info_overlay = info::show(app, ui);
+    egui::CentralPanel::default().frame(central_frame(app)).show(ui, |ui| {
+        conversation::show(app, ui);
+    });
+    if let Some(region) = search_overlay {
+        pane::show_overlay(app, &ctx, region);
+    }
+    if let Some(region) = info_overlay {
+        info::show_overlay(app, &ctx, region);
+    }
+    picker::show(app, &ctx);
+    dialogs::show(app, &ctx);
+    image_preview::show(app, &ctx);
+    image_preview::show_sticker(app, &ctx);
+    image_editor::show(app, &ctx);
+    viewfinder::show(app, &ctx);
+    overlay::finish(&ctx);
+    drop_target(app, &ctx);
+    toasts(app, &ctx);
+    focus_ring(app, &ctx);
+    announce(app, &ctx);
+    window_chrome(app, ui);
 }

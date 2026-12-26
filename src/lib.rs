@@ -51,6 +51,7 @@ pub mod privacy;
 pub mod proxy;
 pub mod qr;
 pub mod recovery;
+pub mod render_clock;
 pub mod safety;
 pub mod settings;
 pub mod single_instance;

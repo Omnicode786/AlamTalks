@@ -267,7 +267,7 @@ fn frame_inner(
     }
     match animations.entries.get_mut(path) {
         Some(Entry::Ready(playing)) => {
-            let pass = ctx.cumulative_frame_nr();
+            let pass = crate::render_clock::frame(ctx);
             if !animate {
                 if playing.played_in + 1 < pass {
                     playing.animating = false;

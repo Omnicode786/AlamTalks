@@ -14,7 +14,7 @@ pub struct Reference {
     pub message: String,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Payload {
     pub account: AccountId,
     pub items: Vec<Reference>,

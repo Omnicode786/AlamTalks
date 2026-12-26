@@ -2753,7 +2753,16 @@ impl App {
                 .lock()
                 .unwrap_or_else(|p| p.into_inner()),
         );
-        for crate::notify::Click { target, activation } in opened {
+        for crate::notify::Click { target, activation, reply } in opened {
+            if let Some(reply) = reply {
+                if self.app_lock.is_locked() {
+                    self.app_lock.defer(crate::app_lock::Deferred::Reply { target, text: reply });
+                    self.actions.push(Action::ShowWindow);
+                } else {
+                    self.send_notification_reply(target, reply);
+                }
+                continue;
+            }
             if activation.is_some() {
                 self.window_activation.set(activation);
             }
@@ -2777,6 +2786,23 @@ impl App {
             }
             self.actions.push(Action::ShowWindow);
         }
+    }
+
+    fn send_notification_reply(&mut self, target: crate::notify::NotificationTarget, reply: crate::notify::ReplyText) {
+        let Some(index) = self.accounts.iter().position(|account| account.id == target.account) else { return; };
+        let account = &self.accounts[index];
+        let writable = account.chats.iter().any(|chat| chat.id == target.chat && chat.can_send() && !chat.locked)
+            && !account.blocklist.contains(&target.chat);
+        if !writable {
+            self.deferred_account_actions.push((target.account.clone(), Action::OpenChat(target.chat.clone())));
+            self.deferred_account_actions.push((target.account, Action::PrefillComposer { chat: target.chat, text: reply.into_text() }));
+            self.actions.push(Action::ShowWindow);
+            self.toast_error("This conversation is no longer writable. Your notification reply was kept for review.");
+            return;
+        }
+        account.backend.send(Command::SendText {
+            chat: target.chat, text: reply.into_text(), quoting: None, mentions: Vec::new(), preview: None,
+        });
     }
 
     /// The activation token for the window about to be made, once: the
@@ -2864,6 +2890,7 @@ impl App {
             .or_else(|| self.cached_avatar(&sender));
         let waker = self.waker.clone();
         let sound = notification_sound(&self.settings, chat_sound, is_group, for_us);
+        let allow_reply = self.chat(chat_id).is_some_and(|chat| chat.can_send() && !chat.locked);
         self.notifications.show(
             self.locale,
             title,
@@ -2878,6 +2905,7 @@ impl App {
             std::sync::Arc::clone(&self.notification_opens),
             move || waker.wake(),
             limited,
+            allow_reply,
         );
     }
 
@@ -2912,6 +2940,7 @@ impl App {
             std::sync::Arc::clone(&self.notification_opens),
             move || waker.wake(),
             limited,
+            false,
         );
     }
 
@@ -12363,11 +12392,16 @@ impl App {
     fn replay_deferred(&mut self, request: crate::app_lock::Deferred, here: &AccountId) {
         use crate::app_lock::Deferred;
         let account = match &request {
-            Deferred::Message(target) => target.account.clone(),
+            Deferred::Message(target) | Deferred::Reply { target, .. } => target.account.clone(),
             Deferred::Chat(_) | Deferred::Invite(_) => here.clone(),
         };
         self.actions.push(Action::SwitchAccount(account));
         match request {
+            Deferred::Reply { target, text } => {
+                self.actions.push(Action::OpenChat(target.chat.clone()));
+                self.actions.push(Action::PrefillComposer { chat: target.chat, text: text.into_text() });
+                self.actions.push(Action::ShowWindow);
+            }
             Deferred::Message(target) => {
                 // A call's notification has no message: switching to its
                 // account is all it asked for.
@@ -21201,6 +21235,7 @@ mod tests {
                         message: Some("m1".into()),
                     },
                     activation: Some(crate::notify::ActivationToken::new(token.into())),
+                    reply: None,
                 });
             app.handle_notification_opens();
             app.apply_actions(&ctx);
@@ -31030,5 +31065,62 @@ mod app_lock_tests {
         assert!(!actions.contains(&Action::FocusComposer));
         let mut app = app_with(settings(None));
         assert!(!press(&mut app).contains(&Action::LockApp));
+    }
+}
+
+#[cfg(test)]
+mod notification_reply_tests {
+    use super::*;
+
+    fn fixture() -> (tempfile::TempDir, App, tokio::sync::mpsc::UnboundedReceiver<Command>) {
+        let root = tempfile::tempdir().unwrap();
+        let (mut app, _) = App::headless(AppDirs::under(root.path()), Settings::default());
+        let (backend, commands) = Backend::recording();
+        app.backend = backend;
+        app.chats.push(Chat::new("15550000001@s.whatsapp.net".into(), "Synthetic contact".into()));
+        (root, app, commands)
+    }
+
+    fn reply(app: &mut App) {
+        let click = crate::notify::Click {
+            target: crate::notify::NotificationTarget {
+                account: app.account().id.clone(), chat: "15550000001@s.whatsapp.net".into(), message: Some("synthetic-message".into()),
+            },
+            activation: None,
+            reply: crate::notify::ReplyText::new("Synthetic tray reply".into()),
+        };
+        app.notification_opens.lock().unwrap().push(click);
+        app.handle_notification_opens();
+    }
+
+    #[test]
+    fn a_manual_notification_reply_keeps_the_composer_and_does_not_raise_the_window() {
+        let (_root, mut app, mut commands) = fixture();
+        app.composer = "Existing draft".into();
+        reply(&mut app);
+        assert!(matches!(commands.try_recv(), Ok(Command::SendText { chat, text, .. }) if chat == "15550000001@s.whatsapp.net" && text == "Synthetic tray reply"));
+        assert_eq!(app.composer, "Existing draft");
+        assert!(!app.actions.contains(&Action::ShowWindow));
+        assert!(commands.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_notification_reply_cannot_bypass_changed_permissions() {
+        let (_root, mut app, mut commands) = fixture();
+        app.chats.last_mut().unwrap().read_only = true;
+        reply(&mut app);
+        assert!(commands.try_recv().is_err());
+        assert!(app.actions.contains(&Action::ShowWindow));
+        assert!(app.deferred_account_actions.iter().any(|(_, action)| matches!(action, Action::PrefillComposer { text, .. } if text == "Synthetic tray reply")));
+    }
+
+    #[test]
+    fn a_reply_received_after_locking_is_held_for_review() {
+        let (_root, mut app, mut commands) = fixture();
+        app.app_lock.lock();
+        reply(&mut app);
+        assert!(commands.try_recv().is_err());
+        assert!(app.actions.contains(&Action::ShowWindow));
+        assert!(app.deferred_account_actions.is_empty());
     }
 }

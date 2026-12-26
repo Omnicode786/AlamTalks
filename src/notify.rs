@@ -10,6 +10,27 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[cfg(windows)]
+mod windows_reply;
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct ReplyText(String);
+
+impl std::fmt::Debug for ReplyText {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ReplyText(<private>)")
+    }
+}
+
+impl ReplyText {
+    pub fn new(text: String) -> Option<Self> {
+        (!text.trim().is_empty() && text.chars().count() <= 65536 && !text.contains('\0'))
+            .then_some(Self(text))
+    }
+
+    pub fn into_text(self) -> String { self.0 }
+}
+
 pub use fastframe_dock::Badge;
 #[cfg(target_os = "windows")]
 pub use fastframe_dock::Taskbar;
@@ -57,12 +78,14 @@ impl std::fmt::Debug for ActivationToken {
 pub struct Click {
     pub target: NotificationTarget,
     pub activation: Option<ActivationToken>,
+    pub reply: Option<ReplyText>,
 }
 
 impl Click {
     fn new(target: NotificationTarget, activation_token: Option<String>) -> Self {
         Self {
             target,
+            reply: None,
             activation: activation_token
                 .filter(|token| !token.is_empty())
                 .map(ActivationToken),
@@ -322,6 +345,7 @@ impl Notifications {
         opened: Arc<Mutex<Vec<Click>>>,
         wake: impl Fn() + Send + 'static,
         limited: bool,
+        allow_reply: bool,
     ) {
         let key = match target.message {
             Some(_) => target.chat.clone(),
@@ -368,6 +392,7 @@ impl Notifications {
                     wake,
                     cancelled,
                     failed,
+                    allow_reply,
                 )
             });
         if let Err(error) = spawned {
@@ -529,6 +554,7 @@ fn deliver(
     wake: impl Fn() + Send + 'static,
     mut cancelled: tokio::sync::oneshot::Receiver<Stop>,
     failed: impl FnOnce(),
+    allow_reply: bool,
 ) {
     use fastframe_notifications::{App, Client, Event, Notification};
     static CLIENT: std::sync::OnceLock<Result<Client, fastframe_notifications::Error>> =
@@ -578,6 +604,22 @@ fn deliver(
             let Some(wait) = before_showing(&mut cancelled) else { return; };
             wait
         } else { false };
+        #[cfg(windows)]
+        if allow_reply {
+            match windows_reply::present(title, body, locale, sound, &mut cancelled, may_wait).await {
+                Ok(Some(reply)) => {
+                    let mut click = Click::new(target, None);
+                    click.reply = reply;
+                    opened.lock().unwrap_or_else(|p| p.into_inner()).push(click);
+                    wake();
+                }
+                Ok(None) => {}
+                Err(()) => failed(),
+            }
+            return;
+        }
+        #[cfg(not(windows))]
+        let _ = allow_reply;
         let mut notification = Notification::new(title).body(body).category("im.received").sound(native_sound(sound)).action("default", crate::i18n::gettext(locale, "Open").as_ref());
         if let Some(picture) = picture { notification = notification.image(picture); }
         let (events, mut responses) = tokio::sync::mpsc::unbounded_channel();
@@ -610,6 +652,15 @@ fn deliver(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reply_input_rejects_empty_or_invalid_text_and_debug_is_private() {
+        assert!(super::ReplyText::new("   \n".into()).is_none());
+        assert!(super::ReplyText::new("a\0b".into()).is_none());
+        assert!(super::ReplyText::new("x".repeat(65537)).is_none());
+        let reply = super::ReplyText::new("Private synthetic reply".into()).unwrap();
+        assert!(!format!("{reply:?}").contains("synthetic"));
+        assert_eq!(reply.into_text(), "Private synthetic reply");
+    }
     /// Notifications on macOS need the bundle's own identifier, or the
     /// system never asks for permission.
     #[test]
@@ -891,6 +942,7 @@ mod tests {
             },
             Default::default(),
             || {},
+            false,
             false,
         );
         std::thread::sleep(std::time::Duration::from_secs(2));

@@ -27,6 +27,8 @@ GPU frame time or WhatsApp network throughput.
 - [ ] Reduce image/document-heavy chat latency: decode queues, texture upload, layout, caching and GPU rendering.
 - [ ] Origin-aware motion with interruption and Windows reduced-motion/high-contrast handling.
 - [ ] Inline Windows notification reply through the existing account/send path with lock and permission checks.
+- [ ] Double-click a message to reply; consistent 5 px bubble gaps and 10 px sender/run gaps without layout shifts.
+- [ ] Genuine signed in-app updates from GitHub Releases, background download, restart/idle installation, rollback, stable identity and data-preserving upgrade tests.
 - [ ] Test failures, interrupted operations, duplicate drops, large histories and concurrent transfers.
 - [ ] Strict formatting, Clippy, complete suite, fresh production packaging and packaged native inspection.
 

@@ -27,11 +27,13 @@ use super::widgets;
 const SENDER_AVATAR: f32 = 28.0;
 const BODY_SIZE: f32 = widgets::MESSAGE_TEXT_SIZE;
 /// Extra space above the first message of a run from one side. With the
-/// list's 3 points between rows, runs stand 8 points apart and a run's
-/// bubbles 3, Messages' own spacing on the Mac
+/// list's 5 points between rows, runs stand 10 points apart and a run's
+/// bubbles 5, keeping all content types on the same row geometry.
+/// Messages' own spacing on the Mac
 /// (`CKUIBehaviorMac.balloonNonContiguousSpace` and
 /// `balloonContiguousSpace`).
 const RUN_GAP: f32 = 5.0;
+const BUBBLE_GAP: f32 = 5.0;
 /// How much of the transcript's width a bubble may take in the Messages
 /// style (`CKUIBehaviorMac.balloonMaxWidthPercent`), and in WhatsApp's.
 const MESSAGES_WIDTH_SHARE: f32 = 0.65;
@@ -3723,7 +3725,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                             .with_min_x(row_left)
                             .with_max_x(row_left + row_width)
                     };
-                    ui.spacing_mut().item_spacing.y = 3.0;
+                    ui.spacing_mut().item_spacing.y = BUBBLE_GAP;
                     if under > 0.0 {
                         ui.add_space(under);
                     }
@@ -3959,6 +3961,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                 let band = selection.as_ref().map(|_| {
                                     (ui.painter().add(egui::Shape::Noop), ui.cursor().top())
                                 });
+                                let actions_before_bubble = actions.len();
                                 let response = if selection.is_some() {
                                     ui.horizontal_top(|ui| {
                                         ui.add_space(SELECT_GUTTER);
@@ -3993,6 +3996,16 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                         &mut actions,
                                     )
                                 };
+                                if selection.is_none()
+                                    && response.as_ref().is_some_and(|response| response.double_clicked())
+                                    && chat.can_send()
+                                    && crate::app::can_select(&message.content)
+                                {
+                                    // One double click replies; a media activation queued
+                                    // by this same bubble must not also open a viewer.
+                                    actions.truncate(actions_before_bubble);
+                                    actions.push(Action::Reply(message.id.clone()));
+                                }
                                 if keep_place.as_deref() == Some(message.id.as_str())
                                     && let Some(rect) = ui.ctx().data(|data| {
                                         data.get_temp::<egui::Rect>(

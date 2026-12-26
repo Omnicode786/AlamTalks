@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 pub mod conversation_state;
 mod conversation_windows;
-mod tabs;
 mod split;
+mod tabs;
 
 use crate::account::Account;
 use crate::audio::{Player, Recorder};
@@ -8466,7 +8466,10 @@ impl App {
             Action::SplitConversation(chat, axis) => self.split_conversation(chat, axis),
             Action::CloseSplit => self.close_split(),
             Action::SetSplitAxis(axis) => {
-                if let Some(split) = &mut self.conversation_windows.split { split.axis = axis; self.conversation_windows.dirty = true; }
+                if let Some(split) = &mut self.conversation_windows.split {
+                    split.axis = axis;
+                    self.conversation_windows.dirty = true;
+                }
             }
             Action::OpenLocalBookmarks => {
                 let request = self.next_view_request();
@@ -12910,10 +12913,15 @@ impl App {
     }
 
     pub fn frame_ui(&mut self, ui: &mut egui::Ui) {
-        let view = self.conversation_windows.context.as_ref()
-            .map_or(ui.ctx().viewport_id(), conversation_windows::ConversationWindow::viewport);
+        let view = self.conversation_windows.context.as_ref().map_or(
+            ui.ctx().viewport_id(),
+            conversation_windows::ConversationWindow::viewport,
+        );
         let _widget_ids = crate::ui::ids::enter(view);
-        if !self.is_detached_conversation() { self.prepare_split_input(ui.ctx()); crate::render_clock::begin(ui.ctx()); }
+        if !self.is_detached_conversation() {
+            self.prepare_split_input(ui.ctx());
+            crate::render_clock::begin(ui.ctx());
+        }
         crate::transcript::register_rows(ui.ctx(), &self.copy_rows);
         crate::ui::conversation::register_selection_view(ui.ctx(), &self.selection_view);
         crate::motion::configure(ui.ctx(), self.settings.reduced_resource);
@@ -12946,7 +12954,8 @@ impl App {
                 .viewport()
                 .focused
                 .unwrap_or(!self.is_detached_conversation())
-        }) && !locked && self.view_accepts_input(ctx);
+        }) && !locked
+            && self.view_accepts_input(ctx);
         let regained_focus = focused && !self.window_focused;
         // Mark messages received while hidden as read on window return.
         if regained_focus

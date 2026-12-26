@@ -211,7 +211,9 @@ impl App {
             | Action::StartChat { .. }
             | Action::NavigateBack
             | Action::NavigateForward
-            | Action::SplitConversation(_, _) | Action::CloseSplit | Action::SetSplitAxis(_)
+            | Action::SplitConversation(_, _)
+            | Action::CloseSplit
+            | Action::SetSplitAxis(_)
             | Action::OpenConversationTab(_)
             | Action::CloseConversationTab(_)
             | Action::SetConversationTabPinned(_, _)

@@ -19,7 +19,11 @@ pub fn register_rows(ctx: &egui::Context, rows: &Rows) {
 
 pub fn rows_for(ctx: &egui::Context) -> Option<Rows> {
     let logical = crate::ui::ids::view(ctx);
-    let viewport = if logical == ctx.viewport_id() { crate::ui::ids::active(ctx) } else { logical };
+    let viewport = if logical == ctx.viewport_id() {
+        crate::ui::ids::active(ctx)
+    } else {
+        logical
+    };
     ctx.data(|data| {
         data.get_temp::<Rows>(egui::Id::unique(("alamtalk-copy-rows", viewport)))
             .or_else(|| {

@@ -2,29 +2,72 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ShortcutCommand { Search, Composer, Bookmarks, NextTab, PreviousTab, Detach, PinWindow, Palette }
+pub enum ShortcutCommand {
+    Search,
+    Composer,
+    Bookmarks,
+    NextTab,
+    PreviousTab,
+    Detach,
+    PinWindow,
+    Palette,
+}
 impl ShortcutCommand {
-    pub const ALL: &[Self] = &[Self::Search, Self::Composer, Self::Bookmarks, Self::NextTab,
-        Self::PreviousTab, Self::Detach, Self::PinWindow, Self::Palette];
-    pub fn label(self) -> &'static str { match self {
-        Self::Search => "Search conversations", Self::Composer => "Focus composer",
-        Self::Bookmarks => "Local bookmarks", Self::NextTab => "Next tab",
-        Self::PreviousTab => "Previous tab", Self::Detach => "Detach or dock conversation",
-        Self::PinWindow => "Always on top", Self::Palette => "Command palette",
-    }}
-    pub fn default_chord(self) -> &'static str { match self {
-        Self::Search => "Ctrl+K", Self::Composer => "Ctrl+L", Self::Bookmarks => "Ctrl+Shift+B",
-        Self::NextTab => "Ctrl+Tab", Self::PreviousTab => "Ctrl+Shift+Tab",
-        Self::Detach => "Ctrl+Shift+O", Self::PinWindow => "Ctrl+Shift+P", Self::Palette => "Ctrl+Shift+K",
-    }}
+    pub const ALL: &[Self] = &[
+        Self::Search,
+        Self::Composer,
+        Self::Bookmarks,
+        Self::NextTab,
+        Self::PreviousTab,
+        Self::Detach,
+        Self::PinWindow,
+        Self::Palette,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Search => "Search conversations",
+            Self::Composer => "Focus composer",
+            Self::Bookmarks => "Local bookmarks",
+            Self::NextTab => "Next tab",
+            Self::PreviousTab => "Previous tab",
+            Self::Detach => "Detach or dock conversation",
+            Self::PinWindow => "Always on top",
+            Self::Palette => "Command palette",
+        }
+    }
+    pub fn default_chord(self) -> &'static str {
+        match self {
+            Self::Search => "Ctrl+K",
+            Self::Composer => "Ctrl+L",
+            Self::Bookmarks => "Ctrl+Shift+B",
+            Self::NextTab => "Ctrl+Tab",
+            Self::PreviousTab => "Ctrl+Shift+Tab",
+            Self::Detach => "Ctrl+Shift+O",
+            Self::PinWindow => "Ctrl+Shift+P",
+            Self::Palette => "Ctrl+Shift+K",
+        }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Binding { pub command: ShortcutCommand, pub chord: String }
+pub struct Binding {
+    pub command: ShortcutCommand,
+    pub chord: String,
+}
 pub fn defaults() -> Vec<Binding> {
-    ShortcutCommand::ALL.iter().map(|command| Binding { command: *command, chord: command.default_chord().into() }).collect()
+    ShortcutCommand::ALL
+        .iter()
+        .map(|command| Binding {
+            command: *command,
+            chord: command.default_chord().into(),
+        })
+        .collect()
 }
 #[derive(Clone, Copy)]
-pub struct Chord { pub modifiers: egui::Modifiers, pub key: egui::Key, pub virtual_key: u32 }
+pub struct Chord {
+    pub modifiers: egui::Modifiers,
+    pub key: egui::Key,
+    pub virtual_key: u32,
+}
 pub fn parse(text: &str) -> Option<Chord> {
     let mut modifiers = egui::Modifiers::NONE;
     let mut key = None;
@@ -34,11 +77,20 @@ pub fn parse(text: &str) -> Option<Chord> {
             "SHIFT" => modifiers.shift = true,
             "ALT" => modifiers.alt = true,
             "WIN" | "SUPER" => modifiers.mac_cmd = true,
-            name => { if key.is_some() { return None; } key = Some(key_of(name)?); }
+            name => {
+                if key.is_some() {
+                    return None;
+                }
+                key = Some(key_of(name)?);
+            }
         }
     }
     let (key, virtual_key) = key?;
-    Some(Chord { modifiers, key, virtual_key })
+    Some(Chord {
+        modifiers,
+        key,
+        virtual_key,
+    })
 }
 fn key_of(name: &str) -> Option<(egui::Key, u32)> {
     Some(match name {
@@ -90,44 +142,94 @@ fn key_of(name: &str) -> Option<(egui::Key, u32)> {
         "F10" => (egui::Key::F10, 121),
         "F11" => (egui::Key::F11, 122),
         "F12" => (egui::Key::F12, 123),
-        "SPACE" => (egui::Key::Space, 32), "TAB" => (egui::Key::Tab, 9),
-        "ENTER" => (egui::Key::Enter, 13), "ESC" | "ESCAPE" => (egui::Key::Escape, 27),
+        "SPACE" => (egui::Key::Space, 32),
+        "TAB" => (egui::Key::Tab, 9),
+        "ENTER" => (egui::Key::Enter, 13),
+        "ESC" | "ESCAPE" => (egui::Key::Escape, 27),
         _ => return None,
     })
 }
 pub fn handle(app: &mut crate::app::App, ctx: &egui::Context) {
-    if app.dialog.is_some() || egui::Popup::is_any_open(ctx) || app.camera.is_some()
-        || app.image_preview.is_some() || app.picture_edit.is_some()
-        || !ctx.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::Key { pressed: true, .. }))) { return; }
-    let mut bindings = app.settings.shortcut_bindings.iter().filter_map(|binding|
-        parse(&binding.chord).map(|chord| (chord, binding.command))).collect::<Vec<_>>();
-    bindings.sort_by_key(|(chord, _)| std::cmp::Reverse(u8::from(chord.modifiers.shift) + u8::from(chord.modifiers.alt)));
-    let chosen = bindings.into_iter().filter_map(|(chord, command)| {
-        ctx.input_mut(|input| input.consume_key(chord.modifiers, chord.key)).then_some(command)
-    }).collect::<Vec<_>>();
-    for command in chosen { let pending = actions(app, command); app.actions.extend(pending); }
-
+    if app.dialog.is_some()
+        || egui::Popup::is_any_open(ctx)
+        || app.camera.is_some()
+        || app.image_preview.is_some()
+        || app.picture_edit.is_some()
+        || !ctx.input(|input| {
+            input
+                .events
+                .iter()
+                .any(|event| matches!(event, egui::Event::Key { pressed: true, .. }))
+        })
+    {
+        return;
+    }
+    let mut bindings = app
+        .settings
+        .shortcut_bindings
+        .iter()
+        .filter_map(|binding| parse(&binding.chord).map(|chord| (chord, binding.command)))
+        .collect::<Vec<_>>();
+    bindings.sort_by_key(|(chord, _)| {
+        std::cmp::Reverse(u8::from(chord.modifiers.shift) + u8::from(chord.modifiers.alt))
+    });
+    let chosen = bindings
+        .into_iter()
+        .filter_map(|(chord, command)| {
+            ctx.input_mut(|input| input.consume_key(chord.modifiers, chord.key))
+                .then_some(command)
+        })
+        .collect::<Vec<_>>();
+    for command in chosen {
+        let pending = actions(app, command);
+        app.actions.extend(pending);
+    }
 }
 pub fn actions(app: &crate::app::App, command: ShortcutCommand) -> Vec<crate::model::Action> {
-    use crate::model::{Action, AccountId};
+    use crate::model::{AccountId, Action};
     match command {
         ShortcutCommand::Search => vec![Action::FocusSearch],
         ShortcutCommand::Composer => vec![Action::FocusComposer],
         ShortcutCommand::Bookmarks => vec![Action::OpenLocalBookmarks],
         ShortcutCommand::Palette => vec![Action::ShowCommandPalette],
         ShortcutCommand::PinWindow => vec![Action::ToggleWindowPin],
-        ShortcutCommand::Detach => app.open_chat.as_ref().map(|chat| vec![if app.is_detached_conversation() {
-            Action::ReturnConversationToMain(chat.clone()) } else { Action::DetachConversation(chat.clone()) }]).unwrap_or_default(),
-        ShortcutCommand::NextTab | ShortcutCommand::PreviousTab => app.adjacent_conversation_tab(
-            if command == ShortcutCommand::NextTab { 1 } else { -1 }).map(|tab| vec![
-                Action::SwitchAccount(AccountId(tab.account)), Action::OpenChat(tab.chat)]).unwrap_or_default(),
+        ShortcutCommand::Detach => app
+            .open_chat
+            .as_ref()
+            .map(|chat| {
+                vec![if app.is_detached_conversation() {
+                    Action::ReturnConversationToMain(chat.clone())
+                } else {
+                    Action::DetachConversation(chat.clone())
+                }]
+            })
+            .unwrap_or_default(),
+        ShortcutCommand::NextTab | ShortcutCommand::PreviousTab => app
+            .adjacent_conversation_tab(if command == ShortcutCommand::NextTab {
+                1
+            } else {
+                -1
+            })
+            .map(|tab| {
+                vec![
+                    Action::SwitchAccount(AccountId(tab.account)),
+                    Action::OpenChat(tab.chat),
+                ]
+            })
+            .unwrap_or_default(),
     }
 }
-#[cfg(test)] mod tests {
+#[cfg(test)]
+mod tests {
     use super::*;
-    #[test] fn all_default_shortcuts_parse_and_malformed_chords_are_rejected() {
-        for binding in defaults() { assert!(parse(&binding.chord).is_some()); }
-        for bad in ["", "Ctrl", "Ctrl+A+B", "Ctrl+Unknown"] { assert!(parse(bad).is_none()); }
+    #[test]
+    fn all_default_shortcuts_parse_and_malformed_chords_are_rejected() {
+        for binding in defaults() {
+            assert!(parse(&binding.chord).is_some());
+        }
+        for bad in ["", "Ctrl", "Ctrl+A+B", "Ctrl+Unknown"] {
+            assert!(parse(bad).is_none());
+        }
         assert_eq!(parse("Ctrl+Shift+Space").unwrap().virtual_key, 32);
     }
 }

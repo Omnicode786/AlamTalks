@@ -35,7 +35,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 Dialog::LocalBookmarks => {
                     560.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
                 }
-                Dialog::CommandPalette => 560.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0)),
+                Dialog::CommandPalette => {
+                    560.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
+                }
                 Dialog::About => 380.0,
                 Dialog::ConfirmUnlink => 380.0,
                 Dialog::ConfirmRemoveAccount(_) => 380.0,
@@ -2491,45 +2493,80 @@ fn local_bookmarks(app: &mut App, ui: &mut egui::Ui) {
 fn command_palette(app: &mut App, ui: &mut egui::Ui) {
     ui.heading("Alam Talk commands");
     let id = crate::ui::ids::unique("command-palette-query");
-    let mut query = ui.ctx().data(|data| data.get_temp::<String>(id).unwrap_or_default());
+    let mut query = ui
+        .ctx()
+        .data(|data| data.get_temp::<String>(id).unwrap_or_default());
     ui.add(egui::TextEdit::singleline(&mut query).hint_text("Find a command or conversation"));
-    ui.ctx().data_mut(|data| data.insert_temp(id, query.clone()));
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(id, query.clone()));
     let needle = crate::util::search_key(query.trim());
     let mut selected = None;
-    egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
-        for command in crate::shortcuts::ShortcutCommand::ALL {
-            if needle.is_empty() || crate::util::search_key(command.label()).contains(&needle) {
-                if ui.button(command.label()).clicked() { selected = Some(crate::shortcuts::actions(app, *command)); }
-            }
-        }
-        ui.separator();
-        ui.label("Saved searches");
-        if !app.search.trim().is_empty() && ui.button("Save the current search").clicked() {
-            app.actions.push(Action::SaveLocalSearch(app.search.clone()));
-        }
-        let saved_searches = app.account().settings.saved_searches.clone();
-        for saved in &saved_searches {
-            if !needle.is_empty() && !crate::util::search_key(saved).contains(&needle) { continue; }
-            ui.horizontal(|ui| {
-                if ui.button(saved).clicked() { selected = Some(vec![Action::Open(crate::model::Page::Chats), Action::Search(saved.clone())]); }
-                if ui.small_button("Remove").clicked() { app.actions.push(Action::RemoveLocalSearch(saved.clone())); }
-            });
-        }
-        ui.separator();
-        ui.label("Conversations");
-        let mut count = 0;
-        for account in &app.accounts {
-            for chat in &account.chats {
-                if chat.locked || !chat.can_send() || !needle.is_empty() && !crate::util::search_key(&chat.name).contains(&needle) { continue; }
-                if ui.button(&chat.name).clicked() {
-                    selected = Some(vec![Action::SwitchAccount(account.id.clone()), Action::OpenChat(chat.id.clone())]);
+    egui::ScrollArea::vertical()
+        .max_height(420.0)
+        .show(ui, |ui| {
+            for command in crate::shortcuts::ShortcutCommand::ALL {
+                if needle.is_empty() || crate::util::search_key(command.label()).contains(&needle) {
+                    if ui.button(command.label()).clicked() {
+                        selected = Some(crate::shortcuts::actions(app, *command));
+                    }
                 }
-                count += 1;
-                if count >= 50 { break; }
             }
-            if count >= 50 { break; }
-        }
-    });
-    if let Some(actions) = selected { app.actions.push(Action::CloseDialog); app.actions.extend(actions); }
-    if ui.button("Close").clicked() { app.actions.push(Action::CloseDialog); }
+            ui.separator();
+            ui.label("Saved searches");
+            if !app.search.trim().is_empty() && ui.button("Save the current search").clicked() {
+                app.actions
+                    .push(Action::SaveLocalSearch(app.search.clone()));
+            }
+            let saved_searches = app.account().settings.saved_searches.clone();
+            for saved in &saved_searches {
+                if !needle.is_empty() && !crate::util::search_key(saved).contains(&needle) {
+                    continue;
+                }
+                ui.horizontal(|ui| {
+                    if ui.button(saved).clicked() {
+                        selected = Some(vec![
+                            Action::Open(crate::model::Page::Chats),
+                            Action::Search(saved.clone()),
+                        ]);
+                    }
+                    if ui.small_button("Remove").clicked() {
+                        app.actions.push(Action::RemoveLocalSearch(saved.clone()));
+                    }
+                });
+            }
+            ui.separator();
+            ui.label("Conversations");
+            let mut count = 0;
+            for account in &app.accounts {
+                for chat in &account.chats {
+                    if chat.locked
+                        || !chat.can_send()
+                        || !needle.is_empty()
+                            && !crate::util::search_key(&chat.name).contains(&needle)
+                    {
+                        continue;
+                    }
+                    if ui.button(&chat.name).clicked() {
+                        selected = Some(vec![
+                            Action::SwitchAccount(account.id.clone()),
+                            Action::OpenChat(chat.id.clone()),
+                        ]);
+                    }
+                    count += 1;
+                    if count >= 50 {
+                        break;
+                    }
+                }
+                if count >= 50 {
+                    break;
+                }
+            }
+        });
+    if let Some(actions) = selected {
+        app.actions.push(Action::CloseDialog);
+        app.actions.extend(actions);
+    }
+    if ui.button("Close").clicked() {
+        app.actions.push(Action::CloseDialog);
+    }
 }

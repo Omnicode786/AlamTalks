@@ -79,5 +79,5 @@ pub mod cache_policy;
 
 pub mod windows_appearance;
 
-pub mod shortcuts;
 pub mod global_hotkey;
+pub mod shortcuts;

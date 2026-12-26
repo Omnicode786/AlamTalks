@@ -6383,12 +6383,12 @@ impl App {
         if !self.info_media_allowed() {
             return;
         }
-        if let Some(info) = &self.info {
+        if let Some(chat) = self.info.as_ref().map(|info| info.chat.clone()) {
             self.info_media_request = self.next_view_request();
             self.info_media_pending = true;
             self.info_media_failed = false;
             self.backend.send(Command::ListChatShared {
-                chat: info.chat.clone(),
+                chat,
                 request: self.info_media_request,
             });
         }

@@ -2590,7 +2590,7 @@ fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
     {
         app.actions.push(Action::MarkUnread(chat.id.clone()));
     }
-    if !ui.ctx().embed_viewports()
+    if !ui.ui().ctx().embed_viewports()
         && super::menu::item(ui, Some(Icon::ExternalLink), "Open in separate window")
     {
         app.actions

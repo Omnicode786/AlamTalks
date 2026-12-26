@@ -696,7 +696,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     fastframe_ui::Menu::new()
                         .id(more.id.with("popup"))
                         .show(&more, |ui| {
-                            if !ui.ctx().embed_viewports() {
+                            if !ui.ui().ctx().embed_viewports() {
                                 let label = if app.is_detached_conversation() {
                                     "Return to main window"
                                 } else {

@@ -210,8 +210,13 @@ impl App {
             return false;
         };
         if let Action::ReplyPrivately { chat, message } = action {
-            self.conversation_windows.pending_main.push((self.account().id.clone(),
-                Action::ReplyPrivatelyInMain { chat: chat.clone(), message: message.clone() }));
+            self.conversation_windows.pending_main.push((
+                self.account().id.clone(),
+                Action::ReplyPrivatelyInMain {
+                    chat: chat.clone(),
+                    message: message.clone(),
+                },
+            ));
             return true;
         }
         let defer = match action {

@@ -74,6 +74,7 @@ impl App {
         let opened = self.open_chat.as_deref() == Some(chat.as_str());
         let draft_priority = self.open_draft_priority;
         if opened {
+            self.clear_receipt_subscription();
             self.flush_open_draft();
             state.swap_with(self);
             self.accounts[self.active].open_chat = None;
@@ -833,8 +834,14 @@ impl App {
         self.conversation_windows.main_focused = !locked
             && !self.window_hidden
             && ctx.input(|input| input.viewport().focused.unwrap_or(false));
+        let split = self.has_split().then(|| self.conversation_windows.split.as_ref().map(|split| split.key.clone())).flatten();
         for (key, window) in &mut self.conversation_windows.windows {
             let viewport = ConversationWindow::viewport(key);
+            if split.as_ref() == Some(key) {
+                window.state.window_focused = !locked && ctx.input(|input| input.viewport().focused.unwrap_or(false))
+                    && crate::ui::ids::active(ctx) == viewport;
+                continue;
+            }
             window.state.window_focused = !window.parked_tab
                 && !locked
                 && !self.window_hidden
@@ -864,12 +871,16 @@ impl App {
                 .is_some_and(|key| key.account == account.as_str() && self.window_focused)
     }
 
+    pub(super) fn has_native_conversation_windows(&self) -> bool {
+        self.conversation_windows.windows.values().any(|window| !window.parked_tab)
+    }
+
     pub(super) fn has_conversation_windows(&self) -> bool {
         self.conversation_windows
             .windows
             .values()
             .any(|window| !window.parked_tab)
-            || self.is_detached_conversation()
+            || self.has_split() || self.is_detached_conversation()
     }
 
     pub(super) fn tick_conversation_windows(&mut self, ctx: &egui::Context) {

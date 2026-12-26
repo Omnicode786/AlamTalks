@@ -9,7 +9,7 @@ impl App {
             .split
             .as_ref()
             .is_some_and(|split| {
-                split.key.account == self.account().id.as_str()
+                self.page == Page::Chats && split.key.account == self.account().id.as_str()
                     && self.conversation_windows.windows.contains_key(&split.key)
             })
     }

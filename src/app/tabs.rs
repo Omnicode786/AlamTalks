@@ -61,6 +61,7 @@ impl App {
             });
         }
         self.flush_open_draft();
+        self.clear_receipt_subscription();
         self.stop_composing(&chat);
         self.player.stop();
         self.video.stop();

@@ -1470,6 +1470,7 @@ pub async fn run(
         awaiting_ack: HashMap::new(),
         send_turns: HashMap::new(),
         receipts_watch: None,
+        conversation_receipt_watches: HashMap::new(),
         receipts_pruned: Instant::now(),
         early: Default::default(),
         link_watch: Default::default(),
@@ -1942,6 +1943,7 @@ struct Worker {
     send_turns: HashMap<ChatId, oneshot::Receiver<()>>,
     /// The group message whose "Message info" is open.
     receipts_watch: Option<(ChatId, String)>,
+    conversation_receipt_watches: HashMap<String, (ChatId, String)>,
     /// When receipts that never found their message were last dropped.
     receipts_pruned: Instant,
     /// The phone's reads and reactions waiting for their message.
@@ -4219,7 +4221,7 @@ impl Worker {
                 self.emit_chat(&mapped);
             }
         }
-        if self.receipts_watch.is_some() {
+        if self.receipts_watch.is_some() || !self.conversation_receipt_watches.is_empty() {
             self.emit_receipts();
         }
     }
@@ -5778,14 +5780,17 @@ impl Worker {
         self.receipts_watch
             .as_ref()
             .is_some_and(|(watched, message)| watched == chat && message == id)
+            || self.conversation_receipt_watches.values().any(|(watched, message)| watched == chat && message == id)
     }
 
     /// Sends the followed message's receipts, with privacy ids resolved as far
     /// as they are known.
     fn emit_receipts(&self) {
-        let Some((chat, message)) = self.receipts_watch.clone() else {
-            return;
-        };
+        let targets: HashSet<_> = self.receipts_watch.iter().chain(self.conversation_receipt_watches.values()).cloned().collect();
+        for (chat, message) in targets { self.emit_receipts_for(chat, message); }
+    }
+
+    fn emit_receipts_for(&self, chat: ChatId, message: String) {
         let recipients = match self.archive.receipts(&chat, &message) {
             Ok(recipients) => recipients,
             Err(error) => {
@@ -8339,6 +8344,11 @@ impl Worker {
                 }
                 Err(error) => self.emit(Event::Error(error.to_string())),
             },
+            Command::WatchConversationReceipts { owner, watch } => {
+                if let Some(target) = watch { self.conversation_receipt_watches.insert(owner, target); }
+                else { self.conversation_receipt_watches.remove(&owner); }
+                self.emit_receipts();
+            }
             Command::WatchReceipts(watch) => {
                 self.receipts_watch = watch;
                 self.emit_receipts();
@@ -22989,6 +22999,7 @@ mod receipt_tests {
             awaiting_ack: HashMap::new(),
             send_turns: HashMap::new(),
             receipts_watch: None,
+        conversation_receipt_watches: HashMap::new(),
             receipts_pruned: Instant::now(),
             early: Default::default(),
             link_watch: Default::default(),

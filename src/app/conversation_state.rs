@@ -160,6 +160,7 @@ pub struct ConversationUiState {
     pub(super) sticker_pack_created: Option<String>,
     pub(super) page: Page,
     pub(super) receipts_watch: Option<(ChatId, String)>,
+    pub(super) receipts_owner: Option<String>,
     pub(super) message_receipts: Option<crate::model::MessageReceipts>,
     pub(super) draft_checkpoint: crate::recovery::DraftCheckpoint,
 }
@@ -319,6 +320,7 @@ impl ConversationUiState {
             sticker_pack_created: None,
             page: Page::Chats,
             receipts_watch: None,
+            receipts_owner: None,
             message_receipts: None,
             draft_checkpoint: Default::default(),
         }
@@ -545,6 +547,7 @@ impl ConversationUiState {
         );
         std::mem::swap(&mut self.page, &mut app.page);
         std::mem::swap(&mut self.receipts_watch, &mut app.receipts_watch);
+        std::mem::swap(&mut self.receipts_owner, &mut app.receipts_owner);
         std::mem::swap(&mut self.message_receipts, &mut app.message_receipts);
         std::mem::swap(&mut self.draft_checkpoint, &mut app.draft_checkpoint);
     }

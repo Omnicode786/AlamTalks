@@ -295,6 +295,7 @@ pub enum Command {
     /// Follows one of our group messages' receipts while "Message info" is
     /// open, or stops following with `None`.
     WatchReceipts(Option<(ChatId, String)>),
+    WatchConversationReceipts { owner: String, watch: Option<(ChatId, String)> },
     /// Result of a private read-state update to the other linked devices.
     ReadSyncFinished {
         chat: ChatId,

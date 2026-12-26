@@ -659,6 +659,7 @@ pub struct App {
     pub message_receipts: Option<crate::model::MessageReceipts>,
     /// The group message the backend is following receipts for.
     pub(crate) receipts_watch: Option<(ChatId, String)>,
+    receipts_owner: Option<String>,
     /// The group invite link being previewed or joined.
     pub invite: Option<crate::model::GroupInvite>,
     /// Where the unread messages began when the open chat was opened.
@@ -1766,6 +1767,7 @@ impl App {
             chat_lock_check: Default::default(),
             message_receipts: None,
             receipts_watch: None,
+            receipts_owner: None,
             invite: None,
             unread_divider: None,
             selection: None,
@@ -2058,6 +2060,7 @@ impl App {
     }
 
     fn park_composer(&mut self) {
+        self.clear_receipt_subscription();
         if let Some(previous) = self.open_chat.clone() {
             self.save_attachment_draft(&previous);
             let draft = std::mem::take(&mut self.composer);
@@ -6380,6 +6383,7 @@ impl App {
     /// Closes the currently open conversation, parking any unsent draft and
     /// attachments before clearing transient reply and composer UI state.
     fn close_open_chat(&mut self) {
+        self.clear_receipt_subscription();
         self.close_info();
         self.open_message_menu = None;
         if let Some(chat) = self.open_chat.take() {
@@ -8142,7 +8146,7 @@ impl App {
         self.sync_window_state(ctx);
         // The root viewport hosts the shared egui context. Keep it alive while
         // detached chats or a call still use it, hiding only the main window.
-        let children = self.has_conversation_windows()
+        let children = self.has_native_conversation_windows()
             || self
                 .call
                 .as_ref()
@@ -12339,12 +12343,25 @@ impl App {
             }
             _ => None,
         };
-        if wanted == self.receipts_watch {
+        let owner = self.conversation_windows.context.as_ref().map_or_else(|| "main".to_owned(), |key| format!("chat:{}", key.chat));
+        if wanted == self.receipts_watch && (wanted.is_none() || self.receipts_owner.as_deref() == Some(owner.as_str())) {
             return;
         }
+        self.clear_receipt_subscription();
         self.message_receipts = None;
         self.receipts_watch = wanted.clone();
-        self.backend.send(Command::WatchReceipts(wanted));
+        if wanted.is_some() {
+            self.receipts_owner = Some(owner.clone());
+            if owner == "main" { self.backend.send(Command::WatchReceipts(wanted)); }
+            else { self.backend.send(Command::WatchConversationReceipts { owner, watch: wanted }); }
+        }
+    }
+
+    fn clear_receipt_subscription(&mut self) {
+        if let Some(owner) = self.receipts_owner.take() {
+            if owner == "main" { self.backend.send(Command::WatchReceipts(None)); }
+            else { self.backend.send(Command::WatchConversationReceipts { owner, watch: None }); }
+        }
     }
 
     /// Polls audio state and schedules repaints while it changes.

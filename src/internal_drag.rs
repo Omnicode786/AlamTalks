@@ -16,11 +16,28 @@ pub struct Reference {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Payload {
+    pub id: u64,
     pub account: AccountId,
     pub items: Vec<Reference>,
     pub files: Vec<PathBuf>,
     pub label: String,
     pub thumbnail: Option<Vec<u8>>,
+}
+
+pub fn next_id() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn claim(ctx: &egui::Context, payload: &Payload) -> bool {
+    ctx.data_mut(|data| {
+        let handled = data.get_temp_mut_or_default::<std::collections::VecDeque<(AccountId, u64)>>(key().with("handled"));
+        let ticket = (payload.account.clone(), payload.id);
+        if handled.contains(&ticket) { return false; }
+        handled.push_back(ticket);
+        if handled.len() > 512 { handled.pop_front(); }
+        true
+    })
 }
 
 #[derive(Clone)]
@@ -29,6 +46,9 @@ struct Gesture {
     hover: Option<(egui::ViewportId, String, f64, bool)>,
     native: bool,
     finished: Option<Instant>,
+    source: egui::ViewportId,
+    origin: egui::Pos2,
+    began: f64,
 }
 
 fn key() -> egui::Id {
@@ -43,6 +63,8 @@ pub fn begin(ctx: &egui::Context, payload: Payload) {
     if payload.items.is_empty() {
         return;
     }
+    let source = ctx.viewport_id();
+    let (origin, began) = ctx.input(|input| (input.pointer.press_origin().or(input.pointer.latest_pos()).unwrap_or_default(), input.time));
     ctx.data_mut(|data| {
         data.insert_temp(
             key(),
@@ -51,6 +73,7 @@ pub fn begin(ctx: &egui::Context, payload: Payload) {
                 hover: None,
                 native: false,
                 finished: None,
+                source, origin, began,
             },
         );
     });
@@ -140,8 +163,12 @@ pub fn target(app: &mut App, ui: &egui::Ui, rect: egui::Rect, chat: &str, hover_
             }
             _ => drag.hover = Some((viewport, chat.to_owned(), now, false)),
         }
-        ui.ctx()
-            .data_mut(|data| data.insert_temp(key(), drag.clone()));
+        ui.ctx().data_mut(|data| {
+            if let Some(mut current) = data.get_temp::<Gesture>(key()) {
+                current.hover = drag.hover.clone();
+                data.insert_temp(key(), current);
+            }
+        });
         ui.ctx().request_repaint_after(Duration::from_millis(30));
     }
     let dropped = if drag.native { native_drop } else { released };
@@ -244,7 +271,15 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
     let Some(pointer) = pointer else {
         return;
     };
-    let rect = egui::Rect::from_min_size(pointer + egui::vec2(18.0, 18.0), egui::vec2(230.0, 58.0));
+    let elapsed = ui.input(|input| input.time) - drag.began;
+    let motion = if crate::motion::reduced(ui.ctx()) || ui.ctx().viewport_id() != drag.source {
+        1.0
+    } else { (elapsed / 0.16).clamp(0.0, 1.0) as f32 };
+    let ease = 1.0 - (1.0 - motion).powi(3);
+    let target = pointer + egui::vec2(18.0, 18.0);
+    let at = drag.origin + (target - drag.origin) * ease;
+    let rect = egui::Rect::from_min_size(at, egui::vec2(230.0, 58.0) * (0.86 + 0.14 * ease));
+    if motion < 1.0 { ui.ctx().request_repaint(); }
     let layer = egui::LayerId::new(egui::Order::Tooltip, key());
     let painter = ui.ctx().layer_painter(layer);
     painter.rect_filled(
@@ -259,6 +294,7 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
         egui::Stroke::new(1.0, app.palette.accent),
         egui::StrokeKind::Inside,
     );
+    let painter = painter.with_clip_rect(rect);
     painter.text(
         rect.left_top() + egui::vec2(54.0, 10.0),
         egui::Align2::LEFT_TOP,
@@ -293,13 +329,20 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
 }
 
 #[cfg(windows)]
-pub fn native_finished(ctx: &egui::Context, failed: bool) {
+pub fn native_ticket(ctx: &egui::Context, paths: &[PathBuf]) -> Option<u64> {
+    gesture(ctx).filter(|drag| drag.native && drag.payload.files == paths).map(|drag| drag.payload.id)
+}
+
+#[cfg(windows)]
+pub fn native_finished(ctx: &egui::Context, source: egui::ViewportId, ticket: Option<u64>, failed: bool) {
+    // OLE consumes the release inside its loop. Reset only its source view.
+    ctx.input_mut_for(source, |input| input.pointer = Default::default());
     if failed {
         ctx.data_mut(|data| data.insert_temp(key().with("native-error"), true));
         ctx.request_repaint();
     }
     if let Some(mut drag) = gesture(ctx)
-        && drag.native
+        && drag.native && ticket == Some(drag.payload.id)
     {
         drag.finished = Some(Instant::now());
         ctx.data_mut(|data| data.insert_temp(key(), drag));
@@ -313,6 +356,7 @@ mod tests {
 
     fn payload(account: AccountId) -> Payload {
         Payload {
+            id: next_id(),
             account,
             items: vec![Reference {
                 chat: "1@s.whatsapp.net".into(),

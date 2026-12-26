@@ -9510,6 +9510,7 @@ impl App {
                 crate::internal_drag::begin(
                     ctx,
                     crate::internal_drag::Payload {
+                        id: crate::internal_drag::next_id(),
                         account: self.account().id.clone(),
                         items,
                         files,
@@ -9532,6 +9533,7 @@ impl App {
                     self.toast_error("This conversation cannot receive this drop");
                     return;
                 }
+                if !crate::internal_drag::claim(ctx, &payload) { return; }
                 let mut groups: Vec<(String, Vec<String>)> = Vec::new();
                 for item in &payload.items {
                     if let Some((_, ids)) =
@@ -9567,15 +9569,17 @@ impl App {
             #[cfg(windows)]
             Action::DragFiles(paths) => {
                 let context = ctx.clone();
+                let source = ctx.viewport_id();
+                let ticket = crate::internal_drag::native_ticket(ctx, &paths);
                 if std::thread::Builder::new()
                     .name("alamtalk-native-file-drag".into())
                     .spawn(move || {
                         let failed = crate::windows_drag::drag_files(&paths).is_err();
-                        crate::internal_drag::native_finished(&context, failed);
+                        crate::internal_drag::native_finished(&context, source, ticket, failed);
                     })
                     .is_err()
                 {
-                    crate::internal_drag::native_finished(ctx, true);
+                    crate::internal_drag::native_finished(ctx, source, ticket, true);
                 }
             }
             Action::OpenFile(path) => self.open_in_another_app(path, |path| {
@@ -11308,6 +11312,11 @@ impl App {
                 self.show_update = self.update.is_some();
                 self.inspect_update();
             }
+            Action::CheckForUpdates => {
+                self.last_update_check = Some(Instant::now());
+                self.backend.send(Command::CheckForUpdates);
+                self.toast(crate::i18n::gettext(self.locale, "Checking for updates…"));
+            }
             Action::CloseUpdate => self.show_update = false,
             Action::DownloadUpdate => self.download_update(),
             Action::InstallUpdate => {
@@ -11774,6 +11783,12 @@ impl App {
                 self.backend.send(Command::StartOverArchive);
             }
             Action::Quit => {
+                if self.settings.download_updates_automatically
+                    && matches!(self.update_download, crate::updates::DownloadState::Ready(_))
+                {
+                    self.apply(Action::InstallUpdate, ctx);
+                    return;
+                }
                 self.quit_requested = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }

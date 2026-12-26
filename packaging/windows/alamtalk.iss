@@ -31,6 +31,7 @@ Source: "..\..\LICENSE"; DestDir: "{app}"
 Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
 Source: "..\..\README.md"; DestDir: "{app}"
 Source: "..\..\dist\build-info.json"; DestDir: "{app}"
+Source: "alamtalk-installer.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\Alam Talk"; Filename: "{app}\AlamTalk.exe"; AppUserModelID: "com.alamtalk.desktop"
 Name: "{autodesktop}\Alam Talk"; Filename: "{app}\AlamTalk.exe"; Tasks: desktopicon; AppUserModelID: "com.alamtalk.desktop"

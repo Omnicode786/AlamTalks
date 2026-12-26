@@ -835,9 +835,21 @@ fn sections(app: &App) -> Vec<Section> {
         translated(locale, "Download updates automatically"),
         translated(
             locale,
-            "You still choose when to restart. Package managers and Flatpak update Alam Talk themselves.",
+            "Installs signed updates when you quit or next start Alam Talk. Your accounts and data stay in place.",
         ),
         |settings| &mut settings.download_updates_automatically,
+    );
+    system.row(
+        translated(locale, "Application version"),
+        Text { shown: env!("CARGO_PKG_VERSION").into(), source: env!("CARGO_PKG_VERSION").into() },
+        move |ui, app| {
+            if ui.button(crate::i18n::gettext(app.locale, "Check for updates now")).clicked() {
+                app.actions.push(Action::CheckForUpdates);
+            }
+            if app.update.is_some() && ui.button(crate::i18n::gettext(app.locale, "View update")).clicked() {
+                app.actions.push(Action::ShowUpdate);
+            }
+        },
     );
     let environment = app
         .settings

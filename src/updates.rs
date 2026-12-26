@@ -22,7 +22,8 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
         executable_names: &[],
         legacy_bundle_names: &[],
     },
-    publisher_key: None,
+    publisher_key: Some(include_str!("../assets/update-public-key.hex")),
+    portable_executable: Some("AlamTalk"),
     // The next release key, backed up outside GitHub. Releases stay signed
     // with the current key until installs trust this one too.
     additional_publisher_keys: &[],
@@ -38,6 +39,7 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
 pub fn updater() -> anyhow::Result<Updater> {
     crate::proxy::https_ready();
     let mut builder = reqwest::blocking::Client::builder();
+    builder = builder.connect_timeout(std::time::Duration::from_secs(15));
     if let Some(proxy) = crate::proxy::reqwest_proxy() {
         builder = builder.proxy(proxy);
     }
@@ -53,6 +55,7 @@ mod tests {
         CONFIG.validate().unwrap();
         assert_eq!(CONFIG.current_version, env!("CARGO_PKG_VERSION"));
         assert_eq!(CONFIG.slug, "alamtalk");
+        assert!(CONFIG.publisher_key.is_some());
     }
 
     #[test]

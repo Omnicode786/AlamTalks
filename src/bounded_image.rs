@@ -276,6 +276,7 @@ fn parse_scaled(uri: &str) -> Option<([u32; 2], &str)> {
 /// Call this in place of [`egui_extras::install_image_loaders`].
 pub fn install(ctx: &egui::Context) {
     egui_extras::install_image_loaders(ctx);
+    crate::gpu_upload::install(ctx);
     if !ctx.is_loader_installed(BoundedImageLoader::ID) {
         ctx.add_image_loader(Arc::new(BoundedImageLoader::default()));
     }

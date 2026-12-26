@@ -32,6 +32,7 @@ foreach ($required in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') 
 }
 Copy-Item -LiteralPath $sourceExe -Destination (Join-Path $portable 'AlamTalk.exe')
 Copy-Item "$runtime/*.dll" $portable
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'alamtalk-portable.txt') -Destination $portable
 foreach ($name in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md') {
     Copy-Item -LiteralPath (Join-Path $workspaceRoot $name) -Destination $portable
 }

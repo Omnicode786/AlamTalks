@@ -525,7 +525,7 @@ pub struct Settings {
     pub proxy: String,
     /// Ask GitHub once a day whether a newer release exists.
     pub check_for_updates: bool,
-    /// Download verified updates in the background; restarting remains explicit.
+    /// Download signed updates in the background and install on quit or next start.
     pub download_updates_automatically: bool,
     /// Voice and audio playback speed multiplier.
     pub voice_speed: f32,
@@ -733,8 +733,8 @@ impl Default for Settings {
             download_folder: None,
             keep_chats_archived: true,
             proxy: String::new(),
-            check_for_updates: false,
-            download_updates_automatically: false,
+            check_for_updates: true,
+            download_updates_automatically: true,
             save_contacts_to_phone: true,
             voice_speed: 1.0,
             pause_other_media: true,
@@ -1292,8 +1292,8 @@ mod tests {
             serde_json::from_str(r#"{"theme":"light","future_field":1}"#).expect("parses");
         assert_eq!(parsed.theme, ThemeChoice::Light);
         assert!(parsed.enter_sends);
-        assert!(!parsed.check_for_updates);
-        assert!(!parsed.download_updates_automatically);
+        assert!(parsed.check_for_updates);
+        assert!(parsed.download_updates_automatically);
         assert!(parsed.show_wallpaper);
         assert_eq!(parsed.wallpaper_color, WallpaperColor::Theme);
         assert!(parsed.pause_other_media);

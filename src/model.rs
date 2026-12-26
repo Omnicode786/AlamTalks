@@ -3722,6 +3722,7 @@ pub enum Action {
     /// Updates chat-list search text.
     Search(String),
     ShowUpdate,
+    CheckForUpdates,
     CloseUpdate,
     DownloadUpdate,
     InstallUpdate,

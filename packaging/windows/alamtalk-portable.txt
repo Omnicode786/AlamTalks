@@ -1,0 +1,1 @@
+Alam Talk portable installation. Signed updates replace only the executable.

@@ -12,7 +12,7 @@ mod windows_input;
 
 /// A fast, native WhatsApp client.
 #[derive(Debug, Parser)]
-#[command(name = "Alam Talk", version, about)]
+#[command(name = "alamtalk", version, about)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Control>,
@@ -363,6 +363,22 @@ fn run() -> eframe::Result<()> {
         icon: Some("alamtalk".into()),
     });
     let settings = settings::Settings::load(&dirs.settings_file());
+    // A kept, signed download is revalidated before any linked backend opens.
+    // Never retry a staged update during its own receipt/rollback launch.
+    if !demo && launch.receipt.is_none() && launch.error.is_none()
+        && settings.check_for_updates && settings.download_updates_automatically
+    {
+        match zapfast::updates::updater().and_then(|updater| {
+            if let Some(prepared) = updater.kept()? {
+                updater.handoff(prepared, launch.arguments.iter().skip(1).cloned().collect())?;
+                Ok(true)
+            } else { Ok(false) }
+        }) {
+            Ok(true) => return Ok(()),
+            Ok(false) => {},
+            Err(error) => log::warn!("staged update was not installed: {error:#}"),
+        }
+    }
     zapfast::util::prepare_phone_formats();
     // The drawn title bar (Windows and Linux): GNOME's button layout and
     // icons, read once, and the choice every window is made with.

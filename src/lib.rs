@@ -28,6 +28,7 @@ pub mod demo;
 pub mod diagnostics;
 pub mod emoji;
 pub mod geo;
+pub mod gpu_upload;
 pub mod group_admin;
 pub mod i18n;
 pub mod image_cache;

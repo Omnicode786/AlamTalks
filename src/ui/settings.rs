@@ -1916,7 +1916,11 @@ fn account(app: &mut App, ui: &mut egui::Ui) {
         + ACCOUNT_GAP * buttons.len().saturating_sub(1) as f32;
     // Earlier settings controls may request more width than the viewport.
     // Keep this card's RTL action group and wrapped rows inside visible bounds.
-    let row = ui.available_rect_before_wrap().intersect(ui.clip_rect()).width().max(0.0);
+    let row = ui
+        .available_rect_before_wrap()
+        .intersect(ui.clip_rect())
+        .width()
+        .max(0.0);
     ui.set_width(row);
     let beside = account_buttons_beside(row, buttons_width);
     let name_width = if beside {

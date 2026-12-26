@@ -2007,7 +2007,8 @@ fn account(app: &mut App, ui: &mut egui::Ui) {
         // Too narrow for the buttons beside the profile: a row of their own
         // under the name, which wraps when even that is too narrow.
         ui.add_space(10.0);
-        let widest = buttons.iter()
+        let widest = buttons
+            .iter()
             .map(|(_, label, _)| theme::soft_button_width(ui, label, true))
             .fold(0.0, f32::max);
         let indent = if widest + ACCOUNT_AVATAR + ACCOUNT_GAP <= row {
@@ -2023,7 +2024,8 @@ fn account(app: &mut App, ui: &mut egui::Ui) {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing = vec2(ACCOUNT_GAP, 8.0);
                 for (icon, label, action) in &buttons {
-                    if theme::soft_button_wrapped(ui, &palette, Some(*icon), label, width).clicked() {
+                    if theme::soft_button_wrapped(ui, &palette, Some(*icon), label, width).clicked()
+                    {
                         app.actions.push(action.clone());
                     }
                 }

@@ -28,12 +28,26 @@ fn escape(text: &str) -> String {
     escaped
 }
 
-fn xml(title: &str, body: &str, locale: crate::i18n::Locale, sound: &NotificationSound, picture: Option<&std::path::Path>) -> String {
+fn xml(
+    title: &str,
+    body: &str,
+    locale: crate::i18n::Locale,
+    sound: &NotificationSound,
+    picture: Option<&std::path::Path>,
+) -> String {
     let title = escape(title);
     let body = escape(body);
     let placeholder = escape(&crate::i18n::gettext(locale, "Type a reply…"));
     let send = escape(&crate::i18n::gettext(locale, "Send"));
-    let image = picture.and_then(|path| reqwest::Url::from_file_path(path).ok()).map(|url| format!("<image placement=\"appLogoOverride\" hint-crop=\"circle\" src=\"{}\"/>", escape(url.as_str()))).unwrap_or_default();
+    let image = picture
+        .and_then(|path| reqwest::Url::from_file_path(path).ok())
+        .map(|url| {
+            format!(
+                "<image placement=\"appLogoOverride\" hint-crop=\"circle\" src=\"{}\"/>",
+                escape(url.as_str())
+            )
+        })
+        .unwrap_or_default();
     let audio = if *sound == NotificationSound::System {
         "<audio src=\"ms-winsoundevent:Notification.IM\"/>"
     } else {
@@ -83,9 +97,16 @@ pub(super) async fn present(
 ) -> Result<Option<Option<ReplyText>>, ()> {
     struct Apartment;
     impl Drop for Apartment {
-        fn drop(&mut self) { unsafe { windows::Win32::System::WinRT::RoUninitialize() }; }
+        fn drop(&mut self) {
+            unsafe { windows::Win32::System::WinRT::RoUninitialize() };
+        }
     }
-    unsafe { windows::Win32::System::WinRT::RoInitialize(windows::Win32::System::WinRT::RO_INIT_MULTITHREADED) }.map_err(|_| ())?;
+    unsafe {
+        windows::Win32::System::WinRT::RoInitialize(
+            windows::Win32::System::WinRT::RO_INIT_MULTITHREADED,
+        )
+    }
+    .map_err(|_| ())?;
     let _apartment = Apartment;
     let document = XmlDocument::new().map_err(|_| ())?;
     document

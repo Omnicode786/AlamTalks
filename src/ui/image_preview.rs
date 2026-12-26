@@ -26,7 +26,7 @@ const STRIP_PAD: f32 = 4.0;
 
 /// The viewer's `Modal`, the layer it is drawn on.
 pub(crate) fn modal_id() -> egui::Id {
-    egui::Id::unique("image-preview")
+    crate::ui::ids::unique("image-preview")
 }
 
 /// Draws the open viewer for this frame: the header, the stage with the
@@ -42,7 +42,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         // Nothing on screen: the strip centres on the current item again the
         // next time the viewer opens, whatever it was left on.
         ctx.data_mut(|data| {
-            data.remove::<(String, String, Option<usize>)>(egui::Id::unique("viewer-strip-centred"))
+            data.remove::<(String, String, Option<usize>)>(crate::ui::ids::unique("viewer-strip-centred"))
         });
         return;
     };
@@ -205,7 +205,7 @@ fn field_click(ui: &mut egui::Ui, field: Rect, drawn: Rect, actions: &mut Vec<Ac
         if ui
             .interact(
                 panel,
-                egui::Id::unique(("image-preview-field", index)),
+                crate::ui::ids::unique(("image-preview-field", index)),
                 // Not a stop in the modal's Tab order.
                 Sense::CLICK,
             )
@@ -849,7 +849,7 @@ fn pending(
     let response = ui
         .interact(
             button,
-            egui::Id::unique("viewer-pending-download"),
+            crate::ui::ids::unique("viewer-pending-download"),
             Sense::click(),
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -933,7 +933,7 @@ fn video(
     // Clicking the frame plays or pauses, as in the bubble. A clip that is not
     // here yet is offered for download instead.
     let response = ui
-        .interact(media, egui::Id::unique("viewer-video"), Sense::click())
+        .interact(media, crate::ui::ids::unique("viewer-video"), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     let downloading = path.is_none()
         && matches!(
@@ -1051,7 +1051,7 @@ fn strip_bar(
     // The key carries the chat as well as the message: ids are scoped to a
     // chat, so the same id in another chat is another item and has to be
     // centred on its own.
-    let centred = egui::Id::unique("viewer-strip-centred");
+    let centred = crate::ui::ids::unique("viewer-strip-centred");
     let last: Option<(String, String, Option<usize>)> =
         ui.ctx().data(|data| data.get_temp(centred));
     let key = (chat.to_owned(), current.0.to_owned(), current.1);
@@ -1662,12 +1662,12 @@ fn sticker_sound_badge(ui: &mut egui::Ui, app: &mut App, message: &str, rect: eg
 
 /// The sticker view's `Modal`, the layer it is drawn on.
 pub(crate) fn sticker_modal_id() -> egui::Id {
-    egui::Id::unique("sticker-preview")
+    crate::ui::ids::unique("sticker-preview")
 }
 
 /// Where the sticker preview's favorite button was drawn, for tests.
 pub fn sticker_favorite_id() -> egui::Id {
-    egui::Id::unique("sticker-preview-favorite")
+    crate::ui::ids::unique("sticker-preview-favorite")
 }
 
 /// Side of the square a sticker is shown in, shrunk only when the window

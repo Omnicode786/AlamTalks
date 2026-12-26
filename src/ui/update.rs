@@ -23,7 +23,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .inner_margin(Margin::same(22))
         .shadow(palette.modal_shadow());
     egui::Window::new(crate::i18n::gettext(locale, "Update AlamTalk"))
-        .id(egui::Id::unique("zapfast-update"))
+        .id(crate::ui::ids::unique("zapfast-update"))
         .title_bar(false)
         .resizable(false)
         .auto_sized()

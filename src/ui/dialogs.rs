@@ -8,7 +8,7 @@ use crate::theme::{self, Icon};
 
 /// The dialogs' `Modal`, the layer they are drawn on.
 pub(crate) fn modal_id() -> egui::Id {
-    egui::Id::unique("dialog")
+    crate::ui::ids::unique("dialog")
 }
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
@@ -157,7 +157,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if matches!(app.dialog, Some(Dialog::Forward { .. })) {
         ctx.data_mut(|data| {
             data.insert_temp(
-                egui::Id::unique(("forward-layout", "modal")),
+                crate::ui::ids::unique(("forward-layout", "modal")),
                 response.response.rect,
             )
         });
@@ -497,7 +497,7 @@ fn new_chat(app: &mut App, ui: &mut egui::Ui) {
     title(ui, app, &crate::i18n::gettext(app.locale, "New chat"));
     let width = ui.available_width();
     let search_hint = crate::i18n::gettext(app.locale, "Search contacts");
-    let field = egui::Id::unique("new-chat-search");
+    let field = crate::ui::ids::unique("new-chat-search");
     // Enter opens the first match the list highlights. It is taken before
     // the field reads the key, so the field does not lose focus first. The
     // matches are worked out after the field, so they include this frame's
@@ -653,7 +653,7 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
     let footer_rect = footer.min_rect();
     #[cfg(any(test, feature = "demo"))]
     ui.ctx().data_mut(|data| {
-        data.insert_temp(egui::Id::unique(("forward-layout", "footer")), footer_rect)
+        data.insert_temp(crate::ui::ids::unique(("forward-layout", "footer")), footer_rect)
     });
     if app.forward_reviewing {
         theme::text(
@@ -678,7 +678,7 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
         #[cfg(any(test, feature = "demo"))]
         ui.ctx().data_mut(|data| {
             data.insert_temp(
-                egui::Id::unique(("forward-layout", "list")),
+                crate::ui::ids::unique(("forward-layout", "list")),
                 list.inner_rect,
             )
         });
@@ -691,7 +691,7 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
         ui,
         app.locale,
         &palette,
-        egui::Id::unique("forward-search"),
+        crate::ui::ids::unique("forward-search"),
         &mut app.forward_search,
         crate::i18n::gettext(app.locale, "Search chats").as_ref(),
         width,
@@ -739,7 +739,7 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
                 });
                 #[cfg(any(test, feature = "demo"))]
                 ui.ctx().data_mut(|data| {
-                    data.insert_temp(egui::Id::unique(("forward-recipient", &chat.id)), rect)
+                    data.insert_temp(crate::ui::ids::unique(("forward-recipient", &chat.id)), rect)
                 });
                 let selected = app.forward_recipients.contains(&chat.id);
                 let blocked = full && !selected;
@@ -811,7 +811,7 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
     #[cfg(any(test, feature = "demo"))]
     ui.ctx().data_mut(|data| {
         data.insert_temp(
-            egui::Id::unique(("forward-layout", "list")),
+            crate::ui::ids::unique(("forward-layout", "list")),
             list.inner_rect,
         )
     });
@@ -957,7 +957,7 @@ fn title(ui: &mut egui::Ui, app: &mut App, label: &str) {
             #[cfg(any(test, feature = "demo"))]
             if matches!(app.dialog, Some(Dialog::Forward { .. })) {
                 ui.ctx().data_mut(|data| {
-                    data.insert_temp(egui::Id::unique(("forward-layout", "close")), close.rect)
+                    data.insert_temp(crate::ui::ids::unique(("forward-layout", "close")), close.rect)
                 });
             }
             if close.clicked() {
@@ -1463,7 +1463,7 @@ fn sticker_maker(app: &mut App, ui: &mut egui::Ui) {
         .show(ui, |ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut draft.emojis)
-                    .id(egui::Id::unique("sticker-maker-emojis"))
+                    .id(crate::ui::ids::unique("sticker-maker-emojis"))
                     .hint_text(
                         egui::RichText::new(crate::i18n::gettext(
                             locale,
@@ -1916,7 +1916,7 @@ fn pair_with_phone(app: &mut App, ui: &mut egui::Ui) {
         palette.secondary,
     );
     ui.add_space(4.0);
-    let id = egui::Id::unique("pair-phone");
+    let id = crate::ui::ids::unique("pair-phone");
     let submit = ui.memory(|memory| memory.has_focus(id))
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
     let field = Frame::new()
@@ -2030,7 +2030,7 @@ fn new_contact(app: &mut App, ui: &mut egui::Ui) {
     macro_rules! edit {
         ($buffer:expr, $salt:literal, $hint:expr, $width:expr) => {
             egui::TextEdit::singleline($buffer)
-                .id(egui::Id::unique($salt))
+                .id(crate::ui::ids::unique($salt))
                 .hint_text(
                     egui::RichText::new($hint)
                         .color(palette.dim)
@@ -2239,7 +2239,7 @@ pub(super) fn disappearing_timer_row(
 /// Where the disappearing-message timer row was drawn, for tests: what it
 /// said and where it landed, and nothing at all when no row was drawn.
 pub fn disappearing_timer_id() -> egui::Id {
-    egui::Id::unique("disappearing-timer")
+    crate::ui::ids::unique("disappearing-timer")
 }
 
 /// The timer row as drawn, for tests.
@@ -2342,7 +2342,7 @@ mod tests {
                 |ui| {
                     let mut row_ui = egui::Ui::new(
                         ui.ctx().clone(),
-                        egui::Id::unique("timer-row-test"),
+                        crate::ui::ids::unique("timer-row-test"),
                         egui::UiBuilder::new().max_rect(bounds),
                     );
                     *slot.borrow_mut() = Some(super::disappearing_timer_row(

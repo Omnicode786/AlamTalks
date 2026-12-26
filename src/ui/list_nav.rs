@@ -222,7 +222,7 @@ mod tests {
     fn the_container_node_has_its_place_and_none_while_hidden() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let id = egui::Id::unique("list");
+        let id = crate::ui::ids::unique("list");
         let list = id.accesskit_id();
         let run = |hidden: bool| {
             let mut asked = false;

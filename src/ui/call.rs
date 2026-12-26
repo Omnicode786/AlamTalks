@@ -56,7 +56,7 @@ pub fn show_window(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let generation = call.generation;
-    let pin_id = egui::Id::unique(("alamtalk-call-pin", generation));
+    let pin_id = crate::ui::ids::unique(("alamtalk-call-pin", generation));
     let pinned = ctx.data(|data| data.get_temp::<bool>(pin_id).unwrap_or(false));
     let title = format!("{} | AlamTalk", app.call_name());
     let level = if pinned {
@@ -73,6 +73,7 @@ pub fn show_window(app: &mut App, ctx: &egui::Context) {
             .with_window_level(level),
         |ui, _class| {
             let ctx = ui.ctx().clone();
+            let _widget_ids = crate::ui::ids::enter(ctx.viewport_id());
             if ctx.input(|input| input.viewport().close_requested()) {
                 app.actions.push(Action::LeaveCallSurface);
                 return;
@@ -112,7 +113,7 @@ fn show_in_rect(app: &mut App, ctx: &egui::Context, screen: Rect) {
     let caller = app.call_caller_name();
     // The whole window, minus the strip macOS keeps for the traffic lights.
     let screen = screen.with_min_y(screen.top() + theme::titlebar_inset(ctx));
-    egui::Area::new(egui::Id::unique(SURFACE))
+    egui::Area::new(crate::ui::ids::unique(SURFACE))
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .show(ctx, |ui| {
@@ -128,7 +129,7 @@ fn show_in_rect(app: &mut App, ctx: &egui::Context, screen: Rect) {
             // drawn underneath.
             ui.interact(
                 screen,
-                egui::Id::unique(SURFACE).with("backdrop"),
+                crate::ui::ids::unique(SURFACE).with("backdrop"),
                 egui::Sense::click_and_drag(),
             );
             // Where AlamTalk draws the title bar, the screen's top drags the

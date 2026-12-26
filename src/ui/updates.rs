@@ -132,7 +132,7 @@ pub fn grouped(statuses: &[StatusUpdate]) -> Vec<Group> {
 
 /// Stable id of a poster's row, for tests.
 pub fn row_id(sender: &str) -> egui::Id {
-    egui::Id::unique(("status-row", sender))
+    crate::ui::ids::unique(("status-row", sender))
 }
 
 /// The list pane under the header: one row per poster.
@@ -335,7 +335,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
 /// Where the pane's header was last laid out, for layout tests.
 pub(crate) fn header_rect_id() -> egui::Id {
-    egui::Id::unique("updates-header")
+    crate::ui::ids::unique("updates-header")
 }
 
 /// The pane's header, as tall as the chat header and laid out as it is: a
@@ -447,7 +447,7 @@ fn body(palette: &Palette, ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::U
 
 /// Where the shown post's card was last laid out, for layout tests.
 pub(crate) fn card_rect_id() -> egui::Id {
-    egui::Id::unique("updates-card")
+    crate::ui::ids::unique("updates-card")
 }
 
 /// The poster's run of statuses, one at a time, with a bar for each.

@@ -81,19 +81,19 @@ struct Opened {
 }
 
 fn opened_id() -> Id {
-    Id::unique("overlay-focus")
+    crate::ui::ids::unique("overlay-focus")
 }
 
 /// The opener focus went back to as its overlay closed, taken again in
 /// the pass after.
 fn returned_id() -> Id {
-    Id::unique("overlay-returned")
+    crate::ui::ids::unique("overlay-returned")
 }
 
 /// Where a menu the keys opened hands focus back as it closes, and what
 /// had focus in it: noted for an overlay its item opens (`hand_back`).
 fn handed_back_id() -> Id {
-    Id::unique("overlay-handed-back")
+    crate::ui::ids::unique("overlay-handed-back")
 }
 
 fn current(app: &App) -> Option<Overlay> {

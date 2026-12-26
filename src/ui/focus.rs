@@ -81,7 +81,7 @@ struct Order {
 }
 
 fn order_id() -> Id {
-    Id::unique("main-chat-tab-order")
+    crate::ui::ids::unique("main-chat-tab-order")
 }
 
 /// Attach a semantic position to an enabled main-view control. Using the real
@@ -159,7 +159,7 @@ pub(crate) fn named_button(ctx: &Context, tooltip: &str) -> Option<Id> {
 
 #[cfg(any(test, feature = "demo"))]
 fn buttons_id() -> Id {
-    Id::unique("demo-icon-buttons")
+    crate::ui::ids::unique("demo-icon-buttons")
 }
 
 /// Intercept Tab before any widgets are registered. Merely consuming the key
@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn navigation_wraps_and_skips_missing_controls_in_both_directions() {
         let controls = [Stop::Composer, Stop::Send, Stop::Search]
-            .map(|stop| (stop, Id::unique(format!("{stop:?}"))));
+            .map(|stop| (stop, crate::ui::ids::unique(format!("{stop:?}"))));
         for (from, steps, expected) in [
             (Some(Stop::Composer), 1, 1),
             (Some(Stop::Search), 1, 0),

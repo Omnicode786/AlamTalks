@@ -6,6 +6,29 @@
 use super::*;
 
 pub struct ConversationUiState {
+    pub(super) actions: Vec<Action>,
+    pub(super) toasts: Vec<Toast>,
+    pub(super) announcer: crate::announcer::Announcer,
+    pub(super) window_focused: bool,
+    pub(super) message_cursor: HashMap<ChatId, String>,
+    pub(super) label_name: String,
+    pub(super) label_color: String,
+    pub(super) label_editing: Option<(String, String)>,
+    pub(super) announced_offline: bool,
+    pub(super) announced_connecting: bool,
+    pub(super) reply_when_loaded: Option<(ChatId, String)>,
+    pub(super) poll_draft: crate::model::PollDraft,
+    pub(super) location_draft: String,
+    pub(super) poll_creating: bool,
+    pub(super) contact_edit: Option<(String, String)>,
+    pub(super) new_contact_phone: String,
+    pub(super) new_contact_name: String,
+    pub(super) new_contact_last: String,
+    pub(super) new_contact_pending: bool,
+    pub(super) new_contact_request: Option<u64>,
+    pub(super) new_contact_dialog_request: Option<u64>,
+    pub(super) new_group: Option<crate::new_group::Draft>,
+    pub(super) new_group_request: Option<u64>,
     pub(super) composer: String,
     pub(super) composer_mentions: Vec<ComposerMention>,
     pub(super) composer_preview: Option<ComposerPreview>,
@@ -141,6 +164,29 @@ pub struct ConversationUiState {
 impl ConversationUiState {
     pub fn new(waker: Waker) -> Self {
         Self {
+            actions: Vec::new(),
+            toasts: Vec::new(),
+            announcer: Default::default(),
+            window_focused: false,
+            message_cursor: HashMap::new(),
+            label_name: String::new(),
+            label_color: crate::archive::DEFAULT_COLOR.to_owned(),
+            label_editing: None,
+            announced_offline: false,
+            announced_connecting: false,
+            reply_when_loaded: None,
+            poll_draft: Default::default(),
+            location_draft: String::new(),
+            poll_creating: false,
+            contact_edit: None,
+            new_contact_phone: String::new(),
+            new_contact_name: String::new(),
+            new_contact_last: String::new(),
+            new_contact_pending: false,
+            new_contact_request: None,
+            new_contact_dialog_request: None,
+            new_group: None,
+            new_group_request: None,
             composer: String::new(),
             composer_mentions: Vec::new(),
             composer_preview: None,
@@ -276,6 +322,30 @@ impl ConversationUiState {
 
     /// Exchange ownership of view state without cloning message or media data.
     pub fn swap_with(&mut self, app: &mut App) {
+        let active = app.active;
+        std::mem::swap(&mut self.actions, &mut app.actions);
+        std::mem::swap(&mut self.toasts, &mut app.toasts);
+        std::mem::swap(&mut self.announcer, &mut app.announcer);
+        std::mem::swap(&mut self.window_focused, &mut app.window_focused);
+        std::mem::swap(&mut self.message_cursor, &mut app.message_cursor);
+        std::mem::swap(&mut self.label_name, &mut app.label_name);
+        std::mem::swap(&mut self.label_color, &mut app.label_color);
+        std::mem::swap(&mut self.label_editing, &mut app.label_editing);
+        std::mem::swap(&mut self.announced_offline, &mut app.announced_offline);
+        std::mem::swap(&mut self.announced_connecting, &mut app.announced_connecting);
+        std::mem::swap(&mut self.reply_when_loaded, &mut app.accounts[active].reply_when_loaded);
+        std::mem::swap(&mut self.poll_draft, &mut app.accounts[active].poll_draft);
+        std::mem::swap(&mut self.location_draft, &mut app.accounts[active].location_draft);
+        std::mem::swap(&mut self.poll_creating, &mut app.accounts[active].poll_creating);
+        std::mem::swap(&mut self.contact_edit, &mut app.accounts[active].contact_edit);
+        std::mem::swap(&mut self.new_contact_phone, &mut app.accounts[active].new_contact_phone);
+        std::mem::swap(&mut self.new_contact_name, &mut app.accounts[active].new_contact_name);
+        std::mem::swap(&mut self.new_contact_last, &mut app.accounts[active].new_contact_last);
+        std::mem::swap(&mut self.new_contact_pending, &mut app.accounts[active].new_contact_pending);
+        std::mem::swap(&mut self.new_contact_request, &mut app.accounts[active].new_contact_request);
+        std::mem::swap(&mut self.new_contact_dialog_request, &mut app.accounts[active].new_contact_dialog_request);
+        std::mem::swap(&mut self.new_group, &mut app.accounts[active].new_group);
+        std::mem::swap(&mut self.new_group_request, &mut app.accounts[active].new_group_request);
         std::mem::swap(&mut self.composer, &mut app.composer);
         std::mem::swap(&mut self.composer_mentions, &mut app.composer_mentions);
         std::mem::swap(&mut self.composer_preview, &mut app.composer_preview);

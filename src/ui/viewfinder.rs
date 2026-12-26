@@ -17,7 +17,7 @@ pub(crate) const GAP: f32 = 12.0;
 
 /// The viewfinder's layer.
 pub(crate) fn area_id() -> egui::Id {
-    egui::Id::unique("camera-viewfinder")
+    crate::ui::ids::unique("camera-viewfinder")
 }
 
 /// Where the viewfinder puts the picture of `size` in a window of `screen`:

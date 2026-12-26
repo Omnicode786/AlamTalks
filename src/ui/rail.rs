@@ -42,12 +42,12 @@ const HEADER_MARGIN: f32 = 14.0;
 
 /// Where the rail was laid out, for layout tests.
 pub(crate) fn rect_id() -> egui::Id {
-    egui::Id::unique("nav-rail")
+    crate::ui::ids::unique("nav-rail")
 }
 
 /// Stable id of a destination's button, for tests and the demo.
 pub fn destination_id(destination: Destination) -> egui::Id {
-    egui::Id::unique(("nav-rail-destination", destination as u8))
+    crate::ui::ids::unique(("nav-rail-destination", destination as u8))
 }
 
 /// How far the macOS traffic lights reach past the rail: what a header
@@ -71,7 +71,7 @@ pub(crate) fn lights_past(ctx: &egui::Context, left: f32) -> f32 {
 
 /// Where a destination's count was drawn, for layout tests.
 pub(crate) fn badge_rect_id(destination: Destination) -> egui::Id {
-    egui::Id::unique(("nav-rail-badge", destination as u8))
+    crate::ui::ids::unique(("nav-rail-badge", destination as u8))
 }
 
 /// The height of the window buttons' row over the rail's top. The first

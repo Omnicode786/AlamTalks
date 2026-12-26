@@ -13,7 +13,7 @@ const TILE: f32 = 56.0;
 
 /// Keep each chat and account's file selection independent.
 fn selection_key(app: &App) -> egui::Id {
-    egui::Id::unique(("attachment-review", &app.account().id, &app.open_chat))
+    crate::ui::ids::unique(("attachment-review", &app.account().id, &app.open_chat))
 }
 
 /// Resolve the selected attachment by identity after additions and removals.
@@ -382,7 +382,7 @@ struct FileSize {
 }
 
 fn file_size(ctx: &egui::Context, path: &std::path::Path) -> Option<u64> {
-    let key = egui::Id::unique("attachment-review-file-size");
+    let key = crate::ui::ids::unique("attachment-review-file-size");
     let current = ctx.data(|data| data.get_temp::<FileSize>(key));
     if let Some(current) = current.filter(|current| current.path == path) {
         return current.size.get().copied().flatten();

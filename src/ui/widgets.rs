@@ -882,7 +882,7 @@ struct MenuRows {
 }
 
 fn menu_rows_id() -> egui::Id {
-    egui::Id::unique("menu-rows")
+    crate::ui::ids::unique("menu-rows")
 }
 
 /// Notes a menu row that takes focus, for [`menu_letters`].

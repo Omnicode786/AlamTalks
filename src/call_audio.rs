@@ -973,7 +973,8 @@ impl AudioOutput {
     }
 
     pub fn set_volume(&self, volume: u8) {
-        self.volume.store(usize::from(volume.min(100)), Ordering::Relaxed);
+        self.volume
+            .store(usize::from(volume.min(100)), Ordering::Relaxed);
     }
 
     pub fn volume(&self) -> u8 {

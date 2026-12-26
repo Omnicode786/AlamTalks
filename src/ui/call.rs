@@ -70,7 +70,11 @@ pub fn show_window(app: &mut App, ctx: &egui::Context) {
         egui::ViewportId::from_hash_of(("alamtalk-call", generation)),
         egui::ViewportBuilder::default()
             .with_title(title)
-            .with_inner_size(if compact { [380.0, 420.0] } else { [880.0, 620.0] })
+            .with_inner_size(if compact {
+                [380.0, 420.0]
+            } else {
+                [880.0, 620.0]
+            })
             .with_min_inner_size([360.0, 360.0])
             .with_window_level(level),
         |ui, _class| {

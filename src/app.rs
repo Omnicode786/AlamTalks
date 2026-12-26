@@ -6796,46 +6796,53 @@ impl App {
 
     /// Mirrors a chat's draft into the encrypted archive, so unsent text
     /// survives a restart. An empty text clears the stored row.
-    fn prepare_private_reply(&mut self, chat: ChatId, message: String, ctx: &egui::Context, require_source_open: bool) {
-                if (require_source_open && self.open_chat.as_deref() != Some(chat.as_str()))
-                    || self
-                        .chat(&chat)
-                        .is_some_and(|source| source.locked && !self.locked_folder_open())
-                {
-                    return;
-                }
-                let Some(original) = self
-                    .conversations
-                    .get(&chat)
-                    .and_then(|conversation| conversation.message(&message))
-                    .cloned()
-                else {
-                    return;
-                };
-                let Some(recipient) = original.private_reply_recipient().map(str::to_owned) else {
-                    return;
-                };
-                if self.chat(&recipient).is_some_and(|chat| {
-                    chat.read_only || (chat.locked && !self.locked_folder_open())
-                }) {
-                    return;
-                }
-                let name = self.display_name_or(&recipient, original.sender_name.as_deref());
-                self.apply(
-                    Action::StartChat {
-                        id: recipient.clone(),
-                        name,
-                        dismiss_dialog: true,
-                    },
-                    ctx,
-                );
-                if self.open_chat.as_deref() == Some(recipient.as_str()) {
-                    self.reply_to = Some(crate::model::ReplyTarget {
-                        id: message,
-                        chat: Some(chat),
-                    });
-                    self.focus_composer = true;
-                }
+    fn prepare_private_reply(
+        &mut self,
+        chat: ChatId,
+        message: String,
+        ctx: &egui::Context,
+        require_source_open: bool,
+    ) {
+        if (require_source_open && self.open_chat.as_deref() != Some(chat.as_str()))
+            || self
+                .chat(&chat)
+                .is_some_and(|source| source.locked && !self.locked_folder_open())
+        {
+            return;
+        }
+        let Some(original) = self
+            .conversations
+            .get(&chat)
+            .and_then(|conversation| conversation.message(&message))
+            .cloned()
+        else {
+            return;
+        };
+        let Some(recipient) = original.private_reply_recipient().map(str::to_owned) else {
+            return;
+        };
+        if self
+            .chat(&recipient)
+            .is_some_and(|chat| chat.read_only || (chat.locked && !self.locked_folder_open()))
+        {
+            return;
+        }
+        let name = self.display_name_or(&recipient, original.sender_name.as_deref());
+        self.apply(
+            Action::StartChat {
+                id: recipient.clone(),
+                name,
+                dismiss_dialog: true,
+            },
+            ctx,
+        );
+        if self.open_chat.as_deref() == Some(recipient.as_str()) {
+            self.reply_to = Some(crate::model::ReplyTarget {
+                id: message,
+                chat: Some(chat),
+            });
+            self.focus_composer = true;
+        }
     }
 
     fn store_draft(&self, chat: &str, text: &str) {
@@ -9501,8 +9508,12 @@ impl App {
                     self.reply_when_loaded = None;
                 }
             }
-            Action::ReplyPrivately { chat, message } => self.prepare_private_reply(chat, message, ctx, true),
-            Action::ReplyPrivatelyInMain { chat, message } => self.prepare_private_reply(chat, message, ctx, false),
+            Action::ReplyPrivately { chat, message } => {
+                self.prepare_private_reply(chat, message, ctx, true)
+            }
+            Action::ReplyPrivatelyInMain { chat, message } => {
+                self.prepare_private_reply(chat, message, ctx, false)
+            }
             Action::CancelReply => {
                 self.reply_to = None;
                 self.reply_when_loaded = None;

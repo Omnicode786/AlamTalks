@@ -2991,7 +2991,10 @@ pub enum Action {
         kind: String,
         more: bool,
     },
-    ReplyPrivatelyInMain { chat: ChatId, message: String },
+    ReplyPrivatelyInMain {
+        chat: ChatId,
+        message: String,
+    },
     ShowCommandPalette,
     ToggleWindowPin,
     SaveLocalSearch(String),

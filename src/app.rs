@@ -12381,8 +12381,14 @@ impl App {
             }
             _ => None,
         };
-        let owner = self.conversation_windows.context.as_ref().map_or_else(|| "main".to_owned(), |key| format!("chat:{}", key.chat));
-        if wanted == self.receipts_watch && (wanted.is_none() || self.receipts_owner.as_deref() == Some(owner.as_str())) {
+        let owner = self
+            .conversation_windows
+            .context
+            .as_ref()
+            .map_or_else(|| "main".to_owned(), |key| format!("chat:{}", key.chat));
+        if wanted == self.receipts_watch
+            && (wanted.is_none() || self.receipts_owner.as_deref() == Some(owner.as_str()))
+        {
             return;
         }
         self.clear_receipt_subscription();
@@ -12390,15 +12396,25 @@ impl App {
         self.receipts_watch = wanted.clone();
         if wanted.is_some() {
             self.receipts_owner = Some(owner.clone());
-            if owner == "main" { self.backend.send(Command::WatchReceipts(wanted)); }
-            else { self.backend.send(Command::WatchConversationReceipts { owner, watch: wanted }); }
+            if owner == "main" {
+                self.backend.send(Command::WatchReceipts(wanted));
+            } else {
+                self.backend.send(Command::WatchConversationReceipts {
+                    owner,
+                    watch: wanted,
+                });
+            }
         }
     }
 
     fn clear_receipt_subscription(&mut self) {
         if let Some(owner) = self.receipts_owner.take() {
-            if owner == "main" { self.backend.send(Command::WatchReceipts(None)); }
-            else { self.backend.send(Command::WatchConversationReceipts { owner, watch: None }); }
+            if owner == "main" {
+                self.backend.send(Command::WatchReceipts(None));
+            } else {
+                self.backend
+                    .send(Command::WatchConversationReceipts { owner, watch: None });
+            }
         }
     }
 
@@ -13237,8 +13253,11 @@ impl App {
         crate::ui::overlay::settle(self, ctx);
         // The old colours, if a change is being revealed, go over everything.
         if !self.is_detached_conversation() {
-            if crate::motion::reduced(ctx) { self.theme_transition = Default::default(); }
-            else { self.theme_transition.paint(ctx); }
+            if crate::motion::reduced(ctx) {
+                self.theme_transition = Default::default();
+            } else {
+                self.theme_transition.paint(ctx);
+            }
         }
         if !self.is_detached_conversation() {
             self.render_conversation_windows(ctx);

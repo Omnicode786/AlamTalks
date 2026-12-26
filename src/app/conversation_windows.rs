@@ -443,12 +443,22 @@ impl App {
                             });
                         });
                         app.frame_ui(ui);
-                        if let Some(index) = app.conversation_windows.pin_requests.iter().position(|request| request == &key) {
+                        if let Some(index) = app
+                            .conversation_windows
+                            .pin_requests
+                            .iter()
+                            .position(|request| request == &key)
+                        {
                             app.conversation_windows.pin_requests.remove(index);
                             window.placement.always_on_top = !window.placement.always_on_top;
                             app.conversation_windows.dirty = true;
                             child_ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
-                                if window.placement.always_on_top { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal }));
+                                if window.placement.always_on_top {
+                                    egui::WindowLevel::AlwaysOnTop
+                                } else {
+                                    egui::WindowLevel::Normal
+                                },
+                            ));
                         }
 
                         child_ctx.input(|input| {
@@ -480,9 +490,19 @@ impl App {
             self.close_conversation_window(&key);
         }
         for (account, action) in std::mem::take(&mut self.conversation_windows.pending_main) {
-            if self.main_native_hidden && matches!(action, Action::OpenChat(_) | Action::OpenMessage { .. } | Action::ReturnConversationToMain(_)) {
+            if self.main_native_hidden
+                && matches!(
+                    action,
+                    Action::OpenChat(_)
+                        | Action::OpenMessage { .. }
+                        | Action::ReturnConversationToMain(_)
+                )
+            {
                 self.main_native_hidden = false;
-                ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd_to(
+                    egui::ViewportId::ROOT,
+                    egui::ViewportCommand::Visible(true),
+                );
                 ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
             }
             self.switch_account(&account);

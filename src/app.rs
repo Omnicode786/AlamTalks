@@ -8,9 +8,9 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 mod cache;
-mod desktop;
 pub mod conversation_state;
 mod conversation_windows;
+mod desktop;
 mod split;
 mod tabs;
 
@@ -2417,7 +2417,8 @@ impl App {
     /// What the conversation shows behind its bubbles, for the chat and the
     /// wallpaper preview alike.
     pub fn wallpaper(&self) -> crate::wallpaper::Look {
-        let contrast = self.palette.shadow == egui::Color32::TRANSPARENT && self.palette.outline == self.palette.text;
+        let contrast = self.palette.shadow == egui::Color32::TRANSPARENT
+            && self.palette.outline == self.palette.text;
         let mut color = self.settings.wallpaper_background(&self.palette);
         if self.palette.vibrant() {
             color = self.palette.vibrant_chat(color);
@@ -2425,15 +2426,19 @@ impl App {
         crate::wallpaper::Look {
             color: if contrast { self.palette.chat } else { color },
             // Messages draws its conversations on a plain background.
-            doodles: !contrast && self.settings.show_wallpaper
+            doodles: !contrast
+                && self.settings.show_wallpaper
                 && self.palette.bubbles != crate::theme::BubbleStyle::Messages,
-            image: (!contrast).then(|| self
-                .account()
-                .settings
-                .wallpaper_image
-                .is_some()
-                .then(|| self.wallpaper_image.ready())
-                .flatten()).flatten(),
+            image: (!contrast)
+                .then(|| {
+                    self.account()
+                        .settings
+                        .wallpaper_image
+                        .is_some()
+                        .then(|| self.wallpaper_image.ready())
+                        .flatten()
+                })
+                .flatten(),
         }
     }
 
@@ -2950,7 +2955,11 @@ impl App {
 
     /// Initializes a newly created window.
     pub fn attach(&mut self, ctx: &egui::Context) {
-        if self.settings.main_window_always_on_top { ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::AlwaysOnTop)); }
+        if self.settings.main_window_always_on_top {
+            ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+                egui::WindowLevel::AlwaysOnTop,
+            ));
+        }
 
         // Texture handles belong to the window's egui context. Keep the
         // underlying pictures and recreate handles for the new window.
@@ -8118,9 +8127,16 @@ impl App {
         self.sync_window_state(ctx);
         // The root viewport hosts the shared egui context. Keep it alive while
         // detached chats or a call still use it, hiding only the main window.
-        let children = self.has_conversation_windows() || self.call.as_ref().is_some_and(|_| !self.call_surface_hidden);
-        if cfg!(windows) && children && !self.quit_requested
-            && ctx.input(|input| input.viewport().close_requested()) {
+        let children = self.has_conversation_windows()
+            || self
+                .call
+                .as_ref()
+                .is_some_and(|_| !self.call_surface_hidden);
+        if cfg!(windows)
+            && children
+            && !self.quit_requested
+            && ctx.input(|input| input.viewport().close_requested())
+        {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
             self.main_native_hidden = true;
@@ -8248,7 +8264,8 @@ impl App {
                 Palette::light()
             }
         });
-        let palette = crate::windows_appearance::palette(ctx, palette, self.settings.follow_system_accent);
+        let palette =
+            crate::windows_appearance::palette(ctx, palette, self.settings.follow_system_accent);
         if crate::theme::apply_text_rendering_change(ctx) {
             self.applied_dark = None;
         }
@@ -8506,24 +8523,40 @@ impl App {
             Action::ShowCommandPalette => self.dialog = Some(Dialog::CommandPalette),
             Action::ToggleWindowPin => {
                 if ctx.viewport_id() != egui::ViewportId::ROOT
-                    && let Some(key) = self.conversation_windows.context.clone() {
+                    && let Some(key) = self.conversation_windows.context.clone()
+                {
                     self.conversation_windows.pin_requests.push(key);
                 } else {
-                    self.settings.main_window_always_on_top = !self.settings.main_window_always_on_top;
+                    self.settings.main_window_always_on_top =
+                        !self.settings.main_window_always_on_top;
                     self.mark_settings_dirty();
-                    ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::WindowLevel(
-                        if self.settings.main_window_always_on_top { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal }));
+                    ctx.send_viewport_cmd_to(
+                        egui::ViewportId::ROOT,
+                        egui::ViewportCommand::WindowLevel(
+                            if self.settings.main_window_always_on_top {
+                                egui::WindowLevel::AlwaysOnTop
+                            } else {
+                                egui::WindowLevel::Normal
+                            },
+                        ),
+                    );
                 }
             }
             Action::SaveLocalSearch(query) => {
                 let query = query.trim().to_owned();
                 if !query.is_empty() && !self.account().settings.saved_searches.contains(&query) {
-                    self.accounts[self.active].settings.saved_searches.push(query);
+                    self.accounts[self.active]
+                        .settings
+                        .saved_searches
+                        .push(query);
                     self.accounts[self.active].settings_dirty = true;
                 }
             }
             Action::RemoveLocalSearch(query) => {
-                self.accounts[self.active].settings.saved_searches.retain(|saved| saved != &query);
+                self.accounts[self.active]
+                    .settings
+                    .saved_searches
+                    .retain(|saved| saved != &query);
                 self.accounts[self.active].settings_dirty = true;
             }
             Action::OpenLocalBookmarks => {
@@ -11451,7 +11484,10 @@ impl App {
                 // token), so it is dropped where no window is made.
                 if self.main_native_hidden {
                     self.main_native_hidden = false;
-                    ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Visible(true));
+                    ctx.send_viewport_cmd_to(
+                        egui::ViewportId::ROOT,
+                        egui::ViewportCommand::Visible(true),
+                    );
                     ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
                 } else if self.window_hidden {
                     // The headless loop in `main` will create the window.

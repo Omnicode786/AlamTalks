@@ -1854,7 +1854,10 @@ fn person_row(
 }
 
 #[derive(Clone)]
-struct LocalPinDrag { account: crate::model::AccountId, chat: String }
+struct LocalPinDrag {
+    account: crate::model::AccountId,
+    chat: String,
+}
 
 fn row(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
     let palette = app.palette;
@@ -1873,15 +1876,29 @@ fn row(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
     let local_pin = app.account().settings.local_pins.contains(&chat.id);
     let (rect, response) = ui.allocate_exact_size(
         vec2(ui.available_width(), theme::ROW_HEIGHT),
-        if local_pin { Sense::click_and_drag() } else { Sense::click() },
+        if local_pin {
+            Sense::click_and_drag()
+        } else {
+            Sense::click()
+        },
     );
     if local_pin {
-        response.dnd_set_drag_payload(LocalPinDrag { account: app.account().id.clone(), chat: chat.id.clone() });
+        response.dnd_set_drag_payload(LocalPinDrag {
+            account: app.account().id.clone(),
+            chat: chat.id.clone(),
+        });
         if let Some(source) = response.dnd_release_payload::<LocalPinDrag>()
-            && source.account == app.account().id {
+            && source.account == app.account().id
+        {
             let positions = app.account().settings.local_pins.positions();
-            if let (Some(&from), Some(&to)) = (positions.get(source.chat.as_str()), positions.get(chat.id.as_str())) {
-                app.actions.push(Action::MoveLocalPin(source.chat.clone(), to as isize - from as isize));
+            if let (Some(&from), Some(&to)) = (
+                positions.get(source.chat.as_str()),
+                positions.get(chat.id.as_str()),
+            ) {
+                app.actions.push(Action::MoveLocalPin(
+                    source.chat.clone(),
+                    to as isize - from as isize,
+                ));
             }
         }
     }
@@ -2196,9 +2213,26 @@ fn paint_row_head(
     if head.pinned || head.local_pin {
         let icon_rect =
             Rect::from_center_size(pos2(badge_right - 8.0, line_y + 8.0), Vec2::splat(14.0));
-        Icon::Pin.image(if head.local_pin { palette.accent } else { palette.dim }, 14.0).paint_at(ui, icon_rect);
-        ui.interact(icon_rect, ui.scope_id().with(("pin-kind", head.id)), Sense::hover())
-            .on_hover_text(if head.local_pin { "Pinned on this PC · drag to reorder" } else { "Pinned in WhatsApp" });
+        Icon::Pin
+            .image(
+                if head.local_pin {
+                    palette.accent
+                } else {
+                    palette.dim
+                },
+                14.0,
+            )
+            .paint_at(ui, icon_rect);
+        ui.interact(
+            icon_rect,
+            ui.scope_id().with(("pin-kind", head.id)),
+            Sense::hover(),
+        )
+        .on_hover_text(if head.local_pin {
+            "Pinned on this PC · drag to reorder"
+        } else {
+            "Pinned in WhatsApp"
+        });
         badge_right -= 20.0;
     }
     let preview_color = if unread && !muted {

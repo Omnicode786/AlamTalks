@@ -212,7 +212,7 @@ pub fn actions(app: &crate::app::App, command: ShortcutCommand) -> Vec<crate::mo
             } else {
                 Vec::new()
             }
-        },
+        }
         ShortcutCommand::Bookmarks => vec![Action::OpenLocalBookmarks],
         ShortcutCommand::Palette => vec![Action::ShowCommandPalette],
         ShortcutCommand::PinWindow => vec![Action::ToggleWindowPin],

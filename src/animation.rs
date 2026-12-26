@@ -784,7 +784,7 @@ fn texture_bytes(playing: &Playing) -> usize {
         .frames
         .iter()
         .map(|(texture, _)| {
-            let [width, height] = texture.size();
+            let [width, height] = texture.resolution();
             width.saturating_mul(height).saturating_mul(4)
         })
         .sum()
@@ -2291,7 +2291,7 @@ mod alamtalk_preview_tests {
         assert_eq!(fitted_dimensions(1280, 80), (320, 20));
         assert_eq!(fitted_dimensions(80, 120), (80, 120));
         let portrait = image::RgbaImage::new(80, 1280);
-        assert_eq!(to_color_image(&portrait).size, [20, 320]);
+        assert_eq!(to_color_image(&portrait).resolution(), [20, 320]);
     }
 
     #[test]

@@ -2724,8 +2724,20 @@ fn attachment_library(app: &mut App, ui: &mut egui::Ui) {
                             });
                         }
                     });
-                    let response = ui.add(egui::Label::new(message.summary_in(app.locale)).truncate().sense(egui::Sense::click_and_drag()));
-                    super::media_selection::item(ui, (&account, "library"), &rows, index, &response, &mut actions, app.palette);
+                    let response = ui.add(
+                        egui::Label::new(message.summary_in(app.locale))
+                            .truncate()
+                            .sense(egui::Sense::click_and_drag()),
+                    );
+                    super::media_selection::item(
+                        ui,
+                        (&account, "library"),
+                        &rows,
+                        index,
+                        &response,
+                        &mut actions,
+                        app.palette,
+                    );
                     ui.separator();
                 });
             }

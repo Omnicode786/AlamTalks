@@ -38,19 +38,21 @@ pub fn view(ctx: &egui::Context) -> egui::ViewportId {
 }
 
 pub fn active(ctx: &egui::Context) -> egui::ViewportId {
+    let viewport = ctx.viewport_id();
     ctx.data(|data| {
         data.get_temp(egui::Id::unique((
             "alamtalk-active-view",
-            ctx.viewport_id(),
+            viewport,
         )))
     })
-    .unwrap_or(ctx.viewport_id())
+    .unwrap_or(viewport)
 }
 
 pub fn set_active(ctx: &egui::Context, view: egui::ViewportId) {
+    let viewport = ctx.viewport_id();
     ctx.data_mut(|data| {
         data.insert_temp(
-            egui::Id::unique(("alamtalk-active-view", ctx.viewport_id())),
+            egui::Id::unique(("alamtalk-active-view", viewport)),
             view,
         )
     });
@@ -71,6 +73,20 @@ pub fn unique(source: impl Hash + Debug) -> egui::Id {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn split_input_ownership_can_be_read_and_updated_inside_a_frame() {
+        let ctx = egui::Context::default();
+        let child = egui::ViewportId::from_hash_of("split-input-fixture");
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            assert_eq!(active(ui.ctx()), egui::ViewportId::ROOT);
+            set_active(ui.ctx(), child);
+            assert_eq!(active(ui.ctx()), child);
+            set_active(ui.ctx(), egui::ViewportId::ROOT);
+            assert_eq!(active(ui.ctx()), egui::ViewportId::ROOT);
+        });
+        output.textures_delta.clear();
+    }
 
     #[test]
     fn widget_state_is_independent_and_nested_scopes_restore_the_parent() {

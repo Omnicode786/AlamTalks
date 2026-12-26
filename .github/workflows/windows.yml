@@ -34,11 +34,11 @@ jobs:
         run: cargo fmt --all --check
       - name: Rendering smoke test
         run: cargo test --locked --all-features --lib demo::tests::a_call_bubble_is_as_wide_as_its_words -- --nocapture
-      - name: Tests
-        run: cargo test --locked --all-targets --all-features
       - name: Clippy
         if: ${{ !cancelled() }}
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: Tests
+        run: cargo test --locked --all-targets --all-features
       - name: Fresh release executable
         shell: pwsh
         run: |

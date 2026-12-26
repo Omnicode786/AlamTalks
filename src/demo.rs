@@ -23870,12 +23870,34 @@ mod tests {
         ];
         let ctx = egui::Context::default();
         app.attach(&ctx);
-        for _ in 0..3 { render(&mut app, &ctx); }
-        let rect = |id| ctx.data(|data| data.get_temp::<egui::Rect>(crate::ui::conversation::bubble_id(&chat, id).with("rect"))).unwrap();
-        let a = rect("gap-a"); let b = rect("gap-b"); let c = rect("gap-c"); let d = rect("gap-d");
-        assert!((4.0..=6.0).contains(&(b.top()-a.bottom())), "same sender: {:?}", b.top()-a.bottom());
-        assert!(c.top()-b.bottom() >= 9.0, "sender change must have extra separation");
-        assert!((4.0..=6.0).contains(&(d.top()-c.bottom())), "emoji row must retain the same spacing");
+        for _ in 0..3 {
+            render(&mut app, &ctx);
+        }
+        let rect = |id| {
+            ctx.data(|data| {
+                data.get_temp::<egui::Rect>(
+                    crate::ui::conversation::bubble_id(&chat, id).with("rect"),
+                )
+            })
+            .unwrap()
+        };
+        let a = rect("gap-a");
+        let b = rect("gap-b");
+        let c = rect("gap-c");
+        let d = rect("gap-d");
+        assert!(
+            (4.0..=6.0).contains(&(b.top() - a.bottom())),
+            "same sender: {:?}",
+            b.top() - a.bottom()
+        );
+        assert!(
+            c.top() - b.bottom() >= 9.0,
+            "sender change must have extra separation"
+        );
+        assert!(
+            (4.0..=6.0).contains(&(d.top() - c.bottom())),
+            "emoji row must retain the same spacing"
+        );
         render(&mut app, &ctx);
         assert_eq!(rect("gap-a"), a, "settled row cache must not shift layout");
     }

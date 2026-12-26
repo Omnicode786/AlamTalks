@@ -1587,6 +1587,7 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
             // An upload already under way stays cancellable while messages are
             // selected or if the chat turns read-only.
             upload_strips(app, ui, &chat.id);
+            bulk_transfer_strip(app, ui);
             if let Some((selected_chat, selected)) = app.selection.clone()
                 && selected_chat == chat.id
             {
@@ -3376,11 +3377,11 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                 .map(|message| (message.id.clone(), divider.count, divider.placed))
         });
     let mut divider_placed = false;
-    let selection: Option<Vec<String>> = app
+    let selection: Option<&[String]> = app
         .selection
         .as_ref()
         .filter(|(selected_chat, _)| *selected_chat == chat.id)
-        .map(|(_, ids)| ids.clone());
+        .map(|(_, ids)| ids.as_slice());
     // A sweep over messages (#246) follows the pointer while the button is
     // held, whichever row took the press, and ends on release.
     let sweep = app
@@ -13108,6 +13109,39 @@ fn selection_bar(app: &mut App, ui: &mut egui::Ui, chat: &str, selected: &[Strin
                 });
             app.actions.extend(actions);
         });
+    });
+    selection_tools(app, ui, chat, selected);
+}
+
+fn selection_tools(app: &mut App, ui: &mut egui::Ui, chat: &str, selected: &[String]) {
+    ui.horizontal_wrapped(|ui| {
+        if ui.small_button("Select all").clicked() { app.actions.push(Action::SelectAllMessages); }
+        if ui.add_enabled(!selected.is_empty(), egui::Button::new("Copy")).clicked()
+            && let Some(text) = selected_text(app)
+        { app.actions.push(Action::CopyText(text)); }
+        let downloads = ui.add_enabled(!selected.is_empty(), egui::Button::new("Download selected…"));
+        if downloads.clicked() {
+            let selected: HashSet<_> = selected.iter().map(String::as_str).collect();
+            let items = app.conversations.get(chat).map(|conversation| conversation.messages.iter()
+                .filter(|message| selected.contains(message.id.as_str()) && message.content.media().is_some())
+                .map(|message| crate::internal_drag::Reference { chat: chat.to_owned(), message: message.id.clone() }).collect::<Vec<_>>()).unwrap_or_default();
+            if !items.is_empty() { app.actions.push(Action::DownloadReferences(items)); }
+        }
+        if let Some(first) = selected.first() {
+            let drag = ui.add(egui::Label::new("Drag selected items").sense(Sense::drag()));
+            if drag.drag_started() { app.actions.push(Action::BeginMessageDrag { chat: chat.to_owned(), message: first.clone() }); }
+        }
+    });
+}
+
+fn bulk_transfer_strip(app: &mut App, ui: &mut egui::Ui) {
+    let Some((id, saved, count, fraction, finished)) = app.transfers.last().map(|batch| (batch.id, batch.saved(), batch.items.len(), batch.fraction(), batch.finished())) else { return; };
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(format!("Transfers · {saved}/{count} saved")).clicked() { app.actions.push(Action::ShowDialog(Dialog::Transfers)); }
+        if !finished { ui.add(egui::ProgressBar::new(fraction).desired_width(100.0)); }
+        if ui.small_button(if finished { "Dismiss" } else { "Cancel" }).clicked() {
+            app.actions.push(if finished { Action::DismissBatch(id) } else { Action::CancelBatch(id) });
+        }
     });
 }
 

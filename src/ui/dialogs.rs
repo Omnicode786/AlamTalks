@@ -38,7 +38,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 Dialog::CommandPalette => {
                     560.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
                 }
-                Dialog::AttachmentLibrary => {
+                Dialog::AttachmentLibrary | Dialog::Transfers => {
                     620.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
                 }
                 Dialog::About => 380.0,
@@ -106,6 +106,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 Dialog::LocalBookmarks => local_bookmarks(app, ui),
                 Dialog::CommandPalette => command_palette(app, ui),
                 Dialog::AttachmentLibrary => attachment_library(app, ui),
+                Dialog::Transfers => transfer_center(app, ui),
                 Dialog::About => about(app, ui),
                 Dialog::ConfirmUnlink => confirm_unlink(app, ui),
                 Dialog::ConfirmRemoveAccount(id) => confirm_remove(app, ui, id),
@@ -2300,6 +2301,32 @@ pub(super) fn danger_button(ui: &mut egui::Ui, app: &mut App, label: &str) -> eg
         );
     }
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+fn transfer_center(app: &mut App, ui: &mut egui::Ui) {
+    ui.heading("Transfers");
+    if app.transfers.is_empty() { ui.label("No recent bulk transfers"); }
+    let mut actions = Vec::new();
+    egui::ScrollArea::vertical().max_height(430.0).show(ui, |ui| {
+        for batch in &app.transfers {
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(format!("{} / {} saved", batch.saved(), batch.items.len()));
+                if ui.button("Open folder").clicked() { actions.push(Action::OpenFolder(batch.folder.clone())); }
+                if !batch.finished() && ui.button("Cancel").clicked() { actions.push(Action::CancelBatch(batch.id)); }
+            });
+            if !batch.finished() { ui.add(egui::ProgressBar::new(batch.fraction()).show_percentage()); }
+            egui::ScrollArea::vertical().id_salt(("transfer-items", batch.id)).max_height(240.0).show_rows(ui, 48.0, batch.items.len(), |ui, range| {
+                for index in range {
+                    let item = &batch.items[index];
+                    ui.label(&item.name);
+                    ui.small(format!("{} · {} / {} · {}/s", item.stage.label(), crate::util::bytes(item.metrics.received), crate::util::bytes(item.metrics.total), crate::util::bytes(item.metrics.bytes_per_second)));
+                }
+            });
+            ui.separator();
+        }
+    });
+    app.actions.extend(actions);
+    if ui.button("Close").clicked() { app.actions.push(Action::CloseDialog); }
 }
 
 #[cfg(test)]

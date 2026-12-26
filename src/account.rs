@@ -92,6 +92,7 @@ pub struct Account {
     /// How far each downloading attachment has got, by chat and message, as
     /// the worker last said.
     pub download_progress: HashMap<ChatId, HashMap<String, u8>>,
+    pub transfers: Vec<crate::transfers::Batch>,
     /// Files going out, oldest first, for the strip above the composer.
     pub uploads: Vec<crate::model::Upload>,
     pub stickers: Vec<PathBuf>,
@@ -299,6 +300,7 @@ impl Account {
             avatar_revalidations: HashMap::new(),
             played_told: HashSet::new(),
             download_progress: HashMap::new(),
+            transfers: Vec::new(),
             uploads: Vec::new(),
             stickers: Vec::new(),
             stickers_received: Vec::new(),

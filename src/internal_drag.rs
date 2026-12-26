@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use crate::app::App;
 use crate::model::{AccountId, Action};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Reference {
     pub chat: String,
     pub message: String,
@@ -148,7 +148,11 @@ pub fn target(app: &mut App, ui: &egui::Ui, rect: egui::Rect, chat: &str, hover_
     if dropped {
         // One atomic take across rows, panels and native viewports prevents
         // an overlapping destination from submitting the same gesture twice.
-        let claimed = ui.ctx().data_mut(|data| data.remove_temp::<Gesture>(key()));
+        let claimed = ui.ctx().data_mut(|data| {
+            let drag = data.get_temp::<Gesture>(key());
+            data.remove::<Gesture>(key());
+            drag
+        });
         if let Some(claimed) = claimed
             && allowed
         {

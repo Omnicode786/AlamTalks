@@ -685,6 +685,7 @@ impl App {
             | Event::Typing { chat, .. }
             | Event::Media { chat, .. }
             | Event::DownloadProgress { chat, .. }
+            | Event::DownloadCancelled { chat, .. }
             | Event::UploadProgress { chat, .. }
             | Event::Motion { chat, .. }
             | Event::OlderFetched { chat, .. }

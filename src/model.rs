@@ -2753,6 +2753,7 @@ pub enum Dialog {
     LocalBookmarks,
     CommandPalette,
     AttachmentLibrary,
+    Transfers,
     Shortcuts,
     About,
     ConfirmUnlink,
@@ -3373,6 +3374,11 @@ pub enum Action {
     DismissLinkPreview,
     /// Starts selecting messages in the open chat with none picked yet.
     StartSelection,
+    SelectAllMessages,
+    DownloadReferences(Vec<crate::internal_drag::Reference>),
+    CancelBatch(u64),
+    DismissBatch(u64),
+    CancelDownload { chat: ChatId, message: String },
     /// Adds a chat to the forwarding dialog's recipients or removes it,
     /// within the forwarding limit. Nothing is sent.
     ToggleForwardRecipient(ChatId),

@@ -7,7 +7,8 @@
 //! Layout replaces each emoji sequence with a transparent placeholder, and
 //! its picture is painted over it. New pictures are drawn on a worker
 //! thread, so a picker full of unseen emoji never stalls a frame; tests and
-//! demo builds draw them inside the frame so every screenshot shows them.
+//! deterministic unit tests draw them inside the frame. Compiling the demo
+//! feature into a production executable must not make real chats synchronous.
 //! These wrappers install Alam Talk's choice before the first use.
 
 use egui::text::LayoutJob;
@@ -42,12 +43,19 @@ pub fn lookup(text: &str) -> Option<&'static emojis::Emoji> {
     emojis::get(text).filter(|emoji| offered(emoji))
 }
 
+fn synchronous_rasterization() -> bool {
+    #[cfg(test)]
+    { std::env::var_os("ALAMTALK_PERF_ASYNC_EMOJI").is_none() }
+    #[cfg(not(test))]
+    { false }
+}
+
 fn setup() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         fastframe_emoji::EmojiSetup::default()
             .bundled(BUNDLED)
-            .synchronous(cfg!(any(test, feature = "demo")))
+            .synchronous(synchronous_rasterization())
             .install();
     });
 }

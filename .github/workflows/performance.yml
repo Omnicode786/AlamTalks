@@ -14,10 +14,12 @@ jobs:
           toolchain: 1.98.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
-          shared-key: windows
+          shared-key: measure
           key: windows-x64
       - name: Measure release CPU layout and archive work
         shell: pwsh
+        env:
+          ALAMTALK_PERF_ASYNC_EMOJI: '1'
         run: |
           foreach ($test in 'perf_startup', 'perf_heavy_screens', 'perf_bulk_selection', 'perf_worker_tick_queries') {
             cargo test --release --locked --features demo --lib "demo::perf::$test" -- --exact --ignored --nocapture --test-threads=1 2>&1 | Tee-Object -FilePath "performance-$test.txt"

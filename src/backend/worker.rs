@@ -11195,8 +11195,11 @@ impl Worker {
             self.emit_chat(&job.0);
             if !reported_read_only {
                 self.emit(Event::Error(
-                    crate::i18n::gettext(self.locale, "This conversation is read-only in Alam Talk")
-                        .into_owned(),
+                    crate::i18n::gettext(
+                        self.locale,
+                        "This conversation is read-only in Alam Talk",
+                    )
+                    .into_owned(),
                 ));
                 reported_read_only = true;
             }

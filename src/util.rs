@@ -970,8 +970,11 @@ fn plain_disc(size: usize) -> Vec<u8> {
 /// Converts the logo to a monochrome macOS menu-bar template: the disc,
 /// with the bubble cut out of it.
 pub fn tray_template_rgba(size: usize) -> Vec<u8> {
-    render_mark(include_bytes!("../packaging/icons/alamtalk-symbol.svg"), size)
-        .unwrap_or_else(|| plain_disc(size))
+    render_mark(
+        include_bytes!("../packaging/icons/alamtalk-symbol.svg"),
+        size,
+    )
+    .unwrap_or_else(|| plain_disc(size))
 }
 
 /// Whether the Windows taskbar is dark, when Windows says.

@@ -14241,7 +14241,13 @@ mod tests {
         app.apply(Action::DetachConversation(a.clone()), &ctx);
         app.apply(Action::OpenChat(b.clone()), &ctx);
         app.composer = "draft B".into();
-        events.send(Event::MessageUpdated(Box::new(message(&a, "synthetic-incoming", 1)))).unwrap();
+        events
+            .send(Event::MessageUpdated(Box::new(message(
+                &a,
+                "synthetic-incoming",
+                1,
+            ))))
+            .unwrap();
         events
             .send(Event::Incoming {
                 chat: a.clone(),

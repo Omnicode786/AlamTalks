@@ -14,6 +14,8 @@ fn main() {
             .set("FileDescription", "Alam Talk - Native Desktop Messaging")
             .set("OriginalFilename", "AlamTalk.exe")
             .set("InternalName", "AlamTalk");
-        resource.compile().expect("Alam Talk Windows icon and version resources must be embedded");
+        resource
+            .compile()
+            .expect("Alam Talk Windows icon and version resources must be embedded");
     }
 }

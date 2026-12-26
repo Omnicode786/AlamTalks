@@ -1394,7 +1394,8 @@ mod tests {
             assert_eq!(does(english, what), *what);
             for locale in crate::i18n::Locale::ALL {
                 assert_eq!(
-                    does(locale, what), crate::i18n::gettext(locale, what),
+                    does(locale, what),
+                    crate::i18n::gettext(locale, what),
                     "shortcut description {what:?} must use the {locale:?} catalog",
                 );
             }

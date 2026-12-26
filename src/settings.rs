@@ -425,6 +425,9 @@ pub struct Settings {
     /// Pace decorative updates and remove transition delays on limited hardware.
     pub reduced_resource: bool,
     pub follow_system_accent: bool,
+    pub shortcut_bindings: Vec<crate::shortcuts::Binding>,
+    pub global_shortcut: String,
+    pub main_window_always_on_top: bool,
     pub media_cache_limit_mb: u64,
     pub tabbed_conversations: bool,
     /// Whether a `"system"` theme is really Messages. The file says
@@ -690,6 +693,9 @@ impl Default for Settings {
             theme: ThemeChoice::Dark,
             reduced_resource: false,
             follow_system_accent: false,
+            shortcut_bindings: crate::shortcuts::defaults(),
+            global_shortcut: String::new(),
+            main_window_always_on_top: false,
             media_cache_limit_mb: 512,
             tabbed_conversations: false,
             messages_theme: false,
@@ -962,6 +968,7 @@ impl Settings {
 pub struct AccountSettings {
     pub local_pins: crate::local_pins::LocalPins,
     pub local_bookmarks: Vec<(String, String)>,
+    pub saved_searches: Vec<String>,
     pub send_read_receipts: bool,
     pub send_typing: bool,
     #[serde(alias = "auto_download_images")]
@@ -990,6 +997,7 @@ impl Default for AccountSettings {
         Self {
             local_pins: Default::default(),
             local_bookmarks: Vec::new(),
+            saved_searches: Vec::new(),
             send_read_receipts: true,
             send_typing: true,
             auto_download: true,
@@ -1010,6 +1018,7 @@ impl AccountSettings {
         Self {
             local_pins: Default::default(),
             local_bookmarks: Vec::new(),
+            saved_searches: Vec::new(),
             send_read_receipts: settings.send_read_receipts,
             send_typing: settings.send_typing,
             auto_download: settings.auto_download,

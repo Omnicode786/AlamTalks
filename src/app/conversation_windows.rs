@@ -31,6 +31,7 @@ pub(super) struct Runtime {
     pub(super) closing: Vec<ConversationKey>,
     pub(super) closed_viewports: Vec<egui::ViewportId>,
     pub(super) focus: Vec<egui::ViewportId>,
+    pub(super) pin_requests: Vec<ConversationKey>,
     pub(super) dirty: bool,
     pub(super) workspace_failed: bool,
     last_save: Option<Instant>,
@@ -442,6 +443,14 @@ impl App {
                             });
                         });
                         app.frame_ui(ui);
+                        if let Some(index) = app.conversation_windows.pin_requests.iter().position(|request| request == &key) {
+                            app.conversation_windows.pin_requests.remove(index);
+                            window.placement.always_on_top = !window.placement.always_on_top;
+                            app.conversation_windows.dirty = true;
+                            child_ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+                                if window.placement.always_on_top { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal }));
+                        }
+
                         child_ctx.input(|input| {
                             if let Some(inner) = input.viewport().inner_rect {
                                 let zoom = child_ctx.zoom_factor();

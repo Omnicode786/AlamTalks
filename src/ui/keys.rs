@@ -52,31 +52,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
     if ctx.input_mut(take_quit) {
         app.actions.push(Action::Quit);
     }
-    if app.settings.tabbed_conversations
-        && !app.is_detached_conversation()
-        && app.dialog.is_none()
-        && app.image_preview.is_none()
-        && app.picture_edit.is_none()
-        && app.camera.is_none()
-        && !egui::Popup::is_any_open(ctx)
-    {
-        let step = ctx.input_mut(|input| {
-            if input.consume_key(Modifiers::CTRL | Modifiers::SHIFT, Key::Tab) {
-                Some(-1)
-            } else if input.consume_key(Modifiers::CTRL, Key::Tab) {
-                Some(1)
-            } else {
-                None
-            }
-        });
-        if let Some(step) = step
-            && let Some(tab) = app.adjacent_conversation_tab(step)
-        {
-            app.actions
-                .push(Action::SwitchAccount(crate::model::AccountId(tab.account)));
-            app.actions.push(Action::OpenChat(tab.chat));
-        }
-    }
+    crate::shortcuts::handle(app, ctx);
     if app.camera.is_some() {
         camera_keys(app, ctx);
         return;
@@ -141,7 +117,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 Action::LockApp,
             );
         }
-        key(Modifiers::COMMAND, Key::K, Action::FocusSearch);
+
         if let Some(next_account) = next_account {
             key(Modifiers::COMMAND | Modifiers::SHIFT, Key::A, next_account);
         }
@@ -158,16 +134,6 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 Key::Questionmark,
                 Action::ShowDialog(Dialog::Shortcuts),
             );
-        }
-        if app.chat_view()
-            && app.open_chat.is_some()
-            && app.dialog.is_none()
-            && !app.show_update
-            && app.picker.is_none()
-            && app.reaction_target.is_none()
-            && app.recording.is_none()
-        {
-            key(Modifiers::COMMAND, Key::L, Action::FocusComposer);
         }
         if let Some(archive) = archive {
             key(Modifiers::COMMAND, Key::E, archive);

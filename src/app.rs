@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 mod cache;
+mod desktop;
 pub mod conversation_state;
 mod conversation_windows;
 mod split;
@@ -515,6 +516,9 @@ pub struct App {
     conversation_windows: conversation_windows::Runtime,
     ui_request_sequence: u64,
     cache_policy_at: Option<Instant>,
+    global_hotkey: Option<crate::global_hotkey::GlobalHotkey>,
+    global_shortcut_applied: String,
+    pub global_shortcut_error: Option<String>,
     pub dirs: AppDirs,
     pub settings: Settings,
     /// Writes settings and the account roster on a thread of its own, so
@@ -1923,6 +1927,9 @@ impl App {
             conversation_windows: Default::default(),
             ui_request_sequence: 0,
             cache_policy_at: None,
+            global_hotkey: None,
+            global_shortcut_applied: String::new(),
+            global_shortcut_error: None,
             tray: None,
             tray_allowed: false,
             tray_failed: false,
@@ -2943,6 +2950,8 @@ impl App {
 
     /// Initializes a newly created window.
     pub fn attach(&mut self, ctx: &egui::Context) {
+        if self.settings.main_window_always_on_top { ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::AlwaysOnTop)); }
+
         // Texture handles belong to the window's egui context. Keep the
         // underlying pictures and recreate handles for the new window.
         self.call_local_texture = None;
@@ -8494,6 +8503,29 @@ impl App {
                     self.conversation_windows.dirty = true;
                 }
             }
+            Action::ShowCommandPalette => self.dialog = Some(Dialog::CommandPalette),
+            Action::ToggleWindowPin => {
+                if ctx.viewport_id() != egui::ViewportId::ROOT
+                    && let Some(key) = self.conversation_windows.context.clone() {
+                    self.conversation_windows.pin_requests.push(key);
+                } else {
+                    self.settings.main_window_always_on_top = !self.settings.main_window_always_on_top;
+                    self.mark_settings_dirty();
+                    ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::WindowLevel(
+                        if self.settings.main_window_always_on_top { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal }));
+                }
+            }
+            Action::SaveLocalSearch(query) => {
+                let query = query.trim().to_owned();
+                if !query.is_empty() && !self.account().settings.saved_searches.contains(&query) {
+                    self.accounts[self.active].settings.saved_searches.push(query);
+                    self.accounts[self.active].settings_dirty = true;
+                }
+            }
+            Action::RemoveLocalSearch(query) => {
+                self.accounts[self.active].settings.saved_searches.retain(|saved| saved != &query);
+                self.accounts[self.active].settings_dirty = true;
+            }
             Action::OpenLocalBookmarks => {
                 let request = self.next_view_request();
                 self.local_bookmarks_request = request;
@@ -11892,6 +11924,7 @@ impl App {
     /// Processes app state shared by windowed and headless modes.
     pub fn background_frame(&mut self, ctx: &egui::Context) {
         self.maintain_media_cache(ctx);
+        self.poll_global_shortcut(ctx);
         // Events are drained before frame_ui observes focus. Losing focus in
         // this frame must take effect before an incoming chat update can read it.
         if self.window_hidden || ctx.input(|input| input.viewport().focused) == Some(false) {

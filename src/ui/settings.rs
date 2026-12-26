@@ -991,8 +991,41 @@ fn sections(app: &App) -> Vec<Section> {
             }
         },
     );
+    let mut keyboard = Section::new("Keyboard shortcuts".into());
+    keyboard.block(vec!["Customize shortcuts".into(), "Global shortcut".into()], |ui, app| {
+        let mut changed = false;
+        for binding in &mut app.settings.shortcut_bindings {
+            ui.horizontal(|ui| {
+                ui.label(binding.command.label());
+                changed |= ui.text_edit_singleline(&mut binding.chord).changed();
+                if !binding.chord.is_empty() && crate::shortcuts::parse(&binding.chord).is_none() {
+                    ui.colored_label(app.palette.danger, "Invalid shortcut");
+                }
+            });
+        }
+        if ui.button("Restore default shortcuts").clicked() {
+            app.settings.shortcut_bindings = crate::shortcuts::defaults(); changed = true;
+        }
+        if cfg!(windows) {
+            ui.separator(); ui.label("Global shortcut to show Alam Talk (optional)");
+            let id = crate::ui::ids::unique("global-shortcut-draft");
+            let mut text = ui.ctx().data(|data| data.get_temp::<String>(id)).unwrap_or_else(|| app.settings.global_shortcut.clone());
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut text).hint_text("Ctrl+Shift+Space"));
+                if ui.button("Apply").clicked() { app.settings.global_shortcut = text.trim().into(); changed = true; }
+                if ui.button("Disable").clicked() { text.clear(); app.settings.global_shortcut.clear(); changed = true; }
+            });
+            ui.ctx().data_mut(|data| data.insert_temp(id, text));
+            if let Some(error) = &app.global_shortcut_error { ui.colored_label(app.palette.danger, error); }
+        }
+        if changed { app.actions.push(Action::SettingsChanged); }
+    });
+    workspace.row("Command palette", "Quick conversation switching, saved searches and workspace commands.", |ui, app| {
+        if ui.button("Open commands").clicked() { app.actions.push(Action::ShowCommandPalette); }
+    });
     vec![
         appearance,
+        keyboard,
         workspace,
         chats,
         notifications,

@@ -32,9 +32,72 @@ const PREVIEW_SHARE: f32 = 0.24;
 /// because the picture is not themed.
 const VIDEO_SCRIM: Color32 = Color32::from_black_alpha(150);
 
-/// Draws the call surface over the window, when a call wants the screen.
-/// A call the reader stepped away from is drawn by [`strip`] instead.
+/// Whether the call surface has its own native Windows viewport.
+pub fn separate_window(ctx: &egui::Context) -> bool {
+    cfg!(windows) && !ctx.embed_viewports()
+}
+
+/// Legacy embedded surface used by headless tests and other platforms.
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    show_in_rect(app, ctx, ctx.content_rect());
+}
+
+/// One call window over the existing account engine. Closing the window hides
+/// the surface and leaves the call controls available through the main strip.
+pub fn show_window(app: &mut App, ctx: &egui::Context) {
+    if !separate_window(ctx) {
+        show(app, ctx);
+        return;
+    }
+    let Some(call) = app.call.as_ref() else {
+        return;
+    };
+    if app.call_surface_hidden {
+        return;
+    }
+    let generation = call.generation;
+    let pin_id = egui::Id::unique(("alamtalk-call-pin", generation));
+    let pinned = ctx.data(|data| data.get_temp::<bool>(pin_id).unwrap_or(false));
+    let title = format!("{} | AlamTalk", app.call_name());
+    let level = if pinned {
+        egui::WindowLevel::AlwaysOnTop
+    } else {
+        egui::WindowLevel::Normal
+    };
+    ctx.show_viewport_immediate(
+        egui::ViewportId::from_hash_of(("alamtalk-call", generation)),
+        egui::ViewportBuilder::default()
+            .with_title(title)
+            .with_inner_size([880.0, 620.0])
+            .with_min_inner_size([360.0, 360.0])
+            .with_window_level(level),
+        |ui, _class| {
+            let ctx = ui.ctx().clone();
+            if ctx.input(|input| input.viewport().close_requested()) {
+                app.actions.push(Action::LeaveCallSurface);
+                return;
+            }
+            egui::Panel::top("call-window-toolbar")
+                .show_separator_line(false)
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        let mut pinned = pinned;
+                        if ui.checkbox(&mut pinned, "Always on top").changed() {
+                            ctx.data_mut(|data| data.insert_temp(pin_id, pinned));
+                            ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(if pinned {
+                                egui::WindowLevel::AlwaysOnTop
+                            } else {
+                                egui::WindowLevel::Normal
+                            }));
+                        }
+                    });
+                });
+            show_in_rect(app, &ctx, ui.available_rect_before_wrap());
+        },
+    );
+}
+
+fn show_in_rect(app: &mut App, ctx: &egui::Context, screen: Rect) {
     let Some(call) = app.call.clone() else {
         return;
     };
@@ -48,7 +111,6 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let me = app.call_self();
     let caller = app.call_caller_name();
     // The whole window, minus the strip macOS keeps for the traffic lights.
-    let screen = ctx.content_rect();
     let screen = screen.with_min_y(screen.top() + theme::titlebar_inset(ctx));
     egui::Area::new(egui::Id::unique(SURFACE))
         .order(egui::Order::Foreground)

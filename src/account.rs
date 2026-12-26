@@ -48,6 +48,9 @@ pub struct Account {
     pub(crate) prefetch_sent: Option<(bool, Option<ChatId>)>,
     pub scroll_chat_into_view: Option<ChatId>,
     pub drafts: HashMap<ChatId, String>,
+    /// Startup hydration must finish before an untouched empty view can clear a draft.
+    pub(crate) drafts_loaded: bool,
+    pub(crate) draft_edits: HashSet<ChatId>,
     /// Whether the open chat had a draft when opened. Keep its list priority
     /// stable while the reader types, clears, or sends that draft.
     pub(crate) open_draft_priority: bool,
@@ -261,6 +264,8 @@ impl Account {
             prefetch_sent: None,
             scroll_chat_into_view: None,
             drafts: HashMap::new(),
+            drafts_loaded: cfg!(test),
+            draft_edits: HashSet::new(),
             open_draft_priority: false,
             storage_stats: None,
             storage_token: 0,

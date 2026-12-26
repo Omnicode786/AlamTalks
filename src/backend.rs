@@ -901,10 +901,11 @@ pub enum Command {
         dir: PathBuf,
     },
     /// Chooses a picture to make a sticker from.
-    PickStickerPicture,
+    PickStickerPicture { request: u64 },
     /// Internal: the chosen picture, its size, and whether it has see-through
     /// pixels; or an empty error when the choice was cancelled.
     StickerPicturePicked {
+        request: u64,
         result: Result<(PathBuf, u32, u32, bool), String>,
     },
     /// Makes a sticker from a picture, then adds it to favorites or, with a
@@ -1559,6 +1560,7 @@ pub enum Event {
     /// A picture chosen for the sticker maker: its file, size, and whether it
     /// has see-through pixels.
     StickerPicture {
+        request: u64,
         path: PathBuf,
         width: u32,
         height: u32,

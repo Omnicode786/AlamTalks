@@ -153,6 +153,7 @@ pub struct ConversationUiState {
     pub(super) picture_origins:
         std::collections::HashMap<AttachmentId, crate::model::PictureOrigin>,
     pub(super) picture_texture: Option<(usize, egui::TextureHandle)>,
+    pub(super) sticker_picture_request: Option<u64>,
     pub(super) sticker_draft: Option<crate::model::StickerDraft>,
     pub(super) sticker_preview: Option<(StickerPack, String)>,
     pub(super) sticker_preview_pending: bool,
@@ -311,6 +312,7 @@ impl ConversationUiState {
             picture_applying: Default::default(),
             picture_origins: Default::default(),
             picture_texture: None,
+            sticker_picture_request: None,
             sticker_draft: None,
             sticker_preview: None,
             sticker_preview_pending: false,
@@ -527,6 +529,7 @@ impl ConversationUiState {
         std::mem::swap(&mut self.picture_applying, &mut app.picture_applying);
         std::mem::swap(&mut self.picture_origins, &mut app.picture_origins);
         std::mem::swap(&mut self.picture_texture, &mut app.picture_texture);
+        std::mem::swap(&mut self.sticker_picture_request, &mut app.sticker_picture_request);
         std::mem::swap(&mut self.sticker_draft, &mut app.sticker_draft);
         std::mem::swap(&mut self.sticker_preview, &mut app.sticker_preview);
         std::mem::swap(

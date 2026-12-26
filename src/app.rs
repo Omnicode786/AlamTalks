@@ -792,6 +792,7 @@ pub struct App {
     /// Text in the "New pack" field.
     pub sticker_pack_name: String,
     /// The picture being made into a sticker.
+    pub(crate) sticker_picture_request: Option<u64>,
     pub sticker_draft: Option<crate::model::StickerDraft>,
     /// The camera, while it is open to take a photo.
     pub camera: Option<crate::camera::Viewfinder>,
@@ -1825,6 +1826,7 @@ impl App {
             sticker_pack_created: None,
             sticker_preview: None,
             sticker_preview_pending: false,
+            sticker_picture_request: None,
             sticker_draft: None,
             camera: None,
             camera_chat: None,
@@ -4516,9 +4518,11 @@ impl App {
                 }
             }
             Event::Drafts(drafts) => {
+                self.drafts_loaded = true;
                 // Unsent text stored by an earlier session. Text typed in
                 // this session wins over the stored copy.
                 for (chat, text) in drafts {
+                    if self.draft_edits.contains(&chat) { continue; }
                     if self.restore_detached_draft(&chat, &text) {
                         continue;
                     }
@@ -5520,11 +5524,14 @@ impl App {
                 self.handle_clipboard_image(result, write_clipboard_image);
             }
             Event::StickerPicture {
+                request,
                 path,
                 width,
                 height,
                 transparent,
             } => {
+                if self.sticker_picture_request != Some(request) { return; }
+                self.sticker_picture_request = None;
                 self.sticker_draft = Some(crate::model::StickerDraft {
                     source: path,
                     width,
@@ -6711,6 +6718,9 @@ impl App {
     /// Mirrors a chat's draft into the encrypted archive, so unsent text
     /// survives a restart. An empty text clears the stored row.
     fn store_draft(&self, chat: &str, text: &str) {
+        if !self.drafts_loaded && text.is_empty() && !self.draft_edits.contains(chat) {
+            return;
+        }
         self.backend.send(Command::SaveDraft {
             chat: chat.to_owned(),
             text: text.to_owned(),
@@ -7421,6 +7431,7 @@ impl App {
 
     /// Updates typing state after composer changes.
     pub fn note_keystroke(&mut self) {
+        if let Some(chat) = self.open_chat.clone() { self.draft_edits.insert(chat); }
         self.last_keystroke = Some(Instant::now());
         if !self.composing
             && self.account().settings.send_typing
@@ -10002,7 +10013,9 @@ impl App {
                 }
             }
             Action::PickStickerPicture => {
-                self.backend.send(Command::PickStickerPicture);
+                let request = self.next_view_request();
+                self.sticker_picture_request = Some(request);
+                self.backend.send(Command::PickStickerPicture { request });
             }
             Action::MakeSticker { send } => {
                 if let Some(draft) = self.sticker_draft.take() {
@@ -14125,6 +14138,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn untouched_startup_view_cannot_erase_archive_draft_before_hydration() {
+        let mut app = app();
+        app.backend.record_demo_commands();
+        app.drafts_loaded = false;
+        app.open_chat = Some("draft@example.test".into());
+        app.composer.clear();
+        app.flush_open_draft();
+        assert!(!app.backend.take_demo_commands().iter().any(|command| matches!(command,
+            Command::SaveDraft { .. })));
+        app.apply_backend_event(Event::Drafts(vec![("draft@example.test".into(), "Recovered".into())]), true);
+        assert_eq!(app.composer, "Recovered");
+    }
+
+    #[test]
+    fn clearing_draft_before_hydration_does_not_resurrect_old_text() {
+        let mut app = app();
+        app.drafts_loaded = false;
+        app.open_chat = Some("draft@example.test".into());
+        app.composer = "Changed".into();
+        app.note_keystroke();
+        app.composer.clear();
+        app.note_keystroke();
+        app.apply_backend_event(Event::Drafts(vec![("draft@example.test".into(), "Old".into())]), true);
+        assert!(app.composer.is_empty());
+        assert!(!app.drafts.contains_key("draft@example.test"));
+    }
+
+    #[test]
     fn detached_chat_returns_its_view_and_draft_to_main_without_replacing_the_backend() {
         let root = tempfile::tempdir().unwrap();
         let (mut app, _events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -16109,8 +16150,10 @@ mod tests {
                 name: None,
             })
             .unwrap();
+        app.sticker_picture_request = Some(73);
         events
             .send(Event::StickerPicture {
+                request: 73,
                 path: PathBuf::from("synthetic-sticker.png"),
                 width: 32,
                 height: 32,

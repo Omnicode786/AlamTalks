@@ -1,8 +1,12 @@
 name: AlamTalk Windows
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      implementation_complete:
+        description: All requested implementation work has been reviewed against RELEASE-CHECKLIST.md
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -12,6 +16,7 @@ env:
   CARGO_TERM_COLOR: always
 jobs:
   windows:
+    if: inputs.implementation_complete
     runs-on: windows-latest
     timeout-minutes: 120
     steps:

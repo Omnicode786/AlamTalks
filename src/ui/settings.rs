@@ -981,9 +981,15 @@ fn sections(app: &App) -> Vec<Section> {
         }
         if changed { app.actions.push(Action::SettingsChanged); }
     });
-    workspace.row("Local bookmarks", "Find saved messages, documents, media and links without synchronizing them to WhatsApp.", |ui, app| {
-        if ui.button("Open bookmarks").clicked() { app.actions.push(Action::OpenLocalBookmarks); }
-    });
+    workspace.row(
+        "Local bookmarks",
+        "Find saved messages, documents, media and links without synchronizing them to WhatsApp.",
+        |ui, app| {
+            if ui.button("Open bookmarks").clicked() {
+                app.actions.push(Action::OpenLocalBookmarks);
+            }
+        },
+    );
     vec![
         appearance,
         workspace,

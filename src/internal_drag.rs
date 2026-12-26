@@ -331,7 +331,7 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
         app.palette.secondary,
     );
     let icon = egui::Rect::from_min_size(rect.min + egui::vec2(8.0, 10.0), egui::vec2(36.0, 36.0));
-    let mut overlay = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(icon));
+    let overlay = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(icon));
     if let Some(bytes) = &drag.payload.thumbnail {
         let uri = format!("bytes://alamtalk-drag-{:p}.jpg", Arc::as_ptr(&drag.payload));
         crate::image_cache::include(ui.ctx(), &uri, bytes);

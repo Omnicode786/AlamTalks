@@ -23874,12 +23874,12 @@ mod tests {
     }
 
     #[test]
-    fn a_double_click_on_the_text_selects_the_word_without_replying() {
+    fn a_double_click_on_the_text_opens_a_reply() {
         let reply = reply_after_double_click("text", |_, body| {
             let body = body.expect("a text body");
             body.left_center() + egui::vec2(12.0, 0.0)
         });
-        assert_eq!(reply, None);
+        assert_eq!(reply.as_deref(), Some("text"));
     }
 
     #[test]

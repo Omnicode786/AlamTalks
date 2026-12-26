@@ -9540,6 +9540,7 @@ impl App {
             Action::BeginReferenceDrag(items) => {
                 if let Some(payload) = self.reference_payload(items) {
                     crate::internal_drag::begin(ctx, payload);
+                    if self.dialog == Some(Dialog::AttachmentLibrary) { self.dialog = None; }
                 }
             }
             Action::ShowReferenceForward(items) => {

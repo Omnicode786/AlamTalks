@@ -205,6 +205,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bookmarking_never_sends_a_whatsapp_star_and_does_not_duplicate_entries() {
+        let root = tempfile::tempdir().unwrap();
+        let (mut app, _) = App::headless(AppDirs::under(root.path()), Settings::default());
+        app.backend.record_demo_commands();
+        let ctx = egui::Context::default();
+        for _ in 0..2 { app.apply(Action::SetLocalBookmark { chat: "fixture".into(), message: "m1".into(), saved: true }, &ctx); }
+        assert_eq!(app.account().settings.local_bookmarks, vec![("fixture".into(), "m1".into())]);
+        assert!(app.backend.take_demo_commands().is_empty());
+        app.apply(Action::SetLocalBookmark { chat: "fixture".into(), message: "m1".into(), saved: false }, &ctx);
+        assert!(app.account().settings.local_bookmarks.is_empty());
+    }
+
+    #[test]
     fn tabs_preserve_full_composer_ownership_and_pinned_tabs_require_unpinning() {
         let root = tempfile::tempdir().unwrap();
         let (mut app, _) = App::headless(AppDirs::under(root.path()), Settings::default());

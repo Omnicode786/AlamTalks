@@ -129,6 +129,9 @@ pub struct Account {
     /// Starred messages, newest star first, and whether the left panel lists
     /// them instead of the chats.
     pub starred: Vec<crate::archive::Starred>,
+    pub local_bookmark_messages: Vec<Message>,
+    pub local_bookmarks_request: u64,
+    pub local_bookmarks_loading: bool,
     pub show_starred: bool,
     /// Ids of the starred messages of each chat, for the mark in the
     /// conversation. Filled when a chat opens and on every confirmed star.
@@ -319,6 +322,9 @@ impl Account {
             call_filter,
             labels: Vec::new(),
             starred: Vec::new(),
+            local_bookmark_messages: Vec::new(),
+            local_bookmarks_request: 0,
+            local_bookmarks_loading: false,
             show_starred: false,
             stars: HashMap::new(),
             pins: HashMap::new(),

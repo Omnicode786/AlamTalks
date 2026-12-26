@@ -4585,6 +4585,12 @@ impl App {
                     self.backend.send(Command::LoadStarred);
                 }
             }
+            Event::LocalBookmarks { messages, request } => {
+                if self.local_bookmarks_request == request {
+                    self.local_bookmarks_loading = false;
+                    self.local_bookmark_messages = messages;
+                }
+            }
             Event::StarredList(list) => self.starred = list,
             Event::Pins { chat, items } => {
                 // A pin carries the message's own words, so a locked chat
@@ -8461,6 +8467,21 @@ impl App {
             Action::CloseSplit => self.close_split(),
             Action::SetSplitAxis(axis) => {
                 if let Some(split) = &mut self.conversation_windows.split { split.axis = axis; self.conversation_windows.dirty = true; }
+            }
+            Action::OpenLocalBookmarks => {
+                let request = self.next_view_request();
+                self.local_bookmarks_request = request;
+                self.local_bookmarks_loading = true;
+                self.dialog = Some(Dialog::LocalBookmarks);
+                self.backend.send(Command::LoadLocalBookmarks { entries: self.account().settings.local_bookmarks.clone(), request });
+            }
+            Action::SetLocalBookmark { chat, message, saved } => {
+                let settings = &mut self.accounts[self.active].settings;
+                settings.local_bookmarks.retain(|entry| entry != &(chat.clone(), message.clone()));
+                if saved { settings.local_bookmarks.insert(0, (chat.clone(), message.clone())); }
+                self.accounts[self.active].settings_dirty = true;
+                if !saved { self.local_bookmark_messages.retain(|entry| entry.chat != chat || entry.id != message); }
+                self.toast(if saved { "Saved to local bookmarks".into() } else { "Local bookmark removed".into() });
             }
             Action::OpenConversationTab(id) => {
                 self.settings.tabbed_conversations = true;

@@ -163,6 +163,10 @@ impl App {
 
     pub(super) fn return_conversation_to_main(&mut self, chat: &str) -> bool {
         let key = self.conversation_key(chat);
+        if self.conversation_windows.split.as_ref().is_some_and(|split| split.key == key) {
+            self.conversation_windows.split = None;
+            self.conversation_windows.split_regions.clear();
+        }
         if self
             .conversation_windows
             .windows
@@ -407,7 +411,14 @@ impl App {
                                         ),
                                     );
                                 }
-                                if ui.button("Return to main window").clicked() {
+                                if ui.checkbox(&mut window.placement.compact, "Compact").changed() {
+                                let size = if window.placement.compact { egui::vec2(360.0, 480.0) } else { egui::vec2(520.0, 700.0) };
+                                child_ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+                                app.conversation_windows.dirty = true;
+                            }
+                            let dock = ui.add(egui::Button::new("Drag to dock").sense(egui::Sense::drag()));
+                            dock.dnd_set_drag_payload(key.clone());
+                            if ui.button("Return to main window").clicked() {
                                     app.actions
                                         .push(Action::ReturnConversationToMain(key.chat.clone()));
                                 }

@@ -140,6 +140,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     toasts(app, ctx);
     focus_ring(app, ctx);
     announce(app, ctx);
+    tabs::finish_drag(app, ctx);
     window_chrome(app, ui);
 }
 

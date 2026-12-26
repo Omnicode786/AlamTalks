@@ -6697,6 +6697,10 @@ fn natural_text_width(ui: &egui::Ui, view: &View<'_>, message: &Message, cap: f3
         .map(|row| row.row.size.x)
         .fold(0.0, f32::max);
     let last = laid.galley.rows.last().map_or(0.0, |row| row.row.size.x);
+    if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, "Bookmark locally") {
+        actions.push(Action::SetLocalBookmark { chat: chat.clone(), message: message.id.clone(), saved: true });
+        ui.close();
+    }
     let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
     let pinned = view.pins.is_some_and(|ids| ids.contains(&message.id));
     let reserve = footer_width(ui, view.locale, message, starred, pinned);
@@ -8233,6 +8237,10 @@ fn context_menu(
             chat: chat.clone(),
             message: message.id.clone(),
         });
+    }
+    if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, "Bookmark locally") {
+        actions.push(Action::SetLocalBookmark { chat: chat.clone(), message: message.id.clone(), saved: true });
+        ui.close();
     }
     let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
     let star_label = if starred {
@@ -10055,7 +10063,11 @@ fn album_tile(
             }
         }
         if not_sent(message) {
-            let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
+            if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, "Bookmark locally") {
+        actions.push(Action::SetLocalBookmark { chat: chat.clone(), message: message.id.clone(), saved: true });
+        ui.close();
+    }
+    let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
             let pinned = view.pins.is_some_and(|ids| ids.contains(&message.id));
             footer_over_picture(ui, view, message, rect, starred, pinned, actions);
         }

@@ -972,6 +972,9 @@ fn sections(app: &App) -> Vec<Section> {
         "Keep conversations as tabs with independent drafts, replies and scroll positions.",
         |settings| &mut settings.tabbed_conversations,
     );
+    workspace.row("Local bookmarks", "Find saved messages, documents, media and links without synchronizing them to WhatsApp.", |ui, app| {
+        if ui.button("Open bookmarks").clicked() { app.actions.push(Action::OpenLocalBookmarks); }
+    });
     vec![
         appearance,
         workspace,

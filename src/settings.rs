@@ -957,6 +957,7 @@ impl Settings {
 #[serde(default)]
 pub struct AccountSettings {
     pub local_pins: crate::local_pins::LocalPins,
+    pub local_bookmarks: Vec<(String, String)>,
     pub send_read_receipts: bool,
     pub send_typing: bool,
     #[serde(alias = "auto_download_images")]
@@ -984,6 +985,7 @@ impl Default for AccountSettings {
     fn default() -> Self {
         Self {
             local_pins: Default::default(),
+            local_bookmarks: Vec::new(),
             send_read_receipts: true,
             send_typing: true,
             auto_download: true,
@@ -1003,6 +1005,7 @@ impl AccountSettings {
     pub fn from_legacy(settings: &Settings) -> Self {
         Self {
             local_pins: Default::default(),
+            local_bookmarks: Vec::new(),
             send_read_receipts: settings.send_read_receipts,
             send_typing: settings.send_typing,
             auto_download: settings.auto_download,

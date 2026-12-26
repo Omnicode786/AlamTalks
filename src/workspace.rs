@@ -14,6 +14,8 @@ pub struct WindowPlacement {
     pub position: Option<[f32; 2]>,
     pub size: Option<[f32; 2]>,
     pub always_on_top: bool,
+    #[serde(default)]
+    pub compact: bool,
 }
 
 impl WindowPlacement {
@@ -268,6 +270,7 @@ mod tests {
             position: Some([-9000.0, f32::NAN]),
             size: Some([2000.0, f32::INFINITY]),
             always_on_top: true,
+            compact: false,
         };
         placement.fit_work_area([0.0, 0.0], [1280.0, 720.0]);
         assert_eq!(placement.position, Some([0.0, 0.0]));

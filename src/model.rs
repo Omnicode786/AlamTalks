@@ -2725,6 +2725,7 @@ pub struct InfoPanel {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Dialog {
+    LocalBookmarks,
     Shortcuts,
     About,
     ConfirmUnlink,
@@ -2983,6 +2984,8 @@ pub enum Action {
     SplitConversation(ChatId, crate::workspace::SplitAxis),
     CloseSplit,
     SetSplitAxis(crate::workspace::SplitAxis),
+    OpenLocalBookmarks,
+    SetLocalBookmark { chat: ChatId, message: String, saved: bool },
     OpenConversationTab(ChatId),
     CloseConversationTab(crate::workspace::ConversationKey),
     SetConversationTabPinned(crate::workspace::ConversationKey, bool),

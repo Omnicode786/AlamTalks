@@ -25,6 +25,7 @@ pub mod login;
 pub mod look;
 pub mod menu;
 pub mod message_info;
+mod media_selection;
 pub mod new_group;
 pub(crate) mod overlay;
 pub mod pane;

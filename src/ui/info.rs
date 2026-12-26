@@ -1533,7 +1533,7 @@ fn media_row(app: &mut App, ui: &mut egui::Ui, chat: &str, overlay: bool) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             for (index, message) in media.media.iter().take(3).enumerate() {
-                let (rect, response) = ui.allocate_exact_size(Vec2::splat(cell), Sense::click());
+                let (rect, response) = ui.allocate_exact_size(Vec2::splat(cell), Sense::click_and_drag());
                 media_cell(
                     app,
                     ui,
@@ -1637,6 +1637,12 @@ fn media_view(app: &mut App, ui: &mut egui::Ui, chat: &str, tab: MediaTab, overl
             if cut {
                 truncated_note(app, ui);
             }
+            let scope = format!("{}:{tab:?}", media.chat);
+            let rows = match tab { MediaTab::Media => &media.media, MediaTab::Docs => &media.docs, MediaTab::Links => &media.media };
+            if tab != MediaTab::Links {
+                let actions = super::media_selection::toolbar(ui, &app.account().id, &scope, rows, palette);
+                app.actions.extend(actions);
+            }
             match tab {
                 MediaTab::Media => media_grid(app, ui, media, &uris, overlay),
                 MediaTab::Docs => docs_list(app, ui, media, overlay),
@@ -1709,6 +1715,9 @@ fn media_grid(
                         };
                         let (rect, response) =
                             ui.allocate_exact_size(Vec2::splat(cell), Sense::click());
+                        let mut selected_actions = Vec::new();
+                        let handled = super::media_selection::item(ui, (&app.account().id, &format!("{}:{:?}", listing.chat, MediaTab::Media)), &listing.media, index, &response, &mut selected_actions, app.palette);
+                        let before = app.actions.len();
                         media_cell(
                             app,
                             ui,
@@ -1718,6 +1727,8 @@ fn media_grid(
                             uris.get(index).map(String::as_str),
                             overlay,
                         );
+                        if handled { app.actions.truncate(before); }
+                        app.actions.extend(selected_actions);
                     }
                 });
             }
@@ -1864,7 +1875,8 @@ fn docs_list(app: &mut App, ui: &mut egui::Ui, listing: &ChatMedia, overlay: boo
         .id_salt(("info-docs", listing.chat.as_str()))
         .auto_shrink([false, false])
         .show_rows(ui, ROW_HEIGHT, listing.docs.len(), |ui, range| {
-            for message in &listing.docs[range] {
+            for index in range {
+                let message = &listing.docs[index];
                 let Content::Document {
                     media,
                     file_name,
@@ -1878,9 +1890,12 @@ fn docs_list(app: &mut App, ui: &mut egui::Ui, listing: &ChatMedia, overlay: boo
                 detail.extend(super::conversation::page_count(app.locale, *pages));
                 detail.push(crate::util::bytes(media.size));
                 detail.push(crate::util::chat_stamp(app.locale, message.timestamp));
-                if item_row(app, ui, Icon::FileText, file_name, &detail.join(" · ")).clicked() {
-                    go_to(app, message, overlay);
-                }
+                let response = item_row(app, ui, Icon::FileText, file_name, &detail.join(" · "));
+                let response = response.interact(Sense::click_and_drag());
+                let mut actions = Vec::new();
+                let handled = super::media_selection::item(ui, (&app.account().id, &format!("{}:{:?}", listing.chat, MediaTab::Docs)), &listing.docs, index, &response, &mut actions, palette);
+                app.actions.extend(actions);
+                if response.clicked() && !handled { go_to(app, message, overlay); }
             }
         });
 }

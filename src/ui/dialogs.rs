@@ -2690,8 +2690,10 @@ fn attachment_library(app: &mut App, ui: &mut egui::Ui) {
     if app.attachment_library_loading {
         ui.spinner();
     }
-    let rows = &app.attachment_library;
-    let mut actions = Vec::new();
+    let mut rows = std::mem::take(&mut app.attachment_library);
+    rows.retain(|row| app.chat(&row.chat).is_some_and(|chat| !chat.locked));
+    let account = app.account().id.clone();
+    let mut actions = super::media_selection::toolbar(ui, &account, "library", &rows, app.palette);
     egui::ScrollArea::vertical()
         .max_height(400.0)
         .id_salt("attachment-library-rows")
@@ -2722,7 +2724,8 @@ fn attachment_library(app: &mut App, ui: &mut egui::Ui) {
                             });
                         }
                     });
-                    ui.add(egui::Label::new(message.summary_in(app.locale)).truncate());
+                    let response = ui.add(egui::Label::new(message.summary_in(app.locale)).truncate().sense(egui::Sense::click_and_drag()));
+                    super::media_selection::item(ui, (&account, "library"), &rows, index, &response, &mut actions, app.palette);
                     ui.separator();
                 });
             }
@@ -2741,6 +2744,7 @@ fn attachment_library(app: &mut App, ui: &mut egui::Ui) {
             more: true,
         });
     }
+    app.attachment_library = rows;
     app.actions.extend(actions);
     if ui.button("Close").clicked() {
         app.actions.push(Action::CloseDialog);

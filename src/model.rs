@@ -3316,6 +3316,8 @@ pub enum Action {
         chat: ChatId,
         message: String,
     },
+    BeginReferenceDrag(Vec<crate::internal_drag::Reference>),
+    ShowReferenceForward(Vec<crate::internal_drag::Reference>),
     DropMessages {
         payload: std::sync::Arc<crate::internal_drag::Payload>,
         chat: ChatId,

@@ -1248,16 +1248,38 @@ fn newest_device_preferences(
     })
 }
 
-/// The next command: those queued before the link started come first, in their order.
+/// Outgoing text can pass read-only background requests, never a state change.
+/// Take at most 64 commands, so a producer cannot keep this turn from yielding.
 async fn next_command(
     early: &mut VecDeque<Command>,
     inbox: &mut mpsc::UnboundedReceiver<Command>,
+    promoted: &mut bool,
 ) -> Option<Command> {
+    for _ in 0..64 {
+        match inbox.try_recv() { Ok(command) => early.push_back(command), Err(_) => break }
+    }
+    let background = |command: &Command| matches!(command,
+        Command::SearchMessages { .. } | Command::SearchChatMessages { .. }
+        | Command::LoadChat { .. } | Command::LoadChatMedia { .. }
+        | Command::LoadAttachmentLibrary { .. } | Command::LoadStarred
+        | Command::LoadLocalBookmarks { .. } | Command::LoadPins(_)
+        | Command::Download { .. } | Command::DownloadMotion { .. }
+    );
+    let index = early.iter().position(|command| !background(command));
+    if let Some(index) = index && matches!(early[index], Command::SendText { .. }) {
+        // Once promoted, a text send is followed by the oldest request on
+        // the next turn. The marker is not application/protocol state.
+        if !std::mem::replace(promoted, true) {
+            return early.remove(index);
+        }
+    }
+    *promoted = false;
     match early.pop_front() {
         Some(command) => Some(command),
         None => inbox.recv().await,
     }
 }
+
 
 /// Runs the protocol worker, receiving commands and waking the interface for emitted events.
 pub async fn run(
@@ -1329,6 +1351,7 @@ pub async fn run(
     // Commands sent while the archive opened stay queued in their order, but the devices picked in
     // Settings apply before the link starts: a call can ring before the queue is read.
     let mut early: VecDeque<Command> = std::iter::from_fn(|| inbox.try_recv().ok()).collect();
+        let mut command_promoted = false;
     if let Some(devices) = newest_device_preferences(&early) {
         preferred_devices = devices;
     }
@@ -1557,7 +1580,7 @@ pub async fn run(
             .as_ref()
             .and_then(|runtime| runtime.frames.clone());
         tokio::select! {
-            command = next_command(&mut early, &mut inbox) => {
+            command = next_command(&mut early, &mut inbox, &mut command_promoted) => {
                 match command {
                     Some(Command::Shutdown) | None => break,
                     Some(Command::SearchMessages { query }) => {
@@ -1721,7 +1744,7 @@ impl Worker {
 /// The most runtime events that commit their archive writes together, and
 /// the longest a batch keeps the interface's commands waiting.
 const EVENT_BATCH: usize = 500;
-const EVENT_BATCH_TIME: Duration = Duration::from_millis(250);
+const EVENT_BATCH_TIME: Duration = Duration::from_millis(8);
 
 enum RuntimeEvent {
     /// A callback from a connection's event handler, under the session that
@@ -9772,11 +9795,14 @@ impl Worker {
                 let events = self.events.clone();
                 let waker = self.waker.clone();
                 tokio::task::spawn_blocking(move || {
+                    let mut last_progress = std::time::Instant::now() - std::time::Duration::from_secs(1);
                     let result = crate::updates::updater()
                         .and_then(|updater| {
                             updater
                                 .with_source(source)
                                 .download(&release, |received, total| {
+                                    if last_progress.elapsed() < std::time::Duration::from_millis(100) && (total == 0 || received < total) { return; }
+                                    last_progress = std::time::Instant::now();
                                     let _ = events.send(Event::UpdateProgress { received, total });
                                     waker.wake();
                                 })
@@ -16975,22 +17001,23 @@ mod tests {
             .send(Command::SetPreferredDevices(newer.clone()))
             .unwrap();
         let mut early: VecDeque<Command> = std::iter::from_fn(|| inbox.try_recv().ok()).collect();
+        let mut command_promoted = false;
         assert_eq!(newest_device_preferences(&early), Some(newer));
         assert!(matches!(
-            next_command(&mut early, &mut inbox).await,
+            next_command(&mut early, &mut inbox, &mut command_promoted).await,
             Some(Command::SetPreferredDevices(_))
         ));
         assert!(matches!(
-            next_command(&mut early, &mut inbox).await,
+            next_command(&mut early, &mut inbox, &mut command_promoted).await,
             Some(Command::Reconnect)
         ));
         assert!(matches!(
-            next_command(&mut early, &mut inbox).await,
+            next_command(&mut early, &mut inbox, &mut command_promoted).await,
             Some(Command::SetPreferredDevices(_))
         ));
         sender.send(Command::Shutdown).unwrap();
         assert!(matches!(
-            next_command(&mut early, &mut inbox).await,
+            next_command(&mut early, &mut inbox, &mut command_promoted).await,
             Some(Command::Shutdown)
         ));
     }

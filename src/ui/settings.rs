@@ -993,9 +993,19 @@ fn sections(app: &App) -> Vec<Section> {
             }
         },
     );
-    files.row("Shared attachment library", "Search media, documents and links across this account's unlocked chats.", |ui, app| {
-        if ui.button("Open library").clicked() { app.actions.push(Action::OpenAttachmentLibrary { query: String::new(), kind: "all".into(), more: false }); }
-    });
+    files.row(
+        "Shared attachment library",
+        "Search media, documents and links across this account's unlocked chats.",
+        |ui, app| {
+            if ui.button("Open library").clicked() {
+                app.actions.push(Action::OpenAttachmentLibrary {
+                    query: String::new(),
+                    kind: "all".into(),
+                    more: false,
+                });
+            }
+        },
+    );
     let mut keyboard = Section::new("Keyboard shortcuts".into());
     keyboard.block(
         vec!["Customize shortcuts".into(), "Global shortcut".into()],

@@ -2986,7 +2986,11 @@ pub enum Action {
     SplitConversation(ChatId, crate::workspace::SplitAxis),
     CloseSplit,
     SetSplitAxis(crate::workspace::SplitAxis),
-    OpenAttachmentLibrary { query: String, kind: String, more: bool },
+    OpenAttachmentLibrary {
+        query: String,
+        kind: String,
+        more: bool,
+    },
     ShowCommandPalette,
     ToggleWindowPin,
     SaveLocalSearch(String),
@@ -3279,7 +3283,10 @@ pub enum Action {
     OpenFile(PathBuf),
     #[cfg(windows)]
     DragFiles(Vec<PathBuf>),
-    PrepareAttachmentDrag { chat: ChatId, message: String },
+    PrepareAttachmentDrag {
+        chat: ChatId,
+        message: String,
+    },
     /// Opens Alam Talk's log, or shows it in its folder when no application
     /// takes it, and says so when neither works.
     OpenLog(PathBuf),

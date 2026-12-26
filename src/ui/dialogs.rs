@@ -38,7 +38,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 Dialog::CommandPalette => {
                     560.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
                 }
-                Dialog::AttachmentLibrary => 620.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0)),
+                Dialog::AttachmentLibrary => {
+                    620.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
+                }
                 Dialog::About => 380.0,
                 Dialog::ConfirmUnlink => 380.0,
                 Dialog::ConfirmRemoveAccount(_) => 380.0,
@@ -2575,38 +2577,83 @@ fn command_palette(app: &mut App, ui: &mut egui::Ui) {
 
 fn attachment_library(app: &mut App, ui: &mut egui::Ui) {
     ui.heading("Shared attachment library");
-    ui.label("Search this account's archived media, documents and links. Locked chats are excluded.");
+    ui.label(
+        "Search this account's archived media, documents and links. Locked chats are excluded.",
+    );
     let id = crate::ui::ids::unique(("attachment-library-filter", app.account().id.as_str()));
-    let (mut query, mut kind) = ui.ctx().data(|data| data.get_temp::<(String, String)>(id))
-        .unwrap_or_else(|| (app.attachment_library_query.clone(), app.attachment_library_kind.clone()));
-    let response = ui.add(egui::TextEdit::singleline(&mut query).hint_text("Message text, filename or document type"));
+    let (mut query, mut kind) = ui
+        .ctx()
+        .data(|data| data.get_temp::<(String, String)>(id))
+        .unwrap_or_else(|| {
+            (
+                app.attachment_library_query.clone(),
+                app.attachment_library_kind.clone(),
+            )
+        });
+    let response = ui.add(
+        egui::TextEdit::singleline(&mut query).hint_text("Message text, filename or document type"),
+    );
     ui.horizontal_wrapped(|ui| {
-        for (value, label) in [("all", "All"), ("image", "Images"), ("video", "Videos"), ("document", "Documents"), ("audio", "Audio"), ("links", "Links")] {
+        for (value, label) in [
+            ("all", "All"),
+            ("image", "Images"),
+            ("video", "Videos"),
+            ("document", "Documents"),
+            ("audio", "Audio"),
+            ("links", "Links"),
+        ] {
             ui.selectable_value(&mut kind, value.to_owned(), label);
         }
     });
-    if (ui.add_enabled(!app.attachment_library_loading, egui::Button::new("Search / refresh")).clicked()
-        || response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))) && !app.attachment_library_loading {
-        app.actions.push(Action::OpenAttachmentLibrary { query: query.clone(), kind: kind.clone(), more: false });
+    if (ui
+        .add_enabled(
+            !app.attachment_library_loading,
+            egui::Button::new("Search / refresh"),
+        )
+        .clicked()
+        || response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)))
+        && !app.attachment_library_loading
+    {
+        app.actions.push(Action::OpenAttachmentLibrary {
+            query: query.clone(),
+            kind: kind.clone(),
+            more: false,
+        });
     }
-    ui.ctx().data_mut(|data| data.insert_temp(id, (query, kind)));
-    if app.attachment_library_loading { ui.spinner(); }
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(id, (query, kind)));
+    if app.attachment_library_loading {
+        ui.spinner();
+    }
     let rows = &app.attachment_library;
     let mut actions = Vec::new();
-    egui::ScrollArea::vertical().max_height(400.0).id_salt("attachment-library-rows")
+    egui::ScrollArea::vertical()
+        .max_height(400.0)
+        .id_salt("attachment-library-rows")
         .show_rows(ui, 72.0, rows.len(), |ui, range| {
             for index in range {
                 let message = &rows[index];
-                if app.chat(&message.chat).is_some_and(|chat| chat.locked) { continue; }
+                if app.chat(&message.chat).is_some_and(|chat| chat.locked) {
+                    continue;
+                }
                 ui.push_id((&message.chat, &message.id), |ui| {
                     ui.horizontal(|ui| {
-                        let title = app.chat(&message.chat).map_or("Conversation", |chat| chat.name.as_str());
+                        let title = app
+                            .chat(&message.chat)
+                            .map_or("Conversation", |chat| chat.name.as_str());
                         if ui.button(title).clicked() {
                             actions.push(Action::CloseDialog);
-                            actions.push(Action::OpenMessage { chat: message.chat.clone(), message: message.id.clone() });
+                            actions.push(Action::OpenMessage {
+                                chat: message.chat.clone(),
+                                message: message.id.clone(),
+                            });
                         }
                         if ui.small_button("Bookmark").clicked() {
-                            actions.push(Action::SetLocalBookmark { chat: message.chat.clone(), message: message.id.clone(), saved: true });
+                            actions.push(Action::SetLocalBookmark {
+                                chat: message.chat.clone(),
+                                message: message.id.clone(),
+                                saved: true,
+                            });
                         }
                     });
                     ui.add(egui::Label::new(message.summary_in(app.locale)).truncate());
@@ -2614,9 +2661,22 @@ fn attachment_library(app: &mut App, ui: &mut egui::Ui) {
                 });
             }
         });
-    if app.attachment_library_more && ui.add_enabled(!app.attachment_library_loading, egui::Button::new("Load more")).clicked() {
-        actions.push(Action::OpenAttachmentLibrary { query: app.attachment_library_query.clone(), kind: app.attachment_library_kind.clone(), more: true });
+    if app.attachment_library_more
+        && ui
+            .add_enabled(
+                !app.attachment_library_loading,
+                egui::Button::new("Load more"),
+            )
+            .clicked()
+    {
+        actions.push(Action::OpenAttachmentLibrary {
+            query: app.attachment_library_query.clone(),
+            kind: app.attachment_library_kind.clone(),
+            more: true,
+        });
     }
     app.actions.extend(actions);
-    if ui.button("Close").clicked() { app.actions.push(Action::CloseDialog); }
+    if ui.button("Close").clicked() {
+        app.actions.push(Action::CloseDialog);
+    }
 }

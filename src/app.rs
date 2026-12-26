@@ -4615,18 +4615,35 @@ impl App {
                     self.local_bookmark_messages = messages;
                 }
             }
-            Event::AttachmentLibrary { result, offset, request } => {
+            Event::AttachmentLibrary {
+                result,
+                offset,
+                request,
+            } => {
                 if self.attachment_library_request == request {
                     self.attachment_library_loading = false;
                     match result {
                         Ok(mut messages) => {
                             self.attachment_library_more = messages.len() > 200;
                             messages.truncate(200);
-                            if offset == 0 { self.attachment_library.clear(); }
-                            let existing: HashSet<_> = self.attachment_library.iter().map(|message| (message.chat.clone(), message.id.clone())).collect();
-                            self.attachment_library.extend(messages.into_iter().filter(|message| !existing.contains(&(message.chat.clone(), message.id.clone()))));
+                            if offset == 0 {
+                                self.attachment_library.clear();
+                            }
+                            let existing: HashSet<_> = self
+                                .attachment_library
+                                .iter()
+                                .map(|message| (message.chat.clone(), message.id.clone()))
+                                .collect();
+                            self.attachment_library.extend(messages.into_iter().filter(
+                                |message| {
+                                    !existing.contains(&(message.chat.clone(), message.id.clone()))
+                                },
+                            ));
                         }
-                        Err(error) => { self.attachment_library_more = false; self.toast_error(error); }
+                        Err(error) => {
+                            self.attachment_library_more = false;
+                            self.toast_error(error);
+                        }
                     }
                 }
             }
@@ -8536,14 +8553,26 @@ impl App {
                 }
             }
             Action::OpenAttachmentLibrary { query, kind, more } => {
-                if self.attachment_library_loading { return; }
+                if self.attachment_library_loading {
+                    return;
+                }
                 let request = self.next_view_request();
-                let offset = if more { self.attachment_library.len() } else { 0 };
+                let offset = if more {
+                    self.attachment_library.len()
+                } else {
+                    0
+                };
                 self.attachment_library_request = request;
                 self.attachment_library_loading = true;
-                self.attachment_library_query = query.clone(); self.attachment_library_kind = kind.clone();
+                self.attachment_library_query = query.clone();
+                self.attachment_library_kind = kind.clone();
                 self.dialog = Some(Dialog::AttachmentLibrary);
-                self.backend.send(Command::LoadAttachmentLibrary { query, kind, offset, request });
+                self.backend.send(Command::LoadAttachmentLibrary {
+                    query,
+                    kind,
+                    offset,
+                    request,
+                });
             }
             Action::ShowCommandPalette => self.dialog = Some(Dialog::CommandPalette),
             Action::ToggleWindowPin => {
@@ -9280,7 +9309,15 @@ impl App {
                 }
             }
             Action::PrepareAttachmentDrag { chat, message } => {
-                self.apply(Action::Download { chat, message, card: None, manual: true }, ctx);
+                self.apply(
+                    Action::Download {
+                        chat,
+                        message,
+                        card: None,
+                        manual: true,
+                    },
+                    ctx,
+                );
                 self.toast("Preparing the attachment. When its download finishes, drag it directly to the destination.".into());
             }
             #[cfg(windows)]
@@ -14433,10 +14470,14 @@ mod tests {
         app.apply(Action::DetachConversation(a.clone()), &ctx);
         app.apply(Action::OpenChat(b.clone()), &ctx);
         app.composer = "draft B".into();
-        events.send(Event::Messages {
-            chat: a.clone(), messages: vec![message(&a, "synthetic-incoming", 1)],
-            older: false, complete: true,
-        }).unwrap();
+        events
+            .send(Event::Messages {
+                chat: a.clone(),
+                messages: vec![message(&a, "synthetic-incoming", 1)],
+                older: false,
+                complete: true,
+            })
+            .unwrap();
         events
             .send(Event::Incoming {
                 chat: a.clone(),

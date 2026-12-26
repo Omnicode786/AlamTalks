@@ -15322,11 +15322,15 @@ const UPLOAD_CANCELLED: &str = "Upload cancelled";
 /// Text sends do not acquire these slots and keep their independent send path.
 async fn upload_slot(uploading: &Uploading) -> Result<tokio::sync::OwnedSemaphorePermit, String> {
     static SLOTS: std::sync::OnceLock<Arc<tokio::sync::Semaphore>> = std::sync::OnceLock::new();
-    let slots = SLOTS.get_or_init(|| Arc::new(tokio::sync::Semaphore::new(2))).clone();
+    let slots = SLOTS
+        .get_or_init(|| Arc::new(tokio::sync::Semaphore::new(2)))
+        .clone();
     let permit = slots.acquire_owned();
     tokio::pin!(permit);
     loop {
-        if uploading.cancelled() { return Err(UPLOAD_CANCELLED.to_owned()); }
+        if uploading.cancelled() {
+            return Err(UPLOAD_CANCELLED.to_owned());
+        }
         tokio::select! {
             permit = &mut permit => {
                 let permit = permit.map_err(|_| "Upload queue closed".to_owned())?;
@@ -17708,8 +17712,12 @@ mod tests {
     }
 
     impl<W: Write> Write for SeekCounting<W> {
-        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> { self.inner.write(bytes) }
-        fn flush(&mut self) -> io::Result<()> { self.inner.flush() }
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.inner.write(bytes)
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            self.inner.flush()
+        }
     }
 
     impl<W: Seek> Seek for SeekCounting<W> {
@@ -17721,9 +17729,14 @@ mod tests {
 
     #[test]
     fn sequential_download_chunks_do_not_seek_for_every_write() {
-        let counted = SeekCounting { inner: Cursor::new(Vec::new()), seeks: 0 };
+        let counted = SeekCounting {
+            inner: Cursor::new(Vec::new()),
+            seeks: 0,
+        };
         let mut writer = LimitedWriter::new(counted, 100, None);
-        for _ in 0..100 { writer.write_all(b"a").unwrap(); }
+        for _ in 0..100 {
+            writer.write_all(b"a").unwrap();
+        }
         assert_eq!(writer.inner.seeks, 1);
         assert!(writer.write_all(b"b").is_err());
         writer.seek(SeekFrom::Start(90)).unwrap();
@@ -17739,19 +17752,31 @@ mod tests {
         for run in 0..3 {
             for legacy in [true, false] {
                 let file = tempfile::tempfile().unwrap();
-                let counted = SeekCounting { inner: file, seeks: 0 };
+                let counted = SeekCounting {
+                    inner: file,
+                    seeks: 0,
+                };
                 let mut writer = LimitedWriter::new(counted, 64 * 1024 * 1024, None);
                 let started = Instant::now();
                 for _ in 0..16384 {
                     // The original writer queried the underlying position for
                     // every chunk. The same sink benchmarks that exact work.
-                    if legacy { writer.position = None; }
+                    if legacy {
+                        writer.position = None;
+                    }
                     writer.write_all(&chunk).unwrap();
                 }
                 writer.inner.inner.sync_all().unwrap();
                 let elapsed = started.elapsed();
-                println!("DOWNLOAD-SINK run={run} legacy={legacy} bytes=67108864 chunk=4096 seeks={} wall_ms={:.3}", writer.inner.seeks, elapsed.as_secs_f64() * 1000.0);
-                assert_eq!(writer.inner.inner.metadata().unwrap().len(), 64 * 1024 * 1024);
+                println!(
+                    "DOWNLOAD-SINK run={run} legacy={legacy} bytes=67108864 chunk=4096 seeks={} wall_ms={:.3}",
+                    writer.inner.seeks,
+                    elapsed.as_secs_f64() * 1000.0
+                );
+                assert_eq!(
+                    writer.inner.inner.metadata().unwrap().len(),
+                    64 * 1024 * 1024
+                );
             }
         }
     }

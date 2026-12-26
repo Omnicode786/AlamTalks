@@ -11,6 +11,10 @@ use super::focus::{Stop, TabStop};
 use super::labels;
 use super::widgets;
 
+fn chat_row_height(app: &App) -> f32 {
+    theme::ROW_HEIGHT * app.settings.chat_list_density.clamp(0.9, 1.2)
+}
+
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     search_keyboard(app, ui);
     let palette = app.palette;
@@ -911,7 +915,7 @@ fn all_unread_list(app: &mut App, ui: &mut egui::Ui) {
     egui::ScrollArea::vertical()
         .id_salt("all-unread-list")
         .auto_shrink([false, false])
-        .show_rows(ui, theme::ROW_HEIGHT, rows.len(), |ui, range| {
+        .show_rows(ui, chat_row_height(app), rows.len(), |ui, range| {
             for row in &rows[range] {
                 let response = ui
                     .push_id(("all-unread", row.account.as_str(), &row.chat), |ui| {
@@ -941,7 +945,7 @@ fn all_unread_row(app: &App, ui: &mut egui::Ui, row: &crate::app::UnreadRow) -> 
     let palette = app.palette;
     let locale = app.locale;
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), theme::ROW_HEIGHT),
+        vec2(ui.available_width(), chat_row_height(app)),
         Sense::click(),
     );
     theme::reveal_focus(&response);
@@ -1273,10 +1277,10 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
                         .iter()
                         .position(|index| app.chats[*index].id == *target)
                 {
-                    area = area.vertical_scroll_offset(index as f32 * theme::ROW_HEIGHT);
+                    area = area.vertical_scroll_offset(index as f32 * chat_row_height(app));
                     app.scroll_chat_into_view = None;
                 }
-                area.show_rows(ui, theme::ROW_HEIGHT, local.len(), |ui, range| {
+                area.show_rows(ui, chat_row_height(app), local.len(), |ui, range| {
                     for index in range {
                         let chat = app.chats[local[index]].clone();
                         let response = ui
@@ -1338,7 +1342,7 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
     }
     // Rows touch: one clickable surface from top to bottom, no gaps or rules.
     ui.spacing_mut().item_spacing.y = 0.0;
-    let row_height = theme::ROW_HEIGHT;
+    let row_height = chat_row_height(app);
     let total = order.len();
     let mut scroll_area = egui::ScrollArea::vertical()
         .id_salt("chat-list")
@@ -1463,7 +1467,7 @@ fn locked_entry(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let count = app.locked_count();
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), theme::ROW_HEIGHT),
+        vec2(ui.available_width(), chat_row_height(app)),
         Sense::click(),
     );
     if ui.is_rect_visible(rect) {
@@ -1534,13 +1538,13 @@ fn locked_list(app: &mut App, ui: &mut egui::Ui) {
             current,
             ui.available_height(),
             target_row,
-            theme::ROW_HEIGHT,
+            chat_row_height(app),
             ui.spacing().item_spacing.y,
         );
         scroll_area = scroll_area.vertical_scroll_offset(offset);
         app.scroll_chat_into_view = None;
     }
-    scroll_area.show_rows(ui, theme::ROW_HEIGHT, chats.len(), |ui, range| {
+    scroll_area.show_rows(ui, chat_row_height(app), chats.len(), |ui, range| {
         for chat in &chats[range] {
             ui.push_id(("chat", &chat.id), |ui| row(app, ui, chat));
         }
@@ -1604,14 +1608,14 @@ fn results(app: &mut App, ui: &mut egui::Ui) {
                     // open, so a row nothing would show keeps its height and
                     // nothing else. The row reached with the arrows is always
                     // laid out, so it can ask to be scrolled to.
-                    if !reveal && offscreen(ui, theme::ROW_HEIGHT) {
+                    if !reveal && offscreen(ui, chat_row_height(app)) {
                         // Out of the layout, like the virtualized chat list,
                         // but still announced: a screen reader keeps reading
                         // the results as it does everywhere else.
                         let title = app.chat_title(chat);
                         ui.push_id(("chat", &chat.id), |ui| {
                             let (_, placed) = ui.allocate_exact_size(
-                                vec2(ui.available_width(), theme::ROW_HEIGHT),
+                                vec2(ui.available_width(), chat_row_height(app)),
                                 Sense::click(),
                             );
                             placed.widget_info(|| {
@@ -1689,7 +1693,7 @@ fn hit_row(app: &mut App, ui: &mut egui::Ui, hit: &Message) {
         None => app.display_name_or(&hit.chat, None),
     };
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), theme::ROW_HEIGHT),
+        vec2(ui.available_width(), chat_row_height(app)),
         Sense::click(),
     );
     theme::reveal_focus(&response);
@@ -1807,7 +1811,7 @@ pub(super) fn revealed_row_id() -> egui::Id {
 pub(super) fn action_row(app: &App, ui: &mut egui::Ui, icon: Icon, label: &str) -> egui::Response {
     let palette = app.palette;
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), theme::ROW_HEIGHT),
+        vec2(ui.available_width(), chat_row_height(app)),
         Sense::click(),
     );
     theme::reveal_focus(&response);
@@ -1849,7 +1853,7 @@ fn person_row(
 ) -> egui::Response {
     let palette = app.palette;
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), theme::ROW_HEIGHT),
+        vec2(ui.available_width(), chat_row_height(app)),
         Sense::click(),
     );
     theme::reveal_focus(&response);
@@ -1933,7 +1937,7 @@ fn row(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
     let muted = chat.muted(now);
     let local_pin = app.account().settings.local_pins.contains(&chat.id);
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), theme::ROW_HEIGHT),
+        vec2(ui.available_width(), chat_row_height(app)),
         if local_pin {
             Sense::click_and_drag()
         } else {

@@ -270,7 +270,7 @@ fn narrow_slide(ctx: &egui::Context, view: Option<NarrowView>) -> Option<f32> {
         }
         before
     });
-    if view.is_none() {
+    if view.is_none() || crate::motion::reduced(ctx) {
         ctx.data_mut(|data| data.remove::<f64>(start_id));
         return None;
     }

@@ -429,6 +429,7 @@ pub struct Settings {
     pub global_shortcut: String,
     pub main_window_always_on_top: bool,
     pub media_cache_limit_mb: u64,
+    pub chat_list_density: f32,
     pub tabbed_conversations: bool,
     /// Whether a `"system"` theme is really Messages. The file says
     /// `"system"` for Messages, which releases before it read as Follow
@@ -697,6 +698,7 @@ impl Default for Settings {
             global_shortcut: String::new(),
             main_window_always_on_top: false,
             media_cache_limit_mb: 512,
+            chat_list_density: 1.0,
             tabbed_conversations: false,
             messages_theme: false,
             font: FontChoice::System,

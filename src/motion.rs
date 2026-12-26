@@ -71,6 +71,10 @@ fn system_reduced_motion(_ctx: &egui::Context) -> bool {
     false
 }
 
+pub fn reduced(ctx: &egui::Context) -> bool {
+    ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("alamtalk-reduced-resource"))).unwrap_or(false)
+}
+
 fn decorative_delay(
     requested: std::time::Duration,
     reduced: bool,

@@ -388,6 +388,24 @@ fn sections(app: &App) -> Vec<Section> {
         Text::default()
     };
     appearance.row(translated(locale, "Theme"), detail, theme_picker);
+    appearance.row("Interface size", "Scale text and controls together for readability.", |ui, app| {
+        let mut scale = app.settings.zoom;
+        if ui.add(egui::Slider::new(&mut scale, 0.6..=2.0).step_by(0.05)).changed() {
+            app.actions.push(Action::ZoomBy(scale - app.settings.zoom));
+        }
+    });
+    appearance.row("Conversation list density", "Choose the spacing between conversations.", |ui, app| {
+        let mut density = app.settings.chat_list_density;
+        ui.horizontal(|ui| {
+            for (value, label) in [(0.9, "Compact"), (1.0, "Comfortable"), (1.15, "Spacious")] {
+                if ui.selectable_value(&mut density, value, label).changed() {
+                    app.settings.chat_list_density = density;
+                    app.actions.push(Action::SettingsChanged);
+                }
+            }
+        });
+    });
+
     if cfg!(windows) {
         appearance.toggle("Windows accent color", "Use the Windows accent for controls. Windows contrast themes are followed automatically.", |settings| &mut settings.follow_system_accent);
     }

@@ -892,7 +892,10 @@ impl App {
             .map(|(key, _)| key.clone())
             .collect();
         for key in keys {
-            self.with_conversation_window(&key, |app, _window| {
+            let split = self.has_split() && self.conversation_windows.split.as_ref().is_some_and(|split| split.key == key);
+            self.with_conversation_window(&key, |app, window| {
+                if !window.parked_tab || split { app.follow_receipts(); }
+                else { app.clear_receipt_subscription(); }
                 app.tick_audio(ctx);
                 app.tick_video(ctx);
                 if app.composing

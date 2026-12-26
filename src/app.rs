@@ -8313,6 +8313,7 @@ impl App {
         if self.applied_dark.is_some()
             && self.palette != palette
             && self.reveal_theme_changes
+            && !crate::motion::reduced(ctx)
             && !crate::windows_appearance::high_contrast(ctx)
             && !self.palette.vibrant()
             && !palette.vibrant()
@@ -13236,7 +13237,8 @@ impl App {
         crate::ui::overlay::settle(self, ctx);
         // The old colours, if a change is being revealed, go over everything.
         if !self.is_detached_conversation() {
-            self.theme_transition.paint(ctx);
+            if crate::motion::reduced(ctx) { self.theme_transition = Default::default(); }
+            else { self.theme_transition.paint(ctx); }
         }
         if !self.is_detached_conversation() {
             self.render_conversation_windows(ctx);

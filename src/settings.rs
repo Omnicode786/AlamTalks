@@ -424,6 +424,7 @@ pub struct Settings {
     pub theme: ThemeChoice,
     /// Pace decorative updates and remove transition delays on limited hardware.
     pub reduced_resource: bool,
+    pub media_cache_limit_mb: u64,
     pub tabbed_conversations: bool,
     /// Whether a `"system"` theme is really Messages. The file says
     /// `"system"` for Messages, which releases before it read as Follow
@@ -687,6 +688,7 @@ impl Default for Settings {
             version: SETTINGS_VERSION,
             theme: ThemeChoice::Dark,
             reduced_resource: false,
+            media_cache_limit_mb: 512,
             tabbed_conversations: false,
             messages_theme: false,
             font: FontChoice::System,

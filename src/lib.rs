@@ -74,3 +74,5 @@ pub mod workspace;
 
 #[cfg(windows)]
 pub mod windows_drag;
+
+pub mod cache_policy;

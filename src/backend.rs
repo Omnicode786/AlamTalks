@@ -390,6 +390,8 @@ pub enum Command {
     },
     /// Asks for the starred messages.
     LoadLocalBookmarks { entries: Vec<(ChatId, String)>, request: u64 },
+    MaintainMediaCache { limit: u64, protected: Vec<PathBuf>, bookmarks: Vec<(ChatId, String)> },
+    MediaCacheTrimmed { removed: bool },
     LoadStarred,
     /// Result of a star or unstar request.
     Starred {

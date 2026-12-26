@@ -859,7 +859,10 @@ fn walk_media(
         };
         for entry in entries {
             let entry = entry?;
-            let metadata = entry.metadata()?;
+            let metadata = std::fs::symlink_metadata(entry.path())?;
+            if metadata.file_type().is_symlink() { continue; }
+            #[cfg(windows)]
+            { use std::os::windows::fs::MetadataExt; if metadata.file_attributes() & 0x400 != 0 { continue; } }
             let path = entry.path();
             if metadata.is_dir() {
                 folders.push(path);
@@ -1403,6 +1406,7 @@ pub async fn run(
         group_info_retry: Vec::new(),
         presence_subscribed: HashSet::new(),
         download_folder: None,
+        cache_cleanup_at: None,
         cleaned_download_folders: HashSet::new(),
         keep_chats_archived: true,
         phone_unarchive_chats,
@@ -2017,6 +2021,7 @@ struct Worker {
     presence_subscribed: HashSet<String>,
     /// Chosen folder for new downloads, when not the cache.
     download_folder: Option<PathBuf>,
+    cache_cleanup_at: Option<Instant>,
     /// Clean each chosen root once, before this worker can start downloads there.
     cleaned_download_folders: HashSet<PathBuf>,
     /// Settings' "Keep chats archived", for an account whose phone has not
@@ -8410,6 +8415,24 @@ impl Worker {
                 }).collect();
                 self.emit(Event::LocalBookmarks { messages, request });
             }
+            Command::MaintainMediaCache { limit, protected, bookmarks } => {
+                if limit != 0 && self.cache_cleanup_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(300)) {
+                    self.cache_cleanup_at = Some(Instant::now());
+                    let mut protected: HashSet<_> = protected.into_iter().collect();
+                    for (chat, id) in bookmarks {
+                        if let Ok(Some(message)) = self.archive.message(&chat, &id)
+                            && let Some(path) = message.content.media().and_then(|media| media.path.as_ref()) { protected.insert(path.clone()); }
+                    }
+                    let dir = self.dirs.media_cache_dir();
+                    let commands = self.commands.clone();
+                    tokio::task::spawn_blocking(move || {
+                        let removed = crate::cache_policy::trim(&dir, limit, &protected, Duration::from_secs(300))
+                            .is_ok_and(|report| report.removed > 0);
+                        let _ = commands.send(Command::MediaCacheTrimmed { removed });
+                    });
+                }
+            }
+            Command::MediaCacheTrimmed { removed } => { if removed { self.relocate_media(); } }
             Command::LoadStarred => self.emit_starred(),
             Command::SetStar {
                 chat,
@@ -22863,6 +22886,7 @@ mod receipt_tests {
             group_info_retry: Vec::new(),
             presence_subscribed: HashSet::new(),
             download_folder: None,
+        cache_cleanup_at: None,
             cleaned_download_folders: HashSet::new(),
             keep_chats_archived: true,
             phone_unarchive_chats: None,

@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 pub mod conversation_state;
 mod conversation_windows;
 mod split;
+mod cache;
 mod tabs;
 
 use crate::account::Account;
@@ -513,6 +514,7 @@ pub struct UnreadRow {
 pub struct App {
     conversation_windows: conversation_windows::Runtime,
     ui_request_sequence: u64,
+    cache_policy_at: Option<Instant>,
     pub dirs: AppDirs,
     pub settings: Settings,
     /// Writes settings and the account roster on a thread of its own, so
@@ -1919,6 +1921,7 @@ impl App {
             waker,
             conversation_windows: Default::default(),
             ui_request_sequence: 0,
+            cache_policy_at: None,
             tray: None,
             tray_allowed: false,
             tray_failed: false,
@@ -11844,6 +11847,7 @@ impl App {
 
     /// Processes app state shared by windowed and headless modes.
     pub fn background_frame(&mut self, ctx: &egui::Context) {
+        self.maintain_media_cache(ctx);
         // Events are drained before frame_ui observes focus. Losing focus in
         // this frame must take effect before an incoming chat update can read it.
         if self.window_hidden || ctx.input(|input| input.viewport().focused) == Some(false) {

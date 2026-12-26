@@ -972,6 +972,15 @@ fn sections(app: &App) -> Vec<Section> {
         "Keep conversations as tabs with independent drafts, replies and scroll positions.",
         |settings| &mut settings.tabbed_conversations,
     );
+    files.row("Media cache budget", "Per account. Old unused files are removed automatically; open media, staged files and local bookmarks are retained. Retained files can exceed the budget.", |ui, app| {
+        let mut enabled = app.settings.media_cache_limit_mb != 0;
+        let mut changed = ui.checkbox(&mut enabled, "Automatic cleanup").changed();
+        if changed { app.settings.media_cache_limit_mb = if enabled { 512 } else { 0 }; }
+        if enabled {
+            changed |= ui.add(egui::Slider::new(&mut app.settings.media_cache_limit_mb, 64..=8192).logarithmic(true).suffix(" MB")).changed();
+        }
+        if changed { app.actions.push(Action::SettingsChanged); }
+    });
     workspace.row("Local bookmarks", "Find saved messages, documents, media and links without synchronizing them to WhatsApp.", |ui, app| {
         if ui.button("Open bookmarks").clicked() { app.actions.push(Action::OpenLocalBookmarks); }
     });

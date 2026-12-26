@@ -177,7 +177,10 @@ mod tests {
         app.split_conversation("10000000002@s.whatsapp.net".into(), SplitAxis::Horizontal);
         let key = app.conversation_windows.split.as_ref().unwrap().key.clone();
         app.with_conversation_window(&key, |view, _| {
-            assert_eq!(view.open_chat.as_deref(), Some("10000000002@s.whatsapp.net"));
+            assert_eq!(
+                view.open_chat.as_deref(),
+                Some("10000000002@s.whatsapp.net")
+            );
             view.composer = "secondary draft".into();
         });
         assert_eq!(app.open_chat.as_deref(), Some("10000000001@s.whatsapp.net"));

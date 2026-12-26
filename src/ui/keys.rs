@@ -172,7 +172,11 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
         if let Some(archive) = archive {
             key(Modifiers::COMMAND, Key::E, archive);
         }
-        key(Modifiers::COMMAND | Modifiers::SHIFT, Key::B, Action::OpenLocalBookmarks);
+        key(
+            Modifiers::COMMAND | Modifiers::SHIFT,
+            Key::B,
+            Action::OpenLocalBookmarks,
+        );
         key(Modifiers::COMMAND, Key::B, Action::ToggleSidebar);
         key(Modifiers::COMMAND, Key::Comma, Action::ToggleSettings);
         key(Modifiers::COMMAND, Key::W, Action::CloseWindow);

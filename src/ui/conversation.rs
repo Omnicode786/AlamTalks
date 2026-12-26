@@ -6698,7 +6698,11 @@ fn natural_text_width(ui: &egui::Ui, view: &View<'_>, message: &Message, cap: f3
         .fold(0.0, f32::max);
     let last = laid.galley.rows.last().map_or(0.0, |row| row.row.size.x);
     if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, "Bookmark locally") {
-        actions.push(Action::SetLocalBookmark { chat: chat.clone(), message: message.id.clone(), saved: true });
+        actions.push(Action::SetLocalBookmark {
+            chat: chat.clone(),
+            message: message.id.clone(),
+            saved: true,
+        });
         ui.close();
     }
     let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
@@ -8239,7 +8243,11 @@ fn context_menu(
         });
     }
     if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, "Bookmark locally") {
-        actions.push(Action::SetLocalBookmark { chat: chat.clone(), message: message.id.clone(), saved: true });
+        actions.push(Action::SetLocalBookmark {
+            chat: chat.clone(),
+            message: message.id.clone(),
+            saved: true,
+        });
         ui.close();
     }
     let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
@@ -10063,11 +10071,17 @@ fn album_tile(
             }
         }
         if not_sent(message) {
-            if !matches!(message.content, Content::Revoked) && item(ui, Icon::Star, "Bookmark locally") {
-        actions.push(Action::SetLocalBookmark { chat: chat.clone(), message: message.id.clone(), saved: true });
-        ui.close();
-    }
-    let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
+            if !matches!(message.content, Content::Revoked)
+                && item(ui, Icon::Star, "Bookmark locally")
+            {
+                actions.push(Action::SetLocalBookmark {
+                    chat: chat.clone(),
+                    message: message.id.clone(),
+                    saved: true,
+                });
+                ui.close();
+            }
+            let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
             let pinned = view.pins.is_some_and(|ids| ids.contains(&message.id));
             footer_over_picture(ui, view, message, rect, starred, pinned, actions);
         }

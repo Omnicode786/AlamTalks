@@ -89,9 +89,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 });
             });
     });
-    ui.ctx().data_mut(|data| data.insert_temp(egui::Id::unique("alamtalk-tab-strip"), strip.response.rect));
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(egui::Id::unique("alamtalk-tab-strip"), strip.response.rect)
+    });
     if let Some(key) = strip.response.dnd_release_payload::<ConversationKey>() {
-        app.actions.push(Action::SwitchAccount(AccountId(key.account.clone())));
+        app.actions
+            .push(Action::SwitchAccount(AccountId(key.account.clone())));
         app.actions.push(Action::OpenChat(key.chat.clone()));
     }
 }
@@ -99,17 +102,33 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 /// A release outside the tab strip detaches the tab; a native chat dropped
 /// over the main workspace docks. Neither operation submits a message.
 pub fn finish_drag(app: &mut App, ctx: &egui::Context) {
-    if app.is_detached_conversation() || app.app_lock.is_locked() { return; }
-    let Some(payload) = egui::DragAndDrop::payload::<ConversationKey>(ctx) else { return; };
-    if !ctx.input(|input| input.pointer.any_released()) { return; }
-    let strip = ctx.data(|data| data.get_temp::<egui::Rect>(egui::Id::unique("alamtalk-tab-strip")));
+    if app.is_detached_conversation() || app.app_lock.is_locked() {
+        return;
+    }
+    let Some(payload) = egui::DragAndDrop::payload::<ConversationKey>(ctx) else {
+        return;
+    };
+    if !ctx.input(|input| input.pointer.any_released()) {
+        return;
+    }
+    let strip =
+        ctx.data(|data| data.get_temp::<egui::Rect>(egui::Id::unique("alamtalk-tab-strip")));
     let point = ctx.input(|input| input.pointer.latest_pos());
-    let outside = point.zip(strip).is_none_or(|(point, strip)| !strip.contains(point));
-    let detached = app.conversation_tabs().iter().any(|tab| tab.key == *payload && tab.detached);
+    let outside = point
+        .zip(strip)
+        .is_none_or(|(point, strip)| !strip.contains(point));
+    let detached = app
+        .conversation_tabs()
+        .iter()
+        .any(|tab| tab.key == *payload && tab.detached);
     if outside || detached {
         egui::DragAndDrop::take_payload::<ConversationKey>(ctx);
-        app.actions.push(Action::SwitchAccount(AccountId(payload.account.clone())));
-        app.actions.push(if detached { Action::OpenChat(payload.chat.clone()) }
-            else { Action::DetachConversation(payload.chat.clone()) });
+        app.actions
+            .push(Action::SwitchAccount(AccountId(payload.account.clone())));
+        app.actions.push(if detached {
+            Action::OpenChat(payload.chat.clone())
+        } else {
+            Action::DetachConversation(payload.chat.clone())
+        });
     }
 }

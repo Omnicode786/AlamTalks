@@ -210,10 +210,29 @@ mod tests {
         let (mut app, _) = App::headless(AppDirs::under(root.path()), Settings::default());
         app.backend.record_demo_commands();
         let ctx = egui::Context::default();
-        for _ in 0..2 { app.apply(Action::SetLocalBookmark { chat: "fixture".into(), message: "m1".into(), saved: true }, &ctx); }
-        assert_eq!(app.account().settings.local_bookmarks, vec![("fixture".into(), "m1".into())]);
+        for _ in 0..2 {
+            app.apply(
+                Action::SetLocalBookmark {
+                    chat: "fixture".into(),
+                    message: "m1".into(),
+                    saved: true,
+                },
+                &ctx,
+            );
+        }
+        assert_eq!(
+            app.account().settings.local_bookmarks,
+            vec![("fixture".into(), "m1".into())]
+        );
         assert!(app.backend.take_demo_commands().is_empty());
-        app.apply(Action::SetLocalBookmark { chat: "fixture".into(), message: "m1".into(), saved: false }, &ctx);
+        app.apply(
+            Action::SetLocalBookmark {
+                chat: "fixture".into(),
+                message: "m1".into(),
+                saved: false,
+            },
+            &ctx,
+        );
         assert!(app.account().settings.local_bookmarks.is_empty());
     }
 

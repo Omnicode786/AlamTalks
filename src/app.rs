@@ -8476,15 +8476,35 @@ impl App {
                 self.local_bookmarks_request = request;
                 self.local_bookmarks_loading = true;
                 self.dialog = Some(Dialog::LocalBookmarks);
-                self.backend.send(Command::LoadLocalBookmarks { entries: self.account().settings.local_bookmarks.clone(), request });
+                self.backend.send(Command::LoadLocalBookmarks {
+                    entries: self.account().settings.local_bookmarks.clone(),
+                    request,
+                });
             }
-            Action::SetLocalBookmark { chat, message, saved } => {
+            Action::SetLocalBookmark {
+                chat,
+                message,
+                saved,
+            } => {
                 let settings = &mut self.accounts[self.active].settings;
-                settings.local_bookmarks.retain(|entry| entry != &(chat.clone(), message.clone()));
-                if saved { settings.local_bookmarks.insert(0, (chat.clone(), message.clone())); }
+                settings
+                    .local_bookmarks
+                    .retain(|entry| entry != &(chat.clone(), message.clone()));
+                if saved {
+                    settings
+                        .local_bookmarks
+                        .insert(0, (chat.clone(), message.clone()));
+                }
                 self.accounts[self.active].settings_dirty = true;
-                if !saved { self.local_bookmark_messages.retain(|entry| entry.chat != chat || entry.id != message); }
-                self.toast(if saved { "Saved to local bookmarks".into() } else { "Local bookmark removed".into() });
+                if !saved {
+                    self.local_bookmark_messages
+                        .retain(|entry| entry.chat != chat || entry.id != message);
+                }
+                self.toast(if saved {
+                    "Saved to local bookmarks".into()
+                } else {
+                    "Local bookmark removed".into()
+                });
             }
             Action::OpenConversationTab(id) => {
                 self.settings.tabbed_conversations = true;

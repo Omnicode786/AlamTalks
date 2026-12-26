@@ -32,7 +32,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.set_width(match dialog {
                 Dialog::Shortcuts => shortcuts_width(ui.ctx().content_rect().width()),
-                Dialog::LocalBookmarks => 560.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0)),
+                Dialog::LocalBookmarks => {
+                    560.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
+                }
                 Dialog::About => 380.0,
                 Dialog::ConfirmUnlink => 380.0,
                 Dialog::ConfirmRemoveAccount(_) => 380.0,
@@ -2428,33 +2430,58 @@ fn local_bookmarks(app: &mut App, ui: &mut egui::Ui) {
     ui.heading("Local bookmarks");
     ui.label("Saved messages and attachments on this PC. These do not change WhatsApp stars.");
     let search_id = crate::ui::ids::unique("local-bookmark-search");
-    let mut query = ui.ctx().data(|data| data.get_temp::<String>(search_id).unwrap_or_default());
+    let mut query = ui
+        .ctx()
+        .data(|data| data.get_temp::<String>(search_id).unwrap_or_default());
     ui.add(egui::TextEdit::singleline(&mut query).hint_text("Search saved text, files and links"));
-    ui.ctx().data_mut(|data| data.insert_temp(search_id, query.clone()));
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(search_id, query.clone()));
     let needle = crate::util::search_key(query.trim());
-    if app.local_bookmarks_loading { ui.spinner(); }
+    if app.local_bookmarks_loading {
+        ui.spinner();
+    }
     let mut actions = Vec::new();
-    egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
-        for message in &app.local_bookmark_messages {
-            if app.chat(&message.chat).is_some_and(|chat| chat.locked) { continue; }
-            let text = message.summary_in(app.locale);
-            let title = app.chat(&message.chat).map_or("Conversation", |chat| chat.name.as_str());
-            if !needle.is_empty() && !crate::util::search_key(&format!("{title} {text} {}", message.body)).contains(&needle) { continue; }
-            ui.push_id((&message.chat, &message.id), |ui| {
-                ui.horizontal(|ui| {
-                    if ui.button(title).clicked() {
-                        actions.push(Action::CloseDialog);
-                        actions.push(Action::OpenMessage { chat: message.chat.clone(), message: message.id.clone() });
-                    }
-                    if ui.small_button("Remove").clicked() {
-                        actions.push(Action::SetLocalBookmark { chat: message.chat.clone(), message: message.id.clone(), saved: false });
-                    }
+    egui::ScrollArea::vertical()
+        .max_height(420.0)
+        .show(ui, |ui| {
+            for message in &app.local_bookmark_messages {
+                if app.chat(&message.chat).is_some_and(|chat| chat.locked) {
+                    continue;
+                }
+                let text = message.summary_in(app.locale);
+                let title = app
+                    .chat(&message.chat)
+                    .map_or("Conversation", |chat| chat.name.as_str());
+                if !needle.is_empty()
+                    && !crate::util::search_key(&format!("{title} {text} {}", message.body))
+                        .contains(&needle)
+                {
+                    continue;
+                }
+                ui.push_id((&message.chat, &message.id), |ui| {
+                    ui.horizontal(|ui| {
+                        if ui.button(title).clicked() {
+                            actions.push(Action::CloseDialog);
+                            actions.push(Action::OpenMessage {
+                                chat: message.chat.clone(),
+                                message: message.id.clone(),
+                            });
+                        }
+                        if ui.small_button("Remove").clicked() {
+                            actions.push(Action::SetLocalBookmark {
+                                chat: message.chat.clone(),
+                                message: message.id.clone(),
+                                saved: false,
+                            });
+                        }
+                    });
+                    ui.label(text);
+                    ui.separator();
                 });
-                ui.label(text);
-                ui.separator();
-            });
-        }
-    });
+            }
+        });
     app.actions.extend(actions);
-    if ui.button("Close").clicked() { app.actions.push(Action::CloseDialog); }
+    if ui.button("Close").clicked() {
+        app.actions.push(Action::CloseDialog);
+    }
 }

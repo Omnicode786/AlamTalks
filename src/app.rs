@@ -4522,7 +4522,9 @@ impl App {
                 // Unsent text stored by an earlier session. Text typed in
                 // this session wins over the stored copy.
                 for (chat, text) in drafts {
-                    if self.draft_edits.contains(&chat) { continue; }
+                    if self.draft_edits.contains(&chat) {
+                        continue;
+                    }
                     if self.restore_detached_draft(&chat, &text) {
                         continue;
                     }
@@ -5530,7 +5532,9 @@ impl App {
                 height,
                 transparent,
             } => {
-                if self.sticker_picture_request != Some(request) { return; }
+                if self.sticker_picture_request != Some(request) {
+                    return;
+                }
                 self.sticker_picture_request = None;
                 self.sticker_draft = Some(crate::model::StickerDraft {
                     source: path,
@@ -7431,7 +7435,9 @@ impl App {
 
     /// Updates typing state after composer changes.
     pub fn note_keystroke(&mut self) {
-        if let Some(chat) = self.open_chat.clone() { self.draft_edits.insert(chat); }
+        if let Some(chat) = self.open_chat.clone() {
+            self.draft_edits.insert(chat);
+        }
         self.last_keystroke = Some(Instant::now());
         if !self.composing
             && self.account().settings.send_typing
@@ -14145,9 +14151,16 @@ mod tests {
         app.open_chat = Some("draft@example.test".into());
         app.composer.clear();
         app.flush_open_draft();
-        assert!(!app.backend.take_demo_commands().iter().any(|command| matches!(command,
-            Command::SaveDraft { .. })));
-        app.apply_backend_event(Event::Drafts(vec![("draft@example.test".into(), "Recovered".into())]), true);
+        assert!(
+            !app.backend
+                .take_demo_commands()
+                .iter()
+                .any(|command| matches!(command, Command::SaveDraft { .. }))
+        );
+        app.apply_backend_event(
+            Event::Drafts(vec![("draft@example.test".into(), "Recovered".into())]),
+            true,
+        );
         assert_eq!(app.composer, "Recovered");
     }
 
@@ -14160,7 +14173,10 @@ mod tests {
         app.note_keystroke();
         app.composer.clear();
         app.note_keystroke();
-        app.apply_backend_event(Event::Drafts(vec![("draft@example.test".into(), "Old".into())]), true);
+        app.apply_backend_event(
+            Event::Drafts(vec![("draft@example.test".into(), "Old".into())]),
+            true,
+        );
         assert!(app.composer.is_empty());
         assert!(!app.drafts.contains_key("draft@example.test"));
     }

@@ -901,7 +901,9 @@ pub enum Command {
         dir: PathBuf,
     },
     /// Chooses a picture to make a sticker from.
-    PickStickerPicture { request: u64 },
+    PickStickerPicture {
+        request: u64,
+    },
     /// Internal: the chosen picture, its size, and whether it has see-through
     /// pixels; or an empty error when the choice was cancelled.
     StickerPicturePicked {

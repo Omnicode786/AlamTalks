@@ -567,11 +567,16 @@ impl App {
                                 || window.state.picture_applying.contains_key(target))
                     })
                     .map(|(key, _)| key.clone()),
-                Event::StickerPicture { request, .. } => self.conversation_windows.windows.iter()
-                .find(|(key, window)| key.account == self.account().id.as_str()
-                    && window.state.sticker_picture_request == Some(*request))
-                .map(|(key, _)| key.clone()),
-            Event::Gifs { request, .. } => self
+                Event::StickerPicture { request, .. } => self
+                    .conversation_windows
+                    .windows
+                    .iter()
+                    .find(|(key, window)| {
+                        key.account == self.account().id.as_str()
+                            && window.state.sticker_picture_request == Some(*request)
+                    })
+                    .map(|(key, _)| key.clone()),
+                Event::Gifs { request, .. } => self
                     .conversation_windows
                     .windows
                     .iter()

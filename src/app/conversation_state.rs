@@ -529,7 +529,10 @@ impl ConversationUiState {
         std::mem::swap(&mut self.picture_applying, &mut app.picture_applying);
         std::mem::swap(&mut self.picture_origins, &mut app.picture_origins);
         std::mem::swap(&mut self.picture_texture, &mut app.picture_texture);
-        std::mem::swap(&mut self.sticker_picture_request, &mut app.sticker_picture_request);
+        std::mem::swap(
+            &mut self.sticker_picture_request,
+            &mut app.sticker_picture_request,
+        );
         std::mem::swap(&mut self.sticker_draft, &mut app.sticker_draft);
         std::mem::swap(&mut self.sticker_preview, &mut app.sticker_preview);
         std::mem::swap(

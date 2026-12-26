@@ -31,11 +31,17 @@ pub fn next_id() -> u64 {
 
 pub fn claim(ctx: &egui::Context, payload: &Payload) -> bool {
     ctx.data_mut(|data| {
-        let handled = data.get_temp_mut_or_default::<std::collections::VecDeque<(AccountId, u64)>>(key().with("handled"));
+        let handled = data.get_temp_mut_or_default::<std::collections::VecDeque<(AccountId, u64)>>(
+            key().with("handled"),
+        );
         let ticket = (payload.account.clone(), payload.id);
-        if handled.contains(&ticket) { return false; }
+        if handled.contains(&ticket) {
+            return false;
+        }
         handled.push_back(ticket);
-        if handled.len() > 512 { handled.pop_front(); }
+        if handled.len() > 512 {
+            handled.pop_front();
+        }
         true
     })
 }
@@ -64,7 +70,16 @@ pub fn begin(ctx: &egui::Context, payload: Payload) {
         return;
     }
     let source = ctx.viewport_id();
-    let (origin, began) = ctx.input(|input| (input.pointer.press_origin().or(input.pointer.latest_pos()).unwrap_or_default(), input.time));
+    let (origin, began) = ctx.input(|input| {
+        (
+            input
+                .pointer
+                .press_origin()
+                .or(input.pointer.latest_pos())
+                .unwrap_or_default(),
+            input.time,
+        )
+    });
     ctx.data_mut(|data| {
         data.insert_temp(
             key(),
@@ -73,7 +88,9 @@ pub fn begin(ctx: &egui::Context, payload: Payload) {
                 hover: None,
                 native: false,
                 finished: None,
-                source, origin, began,
+                source,
+                origin,
+                began,
             },
         );
     });
@@ -274,12 +291,16 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
     let elapsed = ui.input(|input| input.time) - drag.began;
     let motion = if crate::motion::reduced(ui.ctx()) || ui.ctx().viewport_id() != drag.source {
         1.0
-    } else { (elapsed / 0.16).clamp(0.0, 1.0) as f32 };
+    } else {
+        (elapsed / 0.16).clamp(0.0, 1.0) as f32
+    };
     let ease = 1.0 - (1.0 - motion).powi(3);
     let target = pointer + egui::vec2(18.0, 18.0);
     let at = drag.origin + (target - drag.origin) * ease;
     let rect = egui::Rect::from_min_size(at, egui::vec2(230.0, 58.0) * (0.86 + 0.14 * ease));
-    if motion < 1.0 { ui.ctx().request_repaint(); }
+    if motion < 1.0 {
+        ui.ctx().request_repaint();
+    }
     let layer = egui::LayerId::new(egui::Order::Tooltip, key());
     let painter = ui.ctx().layer_painter(layer);
     painter.rect_filled(
@@ -330,11 +351,18 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
 
 #[cfg(windows)]
 pub fn native_ticket(ctx: &egui::Context, paths: &[PathBuf]) -> Option<u64> {
-    gesture(ctx).filter(|drag| drag.native && drag.payload.files == paths).map(|drag| drag.payload.id)
+    gesture(ctx)
+        .filter(|drag| drag.native && drag.payload.files == paths)
+        .map(|drag| drag.payload.id)
 }
 
 #[cfg(windows)]
-pub fn native_finished(ctx: &egui::Context, source: egui::ViewportId, ticket: Option<u64>, failed: bool) {
+pub fn native_finished(
+    ctx: &egui::Context,
+    source: egui::ViewportId,
+    ticket: Option<u64>,
+    failed: bool,
+) {
     // OLE consumes the release inside its loop. Reset only its source view.
     ctx.input_mut_for(source, |input| input.pointer = Default::default());
     if failed {
@@ -342,7 +370,8 @@ pub fn native_finished(ctx: &egui::Context, source: egui::ViewportId, ticket: Op
         ctx.request_repaint();
     }
     if let Some(mut drag) = gesture(ctx)
-        && drag.native && ticket == Some(drag.payload.id)
+        && drag.native
+        && ticket == Some(drag.payload.id)
     {
         drag.finished = Some(Instant::now());
         ctx.data_mut(|data| data.insert_temp(key(), drag));

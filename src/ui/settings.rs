@@ -841,12 +841,22 @@ fn sections(app: &App) -> Vec<Section> {
     );
     system.row(
         translated(locale, "Application version"),
-        Text { shown: env!("CARGO_PKG_VERSION").into(), source: env!("CARGO_PKG_VERSION").into() },
+        Text {
+            shown: env!("CARGO_PKG_VERSION").into(),
+            source: env!("CARGO_PKG_VERSION").into(),
+        },
         move |ui, app| {
-            if ui.button(crate::i18n::gettext(app.locale, "Check for updates now")).clicked() {
+            if ui
+                .button(crate::i18n::gettext(app.locale, "Check for updates now"))
+                .clicked()
+            {
                 app.actions.push(Action::CheckForUpdates);
             }
-            if app.update.is_some() && ui.button(crate::i18n::gettext(app.locale, "View update")).clicked() {
+            if app.update.is_some()
+                && ui
+                    .button(crate::i18n::gettext(app.locale, "View update"))
+                    .clicked()
+            {
                 app.actions.push(Action::ShowUpdate);
             }
         },

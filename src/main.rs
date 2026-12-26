@@ -365,17 +365,22 @@ fn run() -> eframe::Result<()> {
     let settings = settings::Settings::load(&dirs.settings_file());
     // A kept, signed download is revalidated before any linked backend opens.
     // Never retry a staged update during its own receipt/rollback launch.
-    if !demo && launch.receipt.is_none() && launch.error.is_none()
-        && settings.check_for_updates && settings.download_updates_automatically
+    if !demo
+        && launch.receipt.is_none()
+        && launch.error.is_none()
+        && settings.check_for_updates
+        && settings.download_updates_automatically
     {
         match zapfast::updates::updater().and_then(|updater| {
             if let Some(prepared) = updater.kept()? {
                 updater.handoff(prepared, launch.arguments.iter().skip(1).cloned().collect())?;
                 Ok(true)
-            } else { Ok(false) }
+            } else {
+                Ok(false)
+            }
         }) {
             Ok(true) => return Ok(()),
-            Ok(false) => {},
+            Ok(false) => {}
             Err(error) => log::warn!("staged update was not installed: {error:#}"),
         }
     }

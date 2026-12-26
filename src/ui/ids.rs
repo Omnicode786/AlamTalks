@@ -39,22 +39,14 @@ pub fn view(ctx: &egui::Context) -> egui::ViewportId {
 
 pub fn active(ctx: &egui::Context) -> egui::ViewportId {
     let viewport = ctx.viewport_id();
-    ctx.data(|data| {
-        data.get_temp(egui::Id::unique((
-            "alamtalk-active-view",
-            viewport,
-        )))
-    })
-    .unwrap_or(viewport)
+    ctx.data(|data| data.get_temp(egui::Id::unique(("alamtalk-active-view", viewport))))
+        .unwrap_or(viewport)
 }
 
 pub fn set_active(ctx: &egui::Context, view: egui::ViewportId) {
     let viewport = ctx.viewport_id();
     ctx.data_mut(|data| {
-        data.insert_temp(
-            egui::Id::unique(("alamtalk-active-view", viewport)),
-            view,
-        )
+        data.insert_temp(egui::Id::unique(("alamtalk-active-view", viewport)), view)
     });
 }
 

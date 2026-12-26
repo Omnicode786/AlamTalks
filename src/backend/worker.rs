@@ -8485,13 +8485,8 @@ impl Worker {
                     self.cache_cleanup_at = Some(Instant::now());
                     let mut protected: HashSet<_> = protected.into_iter().collect();
                     for (chat, id) in bookmarks {
-                        if let Ok(Some(message)) = self.archive.message(&chat, &id)
-                            && let Some(path) = message
-                                .content
-                                .media()
-                                .and_then(|media| media.path.as_ref())
-                        {
-                            protected.insert(path.clone());
+                        if let Ok(Some(message)) = self.archive.message(&chat, &id) {
+                            protected.extend(message.content.downloaded_paths());
                         }
                     }
                     let dir = self.dirs.media_cache_dir();

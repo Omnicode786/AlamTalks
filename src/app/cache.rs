@@ -26,13 +26,7 @@ impl App {
             let mut protected = HashSet::new();
             for conversation in account.conversations.values() {
                 for message in &conversation.messages {
-                    if let Some(path) = message
-                        .content
-                        .media()
-                        .and_then(|media| media.path.as_ref())
-                    {
-                        protected.insert(path.clone());
-                    }
+                    protected.extend(message.content.downloaded_paths());
                 }
             }
             for attachment in account.attachment_drafts.values() {

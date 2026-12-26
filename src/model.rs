@@ -1638,6 +1638,28 @@ impl Content {
         }
     }
 
+    /// All downloaded payloads, including interactive cards and sticker audio.
+    /// Used to retain complete active or locally bookmarked messages in cache.
+    pub fn downloaded_paths(&self) -> Vec<std::path::PathBuf> {
+        let mut paths = Vec::new();
+        if let Some(path) = self.media().and_then(|media| media.path.as_ref()) {
+            paths.push(path.clone());
+        }
+        if let Some(path) = self.sticker_audio().and_then(|audio| audio.path.as_ref()) {
+            paths.push(path.clone());
+        }
+        if let Self::Interactive { card: Some(card), .. } = self {
+            let mut cards = vec![card];
+            while let Some(card) = cards.pop() {
+                if let Some(path) = card.image.as_ref().and_then(|image| image.path.as_ref()) {
+                    paths.push(path.clone());
+                }
+                cards.extend(card.carousel.iter());
+            }
+        }
+        paths
+    }
+
     /// Where this message keeps `path`: `Some(None)` for its own attachment,
     /// `Some(Some(index))` for a carousel card's picture.
     pub fn place_of_file(&self, path: &std::path::Path) -> Option<Option<usize>> {

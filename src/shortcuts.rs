@@ -149,6 +149,23 @@ fn key_of(name: &str) -> Option<(egui::Key, u32)> {
         _ => return None,
     })
 }
+// Egui's general consume_key accepts extra modifiers. Configurable shortcuts
+// must be exact so Ctrl+L cannot consume Ctrl+Shift+L (Lock), or AltGr typing.
+fn take_chord(input: &mut egui::InputState, chord: Chord) -> bool {
+    let mut taken = false;
+    input.events.retain(|event| {
+        let matches = matches!(event, egui::Event::Key { key, pressed: true, modifiers, .. }
+            if *key == chord.key
+                && modifiers.ctrl == chord.modifiers.ctrl
+                && modifiers.shift == chord.modifiers.shift
+                && modifiers.alt == chord.modifiers.alt
+                && modifiers.mac_cmd == chord.modifiers.mac_cmd);
+        taken |= matches;
+        !matches
+    });
+    taken
+}
+
 pub fn handle(app: &mut crate::app::App, ctx: &egui::Context) {
     if app.dialog.is_some()
         || egui::Popup::is_any_open(ctx)
@@ -176,7 +193,7 @@ pub fn handle(app: &mut crate::app::App, ctx: &egui::Context) {
     let chosen = bindings
         .into_iter()
         .filter_map(|(chord, command)| {
-            ctx.input_mut(|input| input.consume_key(chord.modifiers, chord.key))
+            ctx.input_mut(|input| take_chord(input, chord))
                 .then_some(command)
         })
         .collect::<Vec<_>>();
@@ -222,6 +239,25 @@ pub fn actions(app: &crate::app::App, command: ShortcutCommand) -> Vec<crate::mo
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn configurable_chords_preserve_lock_and_altgr_combinations() {
+        let mut input = egui::InputState::default();
+        input.events.push(egui::Event::Key {
+            key: egui::Key::L, physical_key: None, pressed: true, repeat: false,
+            modifiers: egui::Modifiers::CTRL | egui::Modifiers::SHIFT,
+        });
+        assert!(!take_chord(&mut input, parse("Ctrl+L").unwrap()));
+        assert_eq!(input.events.len(), 1);
+        assert!(take_chord(&mut input, parse("Ctrl+Shift+L").unwrap()));
+        assert!(input.events.is_empty());
+        input.events.push(egui::Event::Key {
+            key: egui::Key::K, physical_key: None, pressed: true, repeat: false,
+            modifiers: egui::Modifiers::CTRL | egui::Modifiers::ALT,
+        });
+        assert!(!take_chord(&mut input, parse("Ctrl+K").unwrap()));
+        assert_eq!(input.events.len(), 1);
+    }
+
     #[test]
     fn all_default_shortcuts_parse_and_malformed_chords_are_rejected() {
         for binding in defaults() {

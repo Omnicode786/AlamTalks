@@ -226,7 +226,10 @@ pub enum Deferred {
     /// A clicked notification's message, with its account.
     Message(crate::notify::NotificationTarget),
     /// A manual notification reply received after locking, kept for review.
-    Reply { target: crate::notify::NotificationTarget, text: crate::notify::ReplyText },
+    Reply {
+        target: crate::notify::NotificationTarget,
+        text: crate::notify::ReplyText,
+    },
     /// A chat a link named, with the text it carried.
     Chat(crate::target::Request),
     /// The code of a group invite a link named.

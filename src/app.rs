@@ -2753,10 +2753,18 @@ impl App {
                 .lock()
                 .unwrap_or_else(|p| p.into_inner()),
         );
-        for crate::notify::Click { target, activation, reply } in opened {
+        for crate::notify::Click {
+            target,
+            activation,
+            reply,
+        } in opened
+        {
             if let Some(reply) = reply {
                 if self.app_lock.is_locked() {
-                    self.app_lock.defer(crate::app_lock::Deferred::Reply { target, text: reply });
+                    self.app_lock.defer(crate::app_lock::Deferred::Reply {
+                        target,
+                        text: reply,
+                    });
                     self.actions.push(Action::ShowWindow);
                 } else {
                     self.send_notification_reply(target, reply);
@@ -2788,20 +2796,46 @@ impl App {
         }
     }
 
-    fn send_notification_reply(&mut self, target: crate::notify::NotificationTarget, reply: crate::notify::ReplyText) {
-        let Some(index) = self.accounts.iter().position(|account| account.id == target.account) else { return; };
+    fn send_notification_reply(
+        &mut self,
+        target: crate::notify::NotificationTarget,
+        reply: crate::notify::ReplyText,
+    ) {
+        let Some(index) = self
+            .accounts
+            .iter()
+            .position(|account| account.id == target.account)
+        else {
+            return;
+        };
         let account = &self.accounts[index];
-        let writable = account.chats.iter().any(|chat| chat.id == target.chat && chat.can_send() && !chat.locked)
+        let writable = account
+            .chats
+            .iter()
+            .any(|chat| chat.id == target.chat && chat.can_send() && !chat.locked)
             && !account.blocklist.contains(&target.chat);
         if !writable {
-            self.deferred_account_actions.push((target.account.clone(), Action::OpenChat(target.chat.clone())));
-            self.deferred_account_actions.push((target.account, Action::PrefillComposer { chat: target.chat, text: reply.into_text() }));
+            self.deferred_account_actions.push((
+                target.account.clone(),
+                Action::OpenChat(target.chat.clone()),
+            ));
+            self.deferred_account_actions.push((
+                target.account,
+                Action::PrefillComposer {
+                    chat: target.chat,
+                    text: reply.into_text(),
+                },
+            ));
             self.actions.push(Action::ShowWindow);
             self.toast_error("This conversation is no longer writable. Your notification reply was kept for review.");
             return;
         }
         account.backend.send(Command::SendText {
-            chat: target.chat, text: reply.into_text(), quoting: None, mentions: Vec::new(), preview: None,
+            chat: target.chat,
+            text: reply.into_text(),
+            quoting: None,
+            mentions: Vec::new(),
+            preview: None,
         });
     }
 
@@ -2890,7 +2924,9 @@ impl App {
             .or_else(|| self.cached_avatar(&sender));
         let waker = self.waker.clone();
         let sound = notification_sound(&self.settings, chat_sound, is_group, for_us);
-        let allow_reply = self.chat(chat_id).is_some_and(|chat| chat.can_send() && !chat.locked);
+        let allow_reply = self
+            .chat(chat_id)
+            .is_some_and(|chat| chat.can_send() && !chat.locked);
         self.notifications.show(
             self.locale,
             title,
@@ -12399,7 +12435,10 @@ impl App {
         match request {
             Deferred::Reply { target, text } => {
                 self.actions.push(Action::OpenChat(target.chat.clone()));
-                self.actions.push(Action::PrefillComposer { chat: target.chat, text: text.into_text() });
+                self.actions.push(Action::PrefillComposer {
+                    chat: target.chat,
+                    text: text.into_text(),
+                });
                 self.actions.push(Action::ShowWindow);
             }
             Deferred::Message(target) => {
@@ -31072,19 +31111,28 @@ mod app_lock_tests {
 mod notification_reply_tests {
     use super::*;
 
-    fn fixture() -> (tempfile::TempDir, App, tokio::sync::mpsc::UnboundedReceiver<Command>) {
+    fn fixture() -> (
+        tempfile::TempDir,
+        App,
+        tokio::sync::mpsc::UnboundedReceiver<Command>,
+    ) {
         let root = tempfile::tempdir().unwrap();
         let (mut app, _) = App::headless(AppDirs::under(root.path()), Settings::default());
         let (backend, commands) = Backend::recording();
         app.backend = backend;
-        app.chats.push(Chat::new("15550000001@s.whatsapp.net".into(), "Synthetic contact".into()));
+        app.chats.push(Chat::new(
+            "15550000001@s.whatsapp.net".into(),
+            "Synthetic contact".into(),
+        ));
         (root, app, commands)
     }
 
     fn reply(app: &mut App) {
         let click = crate::notify::Click {
             target: crate::notify::NotificationTarget {
-                account: app.account().id.clone(), chat: "15550000001@s.whatsapp.net".into(), message: Some("synthetic-message".into()),
+                account: app.account().id.clone(),
+                chat: "15550000001@s.whatsapp.net".into(),
+                message: Some("synthetic-message".into()),
             },
             activation: None,
             reply: crate::notify::ReplyText::new("Synthetic tray reply".into()),
@@ -31098,7 +31146,9 @@ mod notification_reply_tests {
         let (_root, mut app, mut commands) = fixture();
         app.composer = "Existing draft".into();
         reply(&mut app);
-        assert!(matches!(commands.try_recv(), Ok(Command::SendText { chat, text, .. }) if chat == "15550000001@s.whatsapp.net" && text == "Synthetic tray reply"));
+        assert!(
+            matches!(commands.try_recv(), Ok(Command::SendText { chat, text, .. }) if chat == "15550000001@s.whatsapp.net" && text == "Synthetic tray reply")
+        );
         assert_eq!(app.composer, "Existing draft");
         assert!(!app.actions.contains(&Action::ShowWindow));
         assert!(commands.try_recv().is_err());

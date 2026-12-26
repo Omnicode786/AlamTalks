@@ -28,7 +28,9 @@ impl ReplyText {
             .then_some(Self(text))
     }
 
-    pub fn into_text(self) -> String { self.0 }
+    pub fn into_text(self) -> String {
+        self.0
+    }
 }
 
 pub use fastframe_dock::Badge;

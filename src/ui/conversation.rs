@@ -3997,7 +3997,9 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                     )
                                 };
                                 if selection.is_none()
-                                    && response.as_ref().is_some_and(|response| response.double_clicked())
+                                    && response
+                                        .as_ref()
+                                        .is_some_and(|response| response.double_clicked())
                                     && chat.can_send()
                                     && crate::app::can_select(&message.content)
                                 {

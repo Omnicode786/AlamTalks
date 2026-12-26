@@ -115,41 +115,52 @@ impl CursorActivity {
     }
 }
 
-/// Restores the context style after the frame, including on early returns.
-pub struct CursorStyleGuard(egui::Context);
+#[derive(Clone, Copy)]
+struct CursorScope {
+    depth: usize,
+    enabled: bool,
+}
+
+fn cursor_scope_id() -> egui::Id { egui::Id::unique("alamtalk-cursor-scope") }
+
+/// Restores the surrounding window's cursor policy after a nested viewport.
+pub struct CursorStyleGuard {
+    ctx: egui::Context,
+    previous: bool,
+}
 
 impl Drop for CursorStyleGuard {
     fn drop(&mut self) {
-        self.0
-            .global_style_mut(|style| style.visuals.text_cursor.blink = true);
+        self.ctx.global_style_mut(|style| style.visuals.text_cursor.blink = self.previous);
+        self.ctx.data_mut(|data| {
+            if let Some(mut scope) = data.get_temp::<CursorScope>(cursor_scope_id()) {
+                scope.depth = scope.depth.saturating_sub(1);
+                if scope.depth == 0 { data.remove::<CursorScope>(cursor_scope_id()); }
+                else { data.insert_temp(cursor_scope_id(), scope); }
+            }
+        });
     }
 }
 
-/// Stop blinking after inactivity, and restart on input or a focus change.
-/// The state belongs to the egui context so a replacement window starts fresh.
-/// Keep the returned guard alive while drawing, including top-level modals.
+/// Stop blinking after inactivity. Each native viewport owns its activity,
+/// while a nested render restores the surrounding viewport's style on exit.
 pub fn idle_text_cursor(ui: &mut egui::Ui, user_input: bool) -> Option<CursorStyleGuard> {
-    if !ui.visuals().text_cursor.blink {
-        return None;
-    }
     let ctx = ui.ctx().clone();
+    let previous = ctx.global_style().visuals.text_cursor.blink;
+    let mut scope = ctx.data(|data| data.get_temp::<CursorScope>(cursor_scope_id()))
+        .unwrap_or(CursorScope { depth: 0, enabled: ui.visuals().text_cursor.blink });
+    if !scope.enabled { return None; }
+    scope.depth += 1;
+    ctx.data_mut(|data| data.insert_temp(cursor_scope_id(), scope));
     let (now, window_focused) = ctx.input(|input| (input.time, input.focused));
-    let focus = if window_focused {
-        ctx.memory(|memory| memory.focused())
-    } else {
-        None
-    };
-    let id = egui::Id::unique("idle-text-cursor");
-    let mut activity = ctx.data_mut(|data| data.get_temp::<CursorActivity>(id).unwrap_or_default());
+    let focus = if window_focused { ctx.memory(|memory| memory.focused()) } else { None };
+    let id = egui::Id::unique("idle-text-cursor").with(ctx.viewport_id());
+    let mut activity = ctx.data(|data| data.get_temp::<CursorActivity>(id).unwrap_or_default());
     let blink = activity.blinking(now, focus, user_input);
     ctx.data_mut(|data| data.insert_temp(id, activity));
     ui.style_mut().visuals.text_cursor.blink = blink;
-    if !blink && ctx.global_style().visuals.text_cursor.blink {
-        ctx.global_style_mut(|style| style.visuals.text_cursor.blink = false);
-        Some(CursorStyleGuard(ctx))
-    } else {
-        None
-    }
+    ctx.global_style_mut(|style| style.visuals.text_cursor.blink = blink);
+    Some(CursorStyleGuard { ctx, previous })
 }
 
 /// Asks for the next frame of a decorative animation: at the next refresh,

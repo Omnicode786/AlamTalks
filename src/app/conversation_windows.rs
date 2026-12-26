@@ -192,8 +192,9 @@ impl App {
             | Action::StartChat { .. }
             | Action::NavigateBack
             | Action::NavigateForward
-            | Action::ReturnConversationToMain(_) => true,
-            Action::CloseChat => {
+            | Action::ReturnConversationToMain(_)
+            | Action::Quit | Action::HideWindow | Action::ShowWindow => true,
+            Action::CloseChat | Action::CloseWindow => {
                 self.conversation_windows.closing.push(key.clone());
                 return true;
             }

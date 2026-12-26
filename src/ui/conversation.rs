@@ -3177,6 +3177,11 @@ struct TextSelectionRows {
 /// The conversation's messages. `under` is how much of the list's top lies
 /// beneath the header, which a vibrant window lays over it.
 fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
+    // Metadata follows the one conversation owner across native windows and
+    // split parents. Actual widget IDs remain scoped to each view.
+    let transfer_scroll_id = egui::Id::unique((
+        "alamtalk-conversation-scroll-transfer", app.account().id.as_str(), &chat.id,
+    ));
     let palette = app.palette;
     // Taken up front: `names_or` below borrows the rest of `app` for the
     // whole function, so a pending scroll must come out before that.
@@ -3495,6 +3500,11 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
     // to land on the same id.
     let scroll_id = ui.make_persistent_id(egui::IdSalt::new(("messages", &chat.id)));
     let scroll_state = egui::scroll_area::State::load(ui.ctx(), scroll_id);
+    let transferred_offset = ui.ctx().data(|data| {
+        data.get_temp::<(egui::Id, f32)>(transfer_scroll_id)
+            .filter(|(previous, _)| *previous != scroll_id)
+            .map(|(_, offset)| offset)
+    });
     // Where the list's first row was drawn last frame, before any older page
     // this frame put new rows above it.
     let first_top_id = scroll_id.with("first-row-top");
@@ -3509,8 +3519,8 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
             .data(|data| data.get_temp::<egui::Rect>(bubble_id(&chat.id, id).with("rect")))
     });
     // The list has not been shown before: it starts at the top.
-    let first_show = scroll_state.is_none();
-    let offset = scroll_state.map_or(0.0, |state| state.clamped_offset().y);
+    let first_show = scroll_state.is_none() && transferred_offset.is_none();
+    let offset = transferred_offset.unwrap_or_else(|| scroll_state.map_or(0.0, |state| state.clamped_offset().y));
     // A keyboard scroll under way stops for a jump to a message, for the
     // reaction bar, which holds the view still, and for a wheel or trackpad
     // turn over the message list, before it takes another step.
@@ -3588,6 +3598,11 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
         })
         .flatten();
     let scroll = egui::ScrollArea::vertical();
+    let scroll = if let Some(offset) = transferred_offset {
+        scroll.vertical_scroll_offset(offset)
+    } else {
+        scroll
+    };
     // Rows above the view that changed height last pass moved it here.
     let scroll = match super::widgets::take_scroll_offset(ui.ctx(), scroll_id) {
         Some(kept) => scroll.vertical_scroll_offset(kept.y),
@@ -4527,6 +4542,9 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                 ui.ctx().request_repaint();
             }
         });
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(transfer_scroll_id, (scroll_id, output.state.clamped_offset().y));
+    });
     app.scroll_route
         .place(crate::app::ScrollPane::Messages, output.inner_rect);
     ui.ctx().data_mut(|data| match text_selection {

@@ -36,7 +36,25 @@ pub(super) fn thread_cpu() -> Duration {
         unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
         Duration::new(ts.tv_sec as u64, ts.tv_nsec as u32)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::FILETIME;
+        use windows::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+        let mut created = FILETIME::default();
+        let mut exited = FILETIME::default();
+        let mut kernel = FILETIME::default();
+        let mut user = FILETIME::default();
+        // SAFETY: the pseudo handle is borrowed and all output buffers are live.
+        unsafe {
+            GetThreadTimes(GetCurrentThread(), &mut created, &mut exited, &mut kernel, &mut user)
+                .expect("Windows thread CPU clock");
+        }
+        let ticks = |time: FILETIME| {
+            (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
+        };
+        Duration::from_nanos((ticks(kernel) + ticks(user)).saturating_mul(100))
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         Duration::ZERO
     }
@@ -333,12 +351,34 @@ pub(super) fn stats(label: &str, frames: &[Frame]) {
     let (um, up, _) = pick(|f| f.ui);
     let (tm, _, _) = pick(|f| f.tessellate);
     let (wm, _, _) = pick(|f| f.wall);
+    let (_, wp, wx) = pick(|f| f.wall);
     let passes: usize = frames.iter().map(|f| f.passes).sum();
     println!(
-        "PERF\t{label}\tn={}\tcpu_median_ms={cm:.3}\tcpu_p95_ms={cp:.3}\tcpu_max_ms={cx:.3}\tbackground_median_ms={bm:.3}\tui_median_ms={um:.3}\tui_p95_ms={up:.3}\ttessellate_median_ms={tm:.3}\twall_median_ms={wm:.3}\tpasses_per_frame={:.2}",
+        "PERF\t{label}\tn={}\tcpu_median_ms={cm:.3}\tcpu_p95_ms={cp:.3}\tcpu_max_ms={cx:.3}\tbackground_median_ms={bm:.3}\tui_median_ms={um:.3}\tui_p95_ms={up:.3}\ttessellate_median_ms={tm:.3}\twall_median_ms={wm:.3}\twall_p95_ms={wp:.3}\twall_max_ms={wx:.3}\tpasses_per_frame={:.2}",
         frames.len(),
         passes as f64 / frames.len() as f64
     );
+}
+
+#[test]
+#[ignore = "release performance measurement on synthetic data"]
+fn perf_bulk_selection() {
+    let mut app = app();
+    grow(&mut app, 1, 1, 10000, false);
+    let chat = "491500000000@s.whatsapp.net";
+    app.actions.push(crate::model::Action::OpenChat(chat.into()));
+    let mut h = Harness::with_app(app, true);
+    h.settle();
+    for run in 0..3 {
+        h.app.selection = Some((chat.into(), (9000..9999).rev().map(|n| format!("syn-0-{n}")).collect()));
+        let mut frames = Vec::new();
+        for _ in 0..30 {
+            h.app.actions.push(crate::model::Action::ToggleSelected("syn-0-9999".into()));
+            frames.push(h.frame(Vec::new()));
+            h.time += VSYNC;
+        }
+        stats(&format!("bulk-selection-1000-of-10000-run-{run}"), &frames);
+    }
 }
 
 fn wheel(at: egui::Pos2, dy: f32) -> Vec<egui::Event> {

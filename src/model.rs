@@ -3277,6 +3277,7 @@ pub enum Action {
     OpenFile(PathBuf),
     #[cfg(windows)]
     DragFiles(Vec<PathBuf>),
+    PrepareAttachmentDrag { chat: ChatId, message: String },
     /// Opens Alam Talk's log, or shows it in its folder when no application
     /// takes it, and says so when neither works.
     OpenLog(PathBuf),

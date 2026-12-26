@@ -3871,3 +3871,9 @@ msgstr ""
 #: src/a11y.rs:362
 msgid "not sent"
 msgstr ""
+
+msgid "Bookmark locally"
+msgstr ""
+
+msgid "Prepare file for dragging"
+msgstr ""

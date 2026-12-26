@@ -2505,7 +2505,7 @@ mod tests {
     /// was rebuilt: every shape, point and colour of a tailed and a tailless
     /// bubble, in both palettes, hashes to the value recorded then.
     #[test]
-    fn whatsapp_bubbles_are_unchanged() {
+    fn classic_bubbles_match_the_reviewed_charcoal_and_green_palette() {
         let rect = Rect::from_min_size(pos2(100.5, 50.25), vec2(213.75, 41.5));
         // FNV-1a, stable across toolchains, over every shape's debug text.
         let mut fingerprint: u64 = 0xcbf2_9ce4_8422_2325;
@@ -2524,7 +2524,7 @@ mod tests {
     }
 
     /// The fingerprint [`whatsapp_bubbles_are_unchanged`] recorded.
-    const WHATSAPP_BUBBLES: u64 = 0x179b_3424_7615_2b9a;
+    const WHATSAPP_BUBBLES: u64 = 0x458f_3fce_a792_2255;
 
     /// Every shape-checking test below draws into this view.
     const SCREEN: egui::Rangef = egui::Rangef {

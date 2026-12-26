@@ -9221,6 +9221,10 @@ impl App {
                     preview.show_album_item(path, item.id.clone(), item.card);
                 }
             }
+            Action::PrepareAttachmentDrag { chat, message } => {
+                self.apply(Action::Download { chat, message, card: None, manual: true }, ctx);
+                self.toast("Preparing the attachment. When its download finishes, drag it directly to the destination.".into());
+            }
             #[cfg(windows)]
             Action::DragFiles(paths) => {
                 if crate::windows_drag::drag_files(&paths).is_err() {
@@ -14368,13 +14372,10 @@ mod tests {
         app.apply(Action::DetachConversation(a.clone()), &ctx);
         app.apply(Action::OpenChat(b.clone()), &ctx);
         app.composer = "draft B".into();
-        events
-            .send(Event::MessageUpdated(Box::new(message(
-                &a,
-                "synthetic-incoming",
-                1,
-            ))))
-            .unwrap();
+        events.send(Event::Messages {
+            chat: a.clone(), messages: vec![message(&a, "synthetic-incoming", 1)],
+            older: false, complete: true,
+        }).unwrap();
         events
             .send(Event::Incoming {
                 chat: a.clone(),

@@ -2727,6 +2727,7 @@ pub struct InfoPanel {
 pub enum Dialog {
     LocalBookmarks,
     CommandPalette,
+    AttachmentLibrary,
     Shortcuts,
     About,
     ConfirmUnlink,
@@ -2985,6 +2986,7 @@ pub enum Action {
     SplitConversation(ChatId, crate::workspace::SplitAxis),
     CloseSplit,
     SetSplitAxis(crate::workspace::SplitAxis),
+    OpenAttachmentLibrary { query: String, kind: String, more: bool },
     ShowCommandPalette,
     ToggleWindowPin,
     SaveLocalSearch(String),

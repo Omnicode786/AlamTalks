@@ -4615,6 +4615,21 @@ impl App {
                     self.local_bookmark_messages = messages;
                 }
             }
+            Event::AttachmentLibrary { result, offset, request } => {
+                if self.attachment_library_request == request {
+                    self.attachment_library_loading = false;
+                    match result {
+                        Ok(mut messages) => {
+                            self.attachment_library_more = messages.len() > 200;
+                            messages.truncate(200);
+                            if offset == 0 { self.attachment_library.clear(); }
+                            let existing: HashSet<_> = self.attachment_library.iter().map(|message| (message.chat.clone(), message.id.clone())).collect();
+                            self.attachment_library.extend(messages.into_iter().filter(|message| !existing.contains(&(message.chat.clone(), message.id.clone()))));
+                        }
+                        Err(error) => { self.attachment_library_more = false; self.toast_error(error); }
+                    }
+                }
+            }
             Event::StarredList(list) => self.starred = list,
             Event::Pins { chat, items } => {
                 // A pin carries the message's own words, so a locked chat
@@ -8519,6 +8534,16 @@ impl App {
                     split.axis = axis;
                     self.conversation_windows.dirty = true;
                 }
+            }
+            Action::OpenAttachmentLibrary { query, kind, more } => {
+                if self.attachment_library_loading { return; }
+                let request = self.next_view_request();
+                let offset = if more { self.attachment_library.len() } else { 0 };
+                self.attachment_library_request = request;
+                self.attachment_library_loading = true;
+                self.attachment_library_query = query.clone(); self.attachment_library_kind = kind.clone();
+                self.dialog = Some(Dialog::AttachmentLibrary);
+                self.backend.send(Command::LoadAttachmentLibrary { query, kind, offset, request });
             }
             Action::ShowCommandPalette => self.dialog = Some(Dialog::CommandPalette),
             Action::ToggleWindowPin => {

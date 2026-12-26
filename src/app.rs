@@ -9386,43 +9386,90 @@ impl App {
                 }
             }
             Action::BeginMessageDrag { chat, message } => {
-                if self.chat(&chat).is_none_or(|chat| chat.locked) { return; }
-                let ids = self.selection.as_ref()
+                if self.chat(&chat).is_none_or(|chat| chat.locked) {
+                    return;
+                }
+                let ids = self
+                    .selection
+                    .as_ref()
                     .filter(|(selected, ids)| *selected == chat && ids.contains(&message))
                     .map_or_else(|| vec![message.clone()], |(_, ids)| ids.clone());
-                let rows: Vec<_> = ids.iter().filter_map(|id| {
-                    self.conversations.get(&chat).and_then(|conversation| conversation.message(id))
-                        .or_else(|| self.attachment_library.iter().find(|row| row.chat == chat && row.id == *id))
-                }).filter(|row| can_select(&row.content)).collect();
-                if rows.len() != ids.len() { return; }
-                let files = rows.iter().filter_map(|row| row.content.media()?.path.clone()).collect();
-                let label = rows.first().map(|row| row.summary_in(self.locale).chars().take(24).collect()).unwrap_or_default();
+                let rows: Vec<_> = ids
+                    .iter()
+                    .filter_map(|id| {
+                        self.conversations
+                            .get(&chat)
+                            .and_then(|conversation| conversation.message(id))
+                            .or_else(|| {
+                                self.attachment_library
+                                    .iter()
+                                    .find(|row| row.chat == chat && row.id == *id)
+                            })
+                    })
+                    .filter(|row| can_select(&row.content))
+                    .collect();
+                if rows.len() != ids.len() {
+                    return;
+                }
+                let files = rows
+                    .iter()
+                    .filter_map(|row| row.content.media()?.path.clone())
+                    .collect();
+                let label = rows
+                    .first()
+                    .map(|row| row.summary_in(self.locale).chars().take(24).collect())
+                    .unwrap_or_default();
                 let thumbnail = rows.first().and_then(|row| row.thumbnail.clone());
-                let items = ids.into_iter().map(|message| crate::internal_drag::Reference { chat: chat.clone(), message }).collect();
-                crate::internal_drag::begin(ctx, crate::internal_drag::Payload {
-                    account: self.account().id.clone(), items, files, label, thumbnail,
-                });
+                let items = ids
+                    .into_iter()
+                    .map(|message| crate::internal_drag::Reference {
+                        chat: chat.clone(),
+                        message,
+                    })
+                    .collect();
+                crate::internal_drag::begin(
+                    ctx,
+                    crate::internal_drag::Payload {
+                        account: self.account().id.clone(),
+                        items,
+                        files,
+                        label,
+                        thumbnail,
+                    },
+                );
             }
             Action::DropMessages { payload, chat } => {
                 let writable = self.chat(&chat).is_some_and(|chat| {
                     crate::ui::dialogs::forwardable(chat) && !self.blocklist.contains(&chat.id)
                 });
-                if payload.account != self.account().id || !writable || payload.items.iter().any(|item| {
-                    item.chat == chat || self.chat(&item.chat).is_none_or(|source| source.locked)
-                }) {
+                if payload.account != self.account().id
+                    || !writable
+                    || payload.items.iter().any(|item| {
+                        item.chat == chat
+                            || self.chat(&item.chat).is_none_or(|source| source.locked)
+                    })
+                {
                     self.toast_error("This conversation cannot receive this drop");
                     return;
                 }
                 let mut groups: Vec<(String, Vec<String>)> = Vec::new();
                 for item in &payload.items {
-                    if let Some((_, ids)) = groups.iter_mut().find(|(source, _)| *source == item.chat) {
-                        if !ids.contains(&item.message) { ids.push(item.message.clone()); }
+                    if let Some((_, ids)) =
+                        groups.iter_mut().find(|(source, _)| *source == item.chat)
+                    {
+                        if !ids.contains(&item.message) {
+                            ids.push(item.message.clone());
+                        }
                     } else {
                         groups.push((item.chat.clone(), vec![item.message.clone()]));
                     }
                 }
                 for (from_chat, messages) in groups {
-                    self.backend.send(Command::Forward { from_chat, messages, to_chats: vec![chat.clone()] });
+                    self.backend.send(Command::Forward {
+                        from_chat,
+                        messages,
+                        to_chats: vec![chat.clone()],
+                    });
                 }
             }
             Action::PrepareAttachmentDrag { chat, message } => {
@@ -9440,10 +9487,14 @@ impl App {
             #[cfg(windows)]
             Action::DragFiles(paths) => {
                 let context = ctx.clone();
-                if std::thread::Builder::new().name("alamtalk-native-file-drag".into()).spawn(move || {
-                    let failed = crate::windows_drag::drag_files(&paths).is_err();
-                    crate::internal_drag::native_finished(&context, failed);
-                }).is_err() {
+                if std::thread::Builder::new()
+                    .name("alamtalk-native-file-drag".into())
+                    .spawn(move || {
+                        let failed = crate::windows_drag::drag_files(&paths).is_err();
+                        crate::internal_drag::native_finished(&context, failed);
+                    })
+                    .is_err()
+                {
                     crate::internal_drag::native_finished(ctx, true);
                 }
             }

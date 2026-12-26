@@ -3311,8 +3311,14 @@ pub enum Action {
     PreviewSticker(PathBuf),
     CloseStickerPreview,
     OpenFile(PathBuf),
-    BeginMessageDrag { chat: ChatId, message: String },
-    DropMessages { payload: std::sync::Arc<crate::internal_drag::Payload>, chat: ChatId },
+    BeginMessageDrag {
+        chat: ChatId,
+        message: String,
+    },
+    DropMessages {
+        payload: std::sync::Arc<crate::internal_drag::Payload>,
+        chat: ChatId,
+    },
     #[cfg(windows)]
     DragFiles(Vec<PathBuf>),
     PrepareAttachmentDrag {

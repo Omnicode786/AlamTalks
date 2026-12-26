@@ -5227,7 +5227,11 @@ fn reaction_affordance(
         }
     }
     if forward_fits {
-        let forward = ui.interact(forward_rect, bubble.id.with("forward"), Sense::click_and_drag());
+        let forward = ui.interact(
+            forward_rect,
+            bubble.id.with("forward"),
+            Sense::click_and_drag(),
+        );
         queue_attachment_drag(&forward, view, message, actions);
         if ui.is_rect_visible(forward_rect) && uncovered && revealed {
             floating_circle(ui, &view.palette, forward_rect, forward.hovered());
@@ -12404,7 +12408,10 @@ fn queue_attachment_drag(
     _actions: &mut Vec<Action>,
 ) {
     if _response.drag_started() {
-        _actions.push(Action::BeginMessageDrag { chat: view.chat.id.clone(), message: message.id.clone() });
+        _actions.push(Action::BeginMessageDrag {
+            chat: view.chat.id.clone(),
+            message: message.id.clone(),
+        });
     }
 }
 

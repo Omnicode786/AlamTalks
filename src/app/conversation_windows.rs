@@ -209,6 +209,11 @@ impl App {
         let Some(key) = self.conversation_windows.context.as_ref() else {
             return false;
         };
+        if let Action::ReplyPrivately { chat, message } = action {
+            self.conversation_windows.pending_main.push((self.account().id.clone(),
+                Action::ReplyPrivatelyInMain { chat: chat.clone(), message: message.clone() }));
+            return true;
+        }
         let defer = match action {
             Action::OpenChat(chat)
             | Action::OpenMessage { chat, .. }

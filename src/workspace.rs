@@ -22,29 +22,49 @@ impl WindowPlacement {
     #[cfg(all(windows, not(test)))]
     pub fn recover_on_windows(&mut self, scale: f32) {
         use windows::Win32::Foundation::RECT;
-        use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST};
-        let Some(position) = self.position else { return; };
+        use windows::Win32::Graphics::Gdi::{
+            GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect,
+        };
+        let Some(position) = self.position else {
+            return;
+        };
         let size = self.size.unwrap_or([520.0, 700.0]);
-        if !scale.is_finite() || scale <= 0.0
-            || position.iter().chain(size.iter()).any(|value| !value.is_finite()) {
+        if !scale.is_finite()
+            || scale <= 0.0
+            || position
+                .iter()
+                .chain(size.iter())
+                .any(|value| !value.is_finite())
+        {
             self.position = None;
             self.size = None;
             return;
         }
-        let rect = RECT { left: (position[0] * scale) as i32,
+        let rect = RECT {
+            left: (position[0] * scale) as i32,
             top: (position[1] * scale) as i32,
             right: ((position[0] + size[0]) * scale) as i32,
-            bottom: ((position[1] + size[1]) * scale) as i32 };
-        let mut monitor = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-            ..Default::default() };
+            bottom: ((position[1] + size[1]) * scale) as i32,
+        };
+        let mut monitor = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
         // SAFETY: RECT and MONITORINFO are initialized and live for these
         // synchronous read-only calls. Monitor handles are borrowed from Windows.
         unsafe {
             let handle = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);
             if GetMonitorInfoW(handle, &mut monitor).as_bool() {
-                self.fit_work_area([monitor.rcWork.left as f32 / scale, monitor.rcWork.top as f32 / scale],
-                    [(monitor.rcWork.right - monitor.rcWork.left) as f32 / scale,
-                    (monitor.rcWork.bottom - monitor.rcWork.top) as f32 / scale]);
+                self.fit_work_area(
+                    [
+                        monitor.rcWork.left as f32 / scale,
+                        monitor.rcWork.top as f32 / scale,
+                    ],
+                    [
+                        (monitor.rcWork.right - monitor.rcWork.left) as f32 / scale,
+                        (monitor.rcWork.bottom - monitor.rcWork.top) as f32 / scale,
+                    ],
+                );
             }
         }
     }

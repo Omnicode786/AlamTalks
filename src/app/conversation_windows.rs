@@ -288,7 +288,8 @@ impl App {
             };
             #[cfg(all(windows, not(test)))]
             if !window.graphics_attached {
-                let scale = ctx.input(|input| input.viewport().native_pixels_per_point.unwrap_or(1.0));
+                let scale =
+                    ctx.input(|input| input.viewport().native_pixels_per_point.unwrap_or(1.0));
                 window.placement.recover_on_windows(scale);
             }
             let placement = window.placement.clone();

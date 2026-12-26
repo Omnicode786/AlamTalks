@@ -194,7 +194,9 @@ pub fn handle(app: &mut crate::app::App, ctx: &egui::Context) {
         .into_iter()
         // Focus navigation may leave a menu; the menu's existing focus-leave
         // handler then closes it without returning focus to its old opener.
-        .filter(|(_, command)| !popup_open || matches!(command, ShortcutCommand::Search | ShortcutCommand::Composer))
+        .filter(|(_, command)| {
+            !popup_open || matches!(command, ShortcutCommand::Search | ShortcutCommand::Composer)
+        })
         .filter_map(|(chord, command)| {
             ctx.input_mut(|input| take_chord(input, chord))
                 .then_some(command)

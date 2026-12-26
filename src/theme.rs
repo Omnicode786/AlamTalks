@@ -1159,10 +1159,16 @@ fn soft_button_fitted(
         let tokens = fastframe_ui::tokens(ui.ctx());
         let controls = &tokens.shape.controls;
         let inset = 2.0 * style.padding(controls, size, false)
-            + if icon.is_some() { SOFT_ICON + controls.gaps[size] } else { 0.0 };
+            + if icon.is_some() {
+                SOFT_ICON + controls.gaps[size]
+            } else {
+                0.0
+            };
         let galley = ui.painter().layout(
-            label.to_owned(), style.font(ui.ctx(), &tokens, size, None),
-            palette.text, (width - inset).max(1.0),
+            label.to_owned(),
+            style.font(ui.ctx(), &tokens, size, None),
+            palette.text,
+            (width - inset).max(1.0),
         );
         height = Some((galley.size().y + 8.0).max(controls.heights[size]));
         galley.into()
@@ -1202,8 +1208,14 @@ pub fn soft_button_width(ui: &egui::Ui, label: &str, icon: bool) -> f32 {
     let style = fastframe_ui::button_styles::Ghost;
     let size = fastframe_ui::Size::Medium;
     let font = style.font(ui.ctx(), &tokens, size, None);
-    let text = ui.painter().layout_no_wrap(label.to_owned(), font, Color32::WHITE);
-    let icon_width = if icon { SOFT_ICON + controls.gaps[size] } else { 0.0 };
+    let text = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), font, Color32::WHITE);
+    let icon_width = if icon {
+        SOFT_ICON + controls.gaps[size]
+    } else {
+        0.0
+    };
     (text.size().x + icon_width + 2.0 * style.padding(controls, size, false)).ceil()
 }
 

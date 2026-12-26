@@ -4129,3 +4129,9 @@ msgstr "Guardar marcador localmente"
 
 msgid "Prepare file for dragging"
 msgstr "Preparar archivo para arrastrar"
+
+msgid "Next / previous conversation tab"
+msgstr "Pestaña de conversación siguiente / anterior"
+
+msgid "Open local bookmarks"
+msgstr "Abrir marcadores locales"

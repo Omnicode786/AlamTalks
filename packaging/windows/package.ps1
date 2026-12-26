@@ -27,6 +27,9 @@ $visualStudio = & $vswhere -latest -property installationPath
 $crt = Get-ChildItem "$visualStudio/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
 if (!$crt) { throw 'VC runtime directory was not found' }
 Copy-Item "$($crt.FullName)/*.dll" $runtime
+foreach ($required in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') {
+    if (!(Test-Path -LiteralPath (Join-Path $runtime $required))) { throw "Missing required VC runtime: $required" }
+}
 Copy-Item -LiteralPath $sourceExe -Destination (Join-Path $portable 'AlamTalk.exe')
 Copy-Item "$runtime/*.dll" $portable
 foreach ($name in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md') {

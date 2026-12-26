@@ -4330,7 +4330,7 @@ impl App {
                     self.share_detached_link_preview(url, preview);
                 }
                 if let Err(event) = self.route_conversation_event(event) {
-                    self.apply_backend_event(event, live);
+                    self.apply_backend_event(*event, live);
                 }
                 self.events_hidden = false;
             }

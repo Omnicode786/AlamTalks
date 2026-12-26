@@ -651,8 +651,7 @@ impl App {
 impl App {
     /// Route a backend update to its existing conversation owner. Shared
     /// account state is reduced exactly once, using the same backend event.
-    #[allow(clippy::result_large_err)]
-    pub(super) fn route_conversation_event(&mut self, event: Event) -> Result<(), Event> {
+    pub(super) fn route_conversation_event(&mut self, event: Event) -> Result<(), Box<Event>> {
         let chat = match &event {
             Event::Incoming { chat, .. }
             | Event::Messages { chat, .. }
@@ -754,7 +753,7 @@ impl App {
                 _ => None,
             });
         let Some(key) = key else {
-            return Err(event);
+            return Err(Box::new(event));
         };
         let removed = matches!(event, Event::ChatRemoved { .. });
         self.with_conversation_window(&key, |app, _window| {

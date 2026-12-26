@@ -1129,10 +1129,53 @@ pub fn soft_button(
     label: &str,
     active: bool,
 ) -> Response {
-    let mut button = fastframe_ui::Button::new(label)
-        .style(&fastframe_ui::button_styles::Ghost)
-        .size(fastframe_ui::Size::Medium)
+    soft_button_fitted(ui, palette, icon, label, active, None)
+}
+
+/// Keep long translated actions within a bounded settings row.
+pub fn soft_button_wrapped(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    icon: Option<Icon>,
+    label: &str,
+    max_width: f32,
+) -> Response {
+    soft_button_fitted(ui, palette, icon, label, false, Some(max_width))
+}
+
+fn soft_button_fitted(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    icon: Option<Icon>,
+    label: &str,
+    active: bool,
+    max_width: Option<f32>,
+) -> Response {
+    use fastframe_ui::ButtonStyle as _;
+    let style = fastframe_ui::button_styles::Ghost;
+    let size = fastframe_ui::Size::Medium;
+    let mut height = None;
+    let content: egui::WidgetText = if let Some(width) = max_width {
+        let tokens = fastframe_ui::tokens(ui.ctx());
+        let controls = &tokens.shape.controls;
+        let inset = 2.0 * style.padding(controls, size, false)
+            + if icon.is_some() { SOFT_ICON + controls.gaps[size] } else { 0.0 };
+        let galley = ui.painter().layout(
+            label.to_owned(), style.font(ui.ctx(), &tokens, size, None),
+            palette.text, (width - inset).max(1.0),
+        );
+        height = Some((galley.size().y + 8.0).max(controls.heights[size]));
+        galley.into()
+    } else {
+        label.into()
+    };
+    let mut button = fastframe_ui::Button::new(content)
+        .style(&style)
+        .size(size)
         .selected(active);
+    if let Some(height) = height {
+        button = button.height(height);
+    }
     if let Some(icon) = icon {
         button = button
             .icon(icon.image(palette.text, SOFT_ICON))
@@ -1153,11 +1196,15 @@ const SOFT_ICON: f32 = 15.0;
 
 /// Calculates [`soft_button`] width before layout.
 pub fn soft_button_width(ui: &egui::Ui, label: &str, icon: bool) -> f32 {
-    let galley = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), medium(13.0), Color32::WHITE);
-    let icon_width = if icon { SOFT_ICON + 6.0 } else { 0.0 };
-    (galley.size().x + icon_width + 24.0).ceil()
+    use fastframe_ui::ButtonStyle as _;
+    let tokens = fastframe_ui::tokens(ui.ctx());
+    let controls = &tokens.shape.controls;
+    let style = fastframe_ui::button_styles::Ghost;
+    let size = fastframe_ui::Size::Medium;
+    let font = style.font(ui.ctx(), &tokens, size, None);
+    let text = ui.painter().layout_no_wrap(label.to_owned(), font, Color32::WHITE);
+    let icon_width = if icon { SOFT_ICON + controls.gaps[size] } else { 0.0 };
+    (text.size().x + icon_width + 2.0 * style.padding(controls, size, false)).ceil()
 }
 
 /// Whether focus last moved by keyboard, like the web's `:focus-visible`.

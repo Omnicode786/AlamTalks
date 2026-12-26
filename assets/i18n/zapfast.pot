@@ -3877,3 +3877,9 @@ msgstr ""
 
 msgid "Prepare file for dragging"
 msgstr ""
+
+msgid "Next / previous conversation tab"
+msgstr ""
+
+msgid "Open local bookmarks"
+msgstr ""

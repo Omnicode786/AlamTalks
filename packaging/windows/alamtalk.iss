@@ -7,7 +7,6 @@ AppName=Alam Talk
 AppVersion={#Version}
 AppPublisher=Alam Talk
 AppPublisherURL=https://github.com/Omnicode786/alam-ki-chats
-AppUserModelID=com.alamtalk.desktop
 DefaultDirName={localappdata}\Programs\AlamTalk
 DefaultGroupName=Alam Talk
 PrivilegesRequired=lowest
@@ -27,7 +26,7 @@ LicenseFile=..\..\LICENSE
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
 Source: "..\..\target\release\alamtalk.exe"; DestDir: "{app}"; DestName: "AlamTalk.exe"; Flags: ignoreversion
-Source: "..\..\dist\runtime\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\runtime\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"
 Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
 Source: "..\..\README.md"; DestDir: "{app}"

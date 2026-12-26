@@ -168,7 +168,6 @@ fn take_chord(input: &mut egui::InputState, chord: Chord) -> bool {
 
 pub fn handle(app: &mut crate::app::App, ctx: &egui::Context) {
     if app.dialog.is_some()
-        || egui::Popup::is_any_open(ctx)
         || app.camera.is_some()
         || app.image_preview.is_some()
         || app.picture_edit.is_some()
@@ -190,8 +189,12 @@ pub fn handle(app: &mut crate::app::App, ctx: &egui::Context) {
     bindings.sort_by_key(|(chord, _)| {
         std::cmp::Reverse(u8::from(chord.modifiers.shift) + u8::from(chord.modifiers.alt))
     });
+    let popup_open = egui::Popup::is_any_open(ctx);
     let chosen = bindings
         .into_iter()
+        // Focus navigation may leave a menu; the menu's existing focus-leave
+        // handler then closes it without returning focus to its old opener.
+        .filter(|(_, command)| !popup_open || matches!(command, ShortcutCommand::Search | ShortcutCommand::Composer))
         .filter_map(|(chord, command)| {
             ctx.input_mut(|input| take_chord(input, chord))
                 .then_some(command)

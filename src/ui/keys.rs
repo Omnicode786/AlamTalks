@@ -1249,6 +1249,8 @@ pub const SHORTCUTS: &[(&str, &str)] = &[
 pub fn does(locale: crate::i18n::Locale, what: &'static str) -> std::borrow::Cow<'static, str> {
     use crate::i18n::gettext;
     match what {
+        "Next / previous conversation tab" => gettext(locale, "Next / previous conversation tab"),
+        "Open local bookmarks" => gettext(locale, "Open local bookmarks"),
         "Search chats" => gettext(locale, "Search chats"),
         "Search the open chat or the settings" => {
             gettext(locale, "Search the open chat or the settings")

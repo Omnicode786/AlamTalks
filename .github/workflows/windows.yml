@@ -13,7 +13,6 @@ concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: false
 env:
-
   CARGO_TERM_COLOR: always
   ALAMTALK_GIT_SHA: ${{ github.sha }}
 jobs:
@@ -35,12 +34,22 @@ jobs:
         run: cargo fmt --all --check
       - name: Rendering smoke test
         run: cargo test --locked --all-features --lib demo::tests::a_call_bubble_is_as_wide_as_its_words -- --nocapture
+      - name: Reported regressions
+        shell: pwsh
+        run: |
+          $tests = @(
+            'demo::tests::a_shortcut_out_of_the_message_menu_closes_it',
+            'demo::tests::account_buttons_never_cover_the_profile',
+            'ui::keys::tests::every_shortcut_description_is_said_through_gettext'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked --all-features --lib $test -- --exact --nocapture
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Clippy
         if: ${{ !cancelled() }}
-        run: cargo clippy --locked --all-targets --all-features
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: Tests
-        # error come 
-        continue-on-error: true
         run: cargo test --locked --all-targets --all-features
       - name: Fresh release executable
         shell: pwsh
@@ -58,6 +67,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: AlamTalk-Windows-x64
+          if-no-files-found: error
           path: |
             dist/AlamTalk-Setup-x64.exe
             dist/AlamTalk-Portable-x64.zip

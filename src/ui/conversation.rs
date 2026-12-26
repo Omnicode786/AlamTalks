@@ -3180,7 +3180,9 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
     // Metadata follows the one conversation owner across native windows and
     // split parents. Actual widget IDs remain scoped to each view.
     let transfer_scroll_id = egui::Id::unique((
-        "alamtalk-conversation-scroll-transfer", app.account().id.as_str(), &chat.id,
+        "alamtalk-conversation-scroll-transfer",
+        app.account().id.as_str(),
+        &chat.id,
     ));
     let palette = app.palette;
     // Taken up front: `names_or` below borrows the rest of `app` for the
@@ -3520,7 +3522,8 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
     });
     // The list has not been shown before: it starts at the top.
     let first_show = scroll_state.is_none() && transferred_offset.is_none();
-    let offset = transferred_offset.unwrap_or_else(|| scroll_state.map_or(0.0, |state| state.clamped_offset().y));
+    let offset = transferred_offset
+        .unwrap_or_else(|| scroll_state.map_or(0.0, |state| state.clamped_offset().y));
     // A keyboard scroll under way stops for a jump to a message, for the
     // reaction bar, which holds the view still, and for a wheel or trackpad
     // turn over the message list, before it takes another step.
@@ -4543,7 +4546,10 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
             }
         });
     ui.ctx().data_mut(|data| {
-        data.insert_temp(transfer_scroll_id, (scroll_id, output.state.clamped_offset().y));
+        data.insert_temp(
+            transfer_scroll_id,
+            (scroll_id, output.state.clamped_offset().y),
+        );
     });
     app.scroll_route
         .place(crate::app::ScrollPane::Messages, output.inner_rect);

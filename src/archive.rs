@@ -4746,29 +4746,58 @@ pub(crate) mod tests {
             let mut document = message(chat, "document", 10, false);
             document.content = Content::Document {
                 media: crate::model::Media {
-                    mime: "application/pdf".into(), size: 1,
-                    width: None, height: None, album: None, path: None,
+                    mime: "application/pdf".into(),
+                    size: 1,
+                    width: None,
+                    height: None,
+                    album: None,
+                    path: None,
                     state: crate::model::MediaState::Idle,
                 },
                 file_name: "Fixture 100%.pdf".into(),
-                caption: None, pages: None,
+                caption: None,
+                pages: None,
             };
             archive.insert_message(&document, None).unwrap();
             let mut link = message(chat, "link", 20, false);
             link.content = Content::text("https://example.test/fixture");
             archive.insert_message(&link, None).unwrap();
-            archive.insert_message(&message(chat, "plain", 30, false), None).unwrap();
+            archive
+                .insert_message(&message(chat, "plain", 30, false), None)
+                .unwrap();
         }
         archive.set_locked(locked, true).unwrap();
         let rows = archive.attachment_library("", "all", 0).unwrap();
         assert_eq!(rows.len(), 2);
         assert!(rows.iter().all(|row| row.chat == visible));
         assert_eq!(rows[0].id, "link");
-        assert_eq!(archive.attachment_library("100%", "document", 0).unwrap().len(), 1);
-        assert!(archive.attachment_library("100_", "document", 0).unwrap().is_empty());
-        assert_eq!(archive.attachment_library("", "links", 0).unwrap()[0].id, "link");
-        assert_eq!(archive.attachment_library("", "all", 1).unwrap()[0].id, "document");
-        assert!(archive.attachment_library("", "image", 0).unwrap().is_empty());
+        assert_eq!(
+            archive
+                .attachment_library("100%", "document", 0)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            archive
+                .attachment_library("100_", "document", 0)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            archive.attachment_library("", "links", 0).unwrap()[0].id,
+            "link"
+        );
+        assert_eq!(
+            archive.attachment_library("", "all", 1).unwrap()[0].id,
+            "document"
+        );
+        assert!(
+            archive
+                .attachment_library("", "image", 0)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     /// Checks that the archive's search ignores accents and case beyond

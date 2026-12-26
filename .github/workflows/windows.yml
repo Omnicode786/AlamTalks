@@ -38,6 +38,7 @@ jobs:
         shell: pwsh
         run: |
           $tests = @(
+            'app::conversation_windows::tests::native_geometry_capture_does_not_reenter_the_context_lock',
             'demo::tests::a_shortcut_out_of_the_message_menu_closes_it',
             'demo::tests::account_buttons_never_cover_the_profile',
             'ui::keys::tests::every_shortcut_description_is_said_through_gettext'

@@ -4,6 +4,37 @@ use super::*;
 use crate::workspace::{ConversationKey, ConversationTab, WindowPlacement, Workspace};
 use std::collections::BTreeMap;
 
+fn capture_geometry(ctx: &egui::Context, placement: &mut WindowPlacement) -> bool {
+    // Context accessors take the same non-reentrant lock as input(). Read
+    // zoom before borrowing input or the first native child frame deadlocks.
+    let zoom = ctx.zoom_factor();
+    let (size, position) = ctx.input(|input| {
+        let viewport = input.viewport();
+        (
+            viewport
+                .inner_rect
+                .map(|inner| [inner.width() * zoom, inner.height() * zoom]),
+            viewport
+                .outer_rect
+                .map(|outer| [outer.min.x * zoom, outer.min.y * zoom]),
+        )
+    });
+    let mut changed = false;
+    if let Some(size) = size
+        && placement.size != Some(size)
+    {
+        placement.size = Some(size);
+        changed = true;
+    }
+    if let Some(position) = position
+        && placement.position != Some(position)
+    {
+        placement.position = Some(position);
+        changed = true;
+    }
+    changed
+}
+
 pub(super) struct ConversationWindow {
     pub(super) state: conversation_state::ConversationUiState,
     pub(super) placement: WindowPlacement,
@@ -472,24 +503,9 @@ impl App {
                             ));
                         }
 
-                        child_ctx.input(|input| {
-                            if let Some(inner) = input.viewport().inner_rect {
-                                let zoom = child_ctx.zoom_factor();
-                                let size = [inner.width() * zoom, inner.height() * zoom];
-                                if window.placement.size != Some(size) {
-                                    window.placement.size = Some(size);
-                                    app.conversation_windows.dirty = true;
-                                }
-                            }
-                            if let Some(outer) = input.viewport().outer_rect {
-                                let zoom = child_ctx.zoom_factor();
-                                let position = [outer.min.x * zoom, outer.min.y * zoom];
-                                if window.placement.position != Some(position) {
-                                    window.placement.position = Some(position);
-                                    app.conversation_windows.dirty = true;
-                                }
-                            }
-                        });
+                        if capture_geometry(&child_ctx, &mut window.placement) {
+                            app.conversation_windows.dirty = true;
+                        }
                     });
                     if close {
                         self.conversation_windows.closing.push(key.clone());
@@ -942,5 +958,45 @@ impl App {
                 app.hold_media();
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_geometry_capture_does_not_reenter_the_context_lock() {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let ctx = egui::Context::default();
+            ctx.set_zoom_factor(1.5);
+            let mut input = egui::RawInput::default();
+            let viewport = input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap();
+            viewport.inner_rect = Some(egui::Rect::from_min_size(
+                egui::pos2(10.0, 20.0),
+                egui::vec2(520.0, 700.0),
+            ));
+            viewport.outer_rect = Some(egui::Rect::from_min_size(
+                egui::pos2(8.0, 12.0),
+                egui::vec2(524.0, 732.0),
+            ));
+            let mut placement = WindowPlacement::default();
+            let mut output = ctx.run_ui(input, |ui| {
+                assert!(capture_geometry(ui.ctx(), &mut placement));
+                let zoom = ui.ctx().zoom_factor();
+                let viewport = ui.ctx().input(|input| input.viewport().clone());
+                let inner = viewport.inner_rect.unwrap();
+                let outer = viewport.outer_rect.unwrap();
+                assert_eq!(placement.size, Some([inner.width() * zoom, inner.height() * zoom]));
+                assert_eq!(placement.position, Some([outer.min.x * zoom, outer.min.y * zoom]));
+                assert!(!capture_geometry(ui.ctx(), &mut placement));
+            });
+            output.textures_delta.clear();
+            sender.send(()).unwrap();
+        });
+        receiver
+            .recv_timeout(Duration::from_secs(10))
+            .expect("native geometry capture must complete without a recursive context lock");
     }
 }

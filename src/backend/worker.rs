@@ -17040,6 +17040,23 @@ mod tests {
         ));
     }
 
+    #[tokio::test]
+    async fn outgoing_text_bypasses_background_work_without_starving_it_or_crossing_barriers() {
+        let (sender, mut inbox) = mpsc::unbounded_channel();
+        let text = || Command::SendText { chat: "fixture".into(), text: "synthetic".into(), quoting: None, mentions: Vec::new(), preview: None };
+        let mut early = VecDeque::from([Command::SearchMessages { query: "one".into() }, text(), Command::SearchMessages { query: "two".into() }, text()]);
+        let mut promoted = false;
+        assert!(matches!(next_command(&mut early, &mut inbox, &mut promoted).await, Some(Command::SendText { .. })));
+        assert!(matches!(next_command(&mut early, &mut inbox, &mut promoted).await, Some(Command::SearchMessages { query }) if query == "one"));
+        assert!(matches!(next_command(&mut early, &mut inbox, &mut promoted).await, Some(Command::SendText { .. })));
+        early.clear();
+        early.extend([Command::SearchMessages { query: "before privacy".into() }, Command::SetChatExportAllowed(false), text()]);
+        assert!(matches!(next_command(&mut early, &mut inbox, &mut promoted).await, Some(Command::SearchMessages { .. })));
+        assert!(matches!(next_command(&mut early, &mut inbox, &mut promoted).await, Some(Command::SetChatExportAllowed(false))));
+        assert!(matches!(next_command(&mut early, &mut inbox, &mut promoted).await, Some(Command::SendText { .. })));
+        drop(sender);
+    }
+
     /// Removing the account ends the worker and the window joins it, so a
     /// scan queued behind the removal is dropped rather than freezing it.
     #[test]

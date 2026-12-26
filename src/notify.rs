@@ -608,17 +608,17 @@ fn deliver(
         } else { false };
         #[cfg(windows)]
         if allow_reply {
-            match windows_reply::present(title, body, locale, sound, &mut cancelled, may_wait).await {
+            match windows_reply::present(title, body, locale, sound, picture, &mut cancelled, may_wait).await {
                 Ok(Some(reply)) => {
                     let mut click = Click::new(target, None);
                     click.reply = reply;
                     opened.lock().unwrap_or_else(|p| p.into_inner()).push(click);
                     wake();
+                    return;
                 }
-                Ok(None) => {}
-                Err(()) => failed(),
+                Ok(None) => return,
+                Err(()) => log::debug!("inline notification unavailable; using the normal notification"),
             }
-            return;
         }
         #[cfg(not(windows))]
         let _ = allow_reply;

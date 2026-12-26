@@ -465,6 +465,15 @@ mod tests {
     }
 
     #[test]
+    fn duplicate_delivery_of_one_gesture_is_ignored_but_another_gesture_is_allowed() {
+        let ctx = egui::Context::default();
+        let first = payload(AccountId::first());
+        assert!(claim(&ctx, &first));
+        assert!(!claim(&ctx, &first.clone()));
+        assert!(claim(&ctx, &payload(AccountId::first())));
+    }
+
+    #[test]
     fn cancellation_does_not_claim_an_external_file_drop() {
         let ctx = egui::Context::default();
         begin(&ctx, payload(AccountId::first()));

@@ -373,7 +373,15 @@ fn run() -> eframe::Result<()> {
     {
         match zapfast::updates::updater().and_then(|updater| {
             if let Some(prepared) = updater.kept()? {
-                updater.handoff(prepared, launch.arguments.iter().skip(1).map(|argument| argument.to_string_lossy().into_owned()).collect())?;
+                updater.handoff(
+                    prepared,
+                    launch
+                        .arguments
+                        .iter()
+                        .skip(1)
+                        .map(|argument| argument.to_string_lossy().into_owned())
+                        .collect(),
+                )?;
                 Ok(true)
             } else {
                 Ok(false)

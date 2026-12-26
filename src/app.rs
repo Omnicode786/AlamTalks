@@ -9100,9 +9100,20 @@ impl App {
             } => {
                 // Taken before the message's media is borrowed below.
                 let locale = self.locale;
-                if !manual && self.conversations.get(&chat).and_then(|conversation| conversation.message(&message))
-                    .is_some_and(|message| !matches!(message.content, Content::Sticker { .. })
-                        && message.content.media().is_some_and(|media| !self.account().settings.download_policy.allows(media))) { return; }
+                if !manual
+                    && self
+                        .conversations
+                        .get(&chat)
+                        .and_then(|conversation| conversation.message(&message))
+                        .is_some_and(|message| {
+                            !matches!(message.content, Content::Sticker { .. })
+                                && message.content.media().is_some_and(|media| {
+                                    !self.account().settings.download_policy.allows(media)
+                                })
+                        })
+                {
+                    return;
+                }
 
                 // The viewer browses the album the archive holds, which reaches
                 // older messages than the loaded transcript: the message may be

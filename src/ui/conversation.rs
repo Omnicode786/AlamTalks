@@ -4348,7 +4348,13 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                 crate::a11y::attachment_state(
                                     view.locale,
                                     &member.content,
-                                    download_starts_by_itself(&member.content, view.auto_download && member.content.media().is_none_or(|media| view.download_policy.allows(media))),
+                                    download_starts_by_itself(
+                                        &member.content,
+                                        view.auto_download
+                                            && member.content.media().is_none_or(|media| {
+                                                view.download_policy.allows(media)
+                                            }),
+                                    ),
                                 )
                             });
                             let label = crate::a11y::message_label(
@@ -10204,7 +10210,11 @@ fn album_tile(
     } else if media.path.is_none()
         && matches!(media.state, MediaState::Idle)
         && ui.is_rect_visible(rect)
-        && auto_download_allowed(media, false, view.auto_download && view.download_policy.allows(media))
+        && auto_download_allowed(
+            media,
+            false,
+            view.auto_download && view.download_policy.allows(media),
+        )
     {
         // A member comes into view as a single photo or video would, and
         // downloads by itself under the same setting and size limit.
@@ -10373,7 +10383,11 @@ fn carousel_picture(
     } else if !matches!(media.state, MediaState::Downloading)
         && (clicked
             || (visible
-                && auto_download_allowed(media, false, view.auto_download && view.download_policy.allows(media))
+                && auto_download_allowed(
+                    media,
+                    false,
+                    view.auto_download && view.download_policy.allows(media),
+                )
                 && matches!(media.state, MediaState::Idle)))
     {
         actions.push(Action::Download {
@@ -11530,7 +11544,11 @@ fn picture(
         && !matches!(media.state, MediaState::Downloading);
     let auto = ui.is_rect_visible(rect)
         && matches!(media.state, MediaState::Idle)
-        && auto_download_allowed(media, sticker.is_some(), view.auto_download && view.download_policy.allows(media));
+        && auto_download_allowed(
+            media,
+            sticker.is_some(),
+            view.auto_download && view.download_policy.allows(media),
+        );
     if wants || auto {
         actions.push(Action::Download {
             manual: wants,
@@ -11954,7 +11972,8 @@ fn video(
     let auto = ui.is_rect_visible(rect)
         && media.path.is_none()
         && matches!(media.state, MediaState::Idle)
-        && view.auto_download && view.download_policy.allows(media)
+        && view.auto_download
+        && view.download_policy.allows(media)
         && media.is_within_download_limit();
     if auto {
         actions.push(Action::Download {
@@ -12357,7 +12376,8 @@ fn video_note(
     let auto = ui.is_rect_visible(rect)
         && media.path.is_none()
         && matches!(media.state, MediaState::Idle)
-        && view.auto_download && view.download_policy.allows(media)
+        && view.auto_download
+        && view.download_policy.allows(media)
         && media.is_within_download_limit();
     if auto {
         actions.push(Action::Download {
@@ -12515,7 +12535,11 @@ fn attachment(
     let auto = ui.is_rect_visible(response.rect)
         && media.path.is_none()
         && matches!(media.state, MediaState::Idle)
-        && auto_download_allowed(media, false, view.auto_download && view.download_policy.allows(media));
+        && auto_download_allowed(
+            media,
+            false,
+            view.auto_download && view.download_policy.allows(media),
+        );
     if auto {
         actions.push(Action::Download {
             manual: false,
@@ -12884,7 +12908,8 @@ fn voice_player(
     });
     let auto = media.path.is_none()
         && matches!(media.state, MediaState::Idle)
-        && view.auto_download && view.download_policy.allows(media)
+        && view.auto_download
+        && view.download_policy.allows(media)
         && media.is_within_download_limit();
     if auto {
         actions.push(Action::Download {
@@ -14846,7 +14871,7 @@ END:VCARD"
             chat: &chat,
             me: None,
             auto_download: app.settings.auto_download,
-        download_policy: app.account().settings.download_policy,
+            download_policy: app.account().settings.download_policy,
             connected: false,
             poll_voting: &app.poll_voting,
             interactive_pending: &app.interactive_sending,

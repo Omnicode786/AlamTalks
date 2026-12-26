@@ -1,12 +1,13 @@
 //! Native conversation windows over the application's existing account engines.
 
 use super::*;
-use crate::workspace::{ConversationKey, WindowPlacement, Workspace};
+use crate::workspace::{ConversationKey, ConversationTab, WindowPlacement, Workspace};
 use std::collections::BTreeMap;
 
 pub(super) struct ConversationWindow {
     pub(super) state: conversation_state::ConversationUiState,
     pub(super) placement: WindowPlacement,
+    pub(super) parked_tab: bool,
     pub(super) opened: bool,
     pub(super) draft_priority: bool,
     pub(super) graphics_attached: bool,
@@ -21,7 +22,8 @@ impl ConversationWindow {
 #[derive(Default)]
 pub(super) struct Runtime {
     pub(super) windows: BTreeMap<ConversationKey, ConversationWindow>,
-    index: HashMap<String, HashMap<String, ConversationKey>>,
+    pub(super) tabs: Vec<ConversationTab>,
+    pub(super) index: HashMap<String, HashMap<String, ConversationKey>>,
     pub(super) context: Option<ConversationKey>,
     pub(super) pending_main: Vec<(AccountId, Action)>,
     pub(super) closing: Vec<ConversationKey>,
@@ -57,7 +59,9 @@ impl App {
             return;
         }
         let key = self.conversation_key(&chat);
-        if self.conversation_windows.windows.contains_key(&key) {
+        if let Some(window) = self.conversation_windows.windows.get_mut(&key) {
+            window.parked_tab = false;
+            self.conversation_windows.dirty = true;
             self.conversation_windows
                 .focus
                 .push(ConversationWindow::viewport(&key));
@@ -81,6 +85,7 @@ impl App {
             ConversationWindow {
                 state,
                 placement: WindowPlacement::default(),
+                parked_tab: false,
                 opened,
                 draft_priority,
                 graphics_attached: false,
@@ -156,6 +161,9 @@ impl App {
 
     pub(super) fn return_conversation_to_main(&mut self, chat: &str) -> bool {
         let key = self.conversation_key(chat);
+        if self.conversation_windows.windows.get(&key).is_some_and(|window| !window.opened) {
+            self.with_conversation_window(&key, |_, _| {});
+        }
         let Some(mut window) = self.conversation_windows.windows.remove(&key) else {
             return false;
         };
@@ -192,6 +200,8 @@ impl App {
             | Action::StartChat { .. }
             | Action::NavigateBack
             | Action::NavigateForward
+            | Action::OpenConversationTab(_) | Action::CloseConversationTab(_)
+            | Action::SetConversationTabPinned(_, _) | Action::MoveConversationTab(_, _)
             | Action::ReturnConversationToMain(_)
             | Action::Quit
             | Action::HideWindow
@@ -231,6 +241,21 @@ impl App {
                 account.id.as_str() == key.account
                     && account.chats.iter().any(|chat| chat.id == key.chat)
             });
+        if save && self.conversation_windows.tabs.iter().any(|tab| &tab.key == key) {
+            self.with_conversation_window(key, |app, window| {
+                app.flush_open_draft();
+                app.stop_composing(&key.chat);
+                app.player.stop(); app.video.stop();
+                app.recording = None; app.camera = None;
+                app.window_focused = false;
+                window.parked_tab = true;
+                window.graphics_attached = false;
+            });
+            self.conversation_windows.closed_viewports.push(ConversationWindow::viewport(key));
+            self.conversation_windows.dirty = true;
+            return;
+        }
+        if !save { self.conversation_windows.tabs.retain(|tab| &tab.key != key); }
         if save {
             self.with_conversation_window(key, |app, _window| {
                 app.flush_open_draft();
@@ -252,6 +277,7 @@ impl App {
             self.forget_conversation_window(&key);
         }
         self.conversation_windows.index.remove(account.as_str());
+        self.conversation_windows.tabs.retain(|tab| tab.key.account != account.as_str());
     }
 
     pub(super) fn secure_detached_windows(&mut self) {
@@ -281,7 +307,8 @@ impl App {
         if self.is_detached_conversation() || ctx.embed_viewports() {
             return;
         }
-        let keys: Vec<_> = self.conversation_windows.windows.keys().cloned().collect();
+        let keys: Vec<_> = self.conversation_windows.windows.iter()
+            .filter(|(_, window)| !window.parked_tab).map(|(key, _)| key.clone()).collect();
         for key in keys {
             let Some(window) = self.conversation_windows.windows.get_mut(&key) else {
                 continue;
@@ -413,6 +440,8 @@ impl App {
                 return;
             }
         };
+        self.conversation_windows.tabs = saved.tabs.iter().filter(|tab| self.accounts.iter()
+            .any(|account| account.id.as_str() == tab.key.account)).cloned().collect();
         for (key, metadata) in saved.detached() {
             let Some(index) = self
                 .accounts
@@ -436,6 +465,7 @@ impl App {
                 ConversationWindow {
                     state: conversation_state::ConversationUiState::new(self.waker.clone()),
                     placement: metadata.placement.clone(),
+                    parked_tab: metadata.parked_tab,
                     opened: false,
                     draft_priority: false,
                     graphics_attached: false,
@@ -456,8 +486,11 @@ impl App {
             }
         }
         let mut workspace = Workspace::default();
+        workspace.tabs = self.conversation_windows.tabs.clone();
         for (key, window) in &self.conversation_windows.windows {
-            workspace.detach(key.clone()).placement = window.placement.clone();
+            let metadata = workspace.detach(key.clone());
+            metadata.placement = window.placement.clone();
+            metadata.parked_tab = window.parked_tab;
         }
         self.conversation_windows.last_save = Some(Instant::now());
         self.conversation_windows.dirty = false;
@@ -694,7 +727,7 @@ impl App {
             && ctx.input(|input| input.viewport().focused.unwrap_or(false));
         for (key, window) in &mut self.conversation_windows.windows {
             let viewport = ConversationWindow::viewport(key);
-            window.state.window_focused = !locked
+            window.state.window_focused = !window.parked_tab && !locked
                 && !self.window_hidden
                 && ctx.input(|input| {
                     input
@@ -723,7 +756,8 @@ impl App {
     }
 
     pub(super) fn has_conversation_windows(&self) -> bool {
-        !self.conversation_windows.windows.is_empty() || self.is_detached_conversation()
+        self.conversation_windows.windows.values().any(|window| !window.parked_tab)
+            || self.is_detached_conversation()
     }
 
     pub(super) fn tick_conversation_windows(&mut self, ctx: &egui::Context) {

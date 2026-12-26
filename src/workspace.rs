@@ -100,13 +100,23 @@ impl WindowPlacement {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DetachedConversation {
+    #[serde(default)]
+    pub parked_tab: bool,
     pub placement: WindowPlacement,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConversationTab {
+    pub key: ConversationKey,
+    pub pinned: bool,
 }
 
 /// BTreeMap prevents duplicate views and makes restoration deterministic.
 /// Drafts, history and media stay in the account's existing stores.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Workspace {
+    #[serde(default)]
+    pub tabs: Vec<ConversationTab>,
     #[serde(with = "entries")]
     detached: BTreeMap<ConversationKey, DetachedConversation>,
 }
@@ -179,6 +189,7 @@ impl Workspace {
     /// Unlinking one account must leave other accounts' windows intact.
     pub fn remove_account(&mut self, account: &str) {
         self.detached.retain(|key, _| key.account != account);
+        self.tabs.retain(|tab| tab.key.account != account);
     }
 }
 

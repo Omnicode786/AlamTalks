@@ -2596,6 +2596,9 @@ fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
         app.actions
             .push(Action::DetachConversation(chat.id.clone()));
     }
+    if super::menu::item(ui, Some(Icon::Plus), "Open as tab") {
+        app.actions.push(Action::OpenConversationTab(chat.id.clone()));
+    }
     let local_pinned = app.account().settings.local_pins.contains(&chat.id);
     if super::menu::item(
         ui,

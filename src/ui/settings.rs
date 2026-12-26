@@ -966,8 +966,12 @@ fn sections(app: &App) -> Vec<Section> {
         |ui, app| about(app, ui),
     );
 
+    let mut workspace = Section::new("Workspace".into());
+    workspace.toggle("Conversation tabs", "Keep conversations as tabs with independent drafts, replies and scroll positions.",
+        |settings| &mut settings.tabbed_conversations);
     vec![
         appearance,
+        workspace,
         chats,
         notifications,
         devices,

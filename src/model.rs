@@ -2980,6 +2980,10 @@ pub enum Action {
     /// Steps forward again after a back step.
     NavigateForward,
     OpenChat(ChatId),
+    OpenConversationTab(ChatId),
+    CloseConversationTab(crate::workspace::ConversationKey),
+    SetConversationTabPinned(crate::workspace::ConversationKey, bool),
+    MoveConversationTab(crate::workspace::ConversationKey, isize),
     DetachConversation(ChatId),
     ReturnConversationToMain(ChatId),
     /// Starts a voice call with the chat: the person, or everyone in a group.

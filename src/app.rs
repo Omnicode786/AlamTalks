@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 pub mod conversation_state;
 mod conversation_windows;
+mod tabs;
 
 use crate::account::Account;
 use crate::audio::{Player, Recorder};
@@ -2123,6 +2124,7 @@ impl App {
         // An account left before it was linked was never really added.
         let abandoned =
             (self.adding_account && !self.is_linked()).then(|| self.account().id.clone());
+        self.park_current_tab();
         self.park_composer();
         self.clear_account_ui();
         self.active = index;
@@ -2131,6 +2133,8 @@ impl App {
             self.remove_account(abandoned);
         }
         self.restore_composer();
+        if self.settings.tabbed_conversations && self.open_chat.is_none()
+            && let Some(chat) = self.account().settings.last_chat.clone() { self.open_chat(chat); }
         // Labels belong to their account: show the one this account showed.
         self.label_filter = self.remembered_label();
         // The Calls tab stays open on the other account's calls.
@@ -7136,6 +7140,7 @@ impl App {
         if self.chat(&id).is_some_and(|chat| chat.locked) && !self.locked_folder_open() {
             return;
         }
+        if !self.is_detached_conversation() { self.prepare_tab_selection(&id); }
         if !self.is_detached_conversation() && self.return_conversation_to_main(&id) {
             return;
         }
@@ -8445,6 +8450,14 @@ impl App {
                 };
                 self.apply(Action::Open(page), ctx);
             }
+            Action::OpenConversationTab(id) => {
+                self.settings.tabbed_conversations = true;
+                self.mark_settings_dirty();
+                self.open_chat(id);
+            }
+            Action::CloseConversationTab(key) => self.close_conversation_tab(&key),
+            Action::SetConversationTabPinned(key, pinned) => self.pin_conversation_tab(&key, pinned),
+            Action::MoveConversationTab(key, delta) => self.move_conversation_tab(&key, delta),
             Action::DetachConversation(id) => self.detach_conversation(id),
             Action::ReturnConversationToMain(id) => {
                 self.return_conversation_to_main(&id);

@@ -32,6 +32,7 @@ pub mod picker;
 pub mod polls;
 pub mod rail;
 pub mod settings;
+mod tabs;
 pub mod update;
 pub mod updates;
 mod viewfinder;
@@ -191,6 +192,7 @@ fn main_view(app: &mut App, ui: &mut egui::Ui, list_only: bool) {
             chats::show(app, ui);
         }
     }
+    tabs::show(app, ui);
     let search_overlay = pane::show(app, ui);
     let info_overlay = info::show(app, ui);
     egui::CentralPanel::default()

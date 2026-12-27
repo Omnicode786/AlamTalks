@@ -50,7 +50,11 @@ def scenario(name, installer=False):
     with zipfile.ZipFile(assets / 'AlamTalk-Portable-x64.zip') as archive:
         for entry in archive.namelist():
             if entry.lower().endswith('.dll'): (folder / Path(entry).name).write_bytes(archive.read(entry))
-    (folder / ('alamtalk-installer.txt' if installer else 'alamtalk-portable.txt')).write_text('isolated CI fixture')
+        if not installer:
+            # Exercise the marker actually shipped to portable users.
+            (folder / 'alamtalk-portable.txt').write_bytes(archive.read('alamtalk-portable.txt'))
+    if installer:
+        shutil.copy2(Path(__file__).with_name('alamtalk-installer.txt'), folder / 'alamtalk-installer.txt')
     profile = folder / 'synthetic-profile'
     fixtures = {'state/accounts/1/session.db':os.urandom(8192), 'state/accounts/1/archive.db':os.urandom(16384),
                 'config/settings.json':b'{"check_for_updates":true}', 'cache/accounts/1/media.bin':os.urandom(10000)}

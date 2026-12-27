@@ -1,7 +1,7 @@
 //! Isolated updater receiver used by Windows CI, never shipped in Alam Talk.
 //! It exercises the production updater and key against the actual packages.
 use anyhow::{Context, Result, ensure};
-use fastframe_update::{ReqwestTransport, Source, Updater};
+use fastframe_update::{Kind, ReqwestTransport, Source, Updater};
 
 fn main() -> Result<()> {
     let mut config = alamtalk::updates::CONFIG;
@@ -39,15 +39,32 @@ fn main() -> Result<()> {
         ReqwestTransport::new(reqwest::blocking::Client::builder())?,
     )
     .with_source(Source::local(feed)?);
+    let expected_kind = if mode == "installer" {
+        Kind::WindowsInstaller
+    } else {
+        Kind::Portable
+    };
+    ensure!(
+        updater.installation()?.kind == expected_kind,
+        "fixture has the wrong installation kind"
+    );
     let release = updater
         .check()?
         .context("fixture did not offer a release")?;
-    let downloaded = updater.download(&release, |_, _| {});
     if mode == "reject" {
-        ensure!(downloaded.is_err(), "an invalid update was accepted");
+        let error = updater
+            .verify(&release)
+            .err()
+            .context("an invalid update was accepted")?;
+        ensure!(
+            error
+                .chain()
+                .any(|cause| cause.to_string().contains("publisher signature")),
+            "update was refused for an unexpected reason: {error:#}"
+        );
         return Ok(());
     }
-    let prepared = downloaded?;
+    let prepared = updater.download(&release, |_, _| {})?;
     ensure!(
         prepared.version() == env!("CARGO_PKG_VERSION"),
         "wrong update version"

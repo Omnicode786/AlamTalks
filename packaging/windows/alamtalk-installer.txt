@@ -1,1 +1,1 @@
-Alam Talk per-user installation. Signed updates preserve the separate profile.
+alamtalk-installer-v1

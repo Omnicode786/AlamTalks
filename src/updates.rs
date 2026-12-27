@@ -64,6 +64,42 @@ mod tests {
     use super::*;
 
     #[test]
+    fn windows_packages_ship_recognized_update_markers() {
+        assert_eq!(
+            include_str!("../packaging/windows/alamtalk-portable.txt").trim(),
+            "alamtalk-portable-v1"
+        );
+        assert_eq!(
+            include_str!("../packaging/windows/alamtalk-installer.txt").trim(),
+            "alamtalk-installer-v1"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_packaged_markers_select_the_correct_update_strategy() {
+        for (name, contents, kind) in [
+            (
+                "alamtalk-portable.txt",
+                include_str!("../packaging/windows/alamtalk-portable.txt"),
+                Kind::Portable,
+            ),
+            (
+                "alamtalk-installer.txt",
+                include_str!("../packaging/windows/alamtalk-installer.txt"),
+                Kind::WindowsInstaller,
+            ),
+        ] {
+            let folder = tempfile::tempdir().unwrap();
+            let executable = folder.path().join("AlamTalk.exe");
+            std::fs::write(&executable, b"synthetic executable").unwrap();
+            std::fs::write(folder.path().join(name), contents).unwrap();
+            let installation = updater().unwrap().installation_at(&executable).unwrap();
+            assert_eq!(installation.kind, kind);
+        }
+    }
+
+    #[test]
     fn update_config_is_valid() {
         CONFIG.validate().unwrap();
         assert_eq!(CONFIG.current_version, env!("CARGO_PKG_VERSION"));

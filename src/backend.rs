@@ -169,6 +169,8 @@ pub enum Command {
     DownloadBatch {
         items: Vec<crate::internal_drag::Reference>,
     },
+    PrepareBatch(Box<crate::transfers::Preparation>),
+    PumpBulkDownloads,
     BatchFolderPicked {
         request: u64,
         folder: Option<std::path::PathBuf>,
@@ -1838,6 +1840,7 @@ pub enum Event {
         url: String,
     },
     UpdateSupport(Result<crate::updates::Installation, String>),
+    UpdateCheckFinished(Result<(), String>),
     UpdateProgress {
         received: u64,
         total: u64,

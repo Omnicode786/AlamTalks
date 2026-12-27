@@ -18,7 +18,7 @@ fn reference(row: &Message) -> Reference {
     }
 }
 fn key(account: &AccountId, scope: &str) -> egui::Id {
-    egui::Id::new(("media-selection", account, scope))
+    egui::Id::unique(("media-selection", account, scope))
 }
 
 pub fn toolbar(
@@ -35,9 +35,9 @@ pub fn toolbar(
         .unwrap_or_default();
     let allowed: HashSet<_> = rows.iter().map(reference).collect();
     selection.items.retain(|item| allowed.contains(item));
-    let select_all = ui
+    let select_all = !ui.ctx().text_edit_focused() && ui
         .input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::A))
-        && !ui.ctx().wants_keyboard_input();
+        ;
     let mut actions = Vec::new();
     ui.horizontal_wrapped(|ui| {
         if ui.button("Select all").clicked() || select_all {
@@ -61,13 +61,7 @@ pub fn toolbar(
                 actions.push(Action::ShowReferenceForward(ordered()));
             }
             if ui.button("Copy").clicked() {
-                ui.ctx().copy_text(
-                    rows.iter()
-                        .filter(|row| selection.items.contains(&reference(row)))
-                        .map(|row| row.summary())
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                );
+                actions.push(Action::CopyReferences(ordered()));
             }
             if ui.button("Clear").clicked() {
                 selection.items.clear();

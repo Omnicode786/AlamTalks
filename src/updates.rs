@@ -24,6 +24,7 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     },
     publisher_key: Some(include_str!("../assets/update-public-key.hex")),
     portable_executable: Some("AlamTalk"),
+    legacy_windows_installs: &["Programs/AlamTalk/AlamTalk.exe"],
     // The next release key, backed up outside GitHub. Releases stay signed
     // with the current key until installs trust this one too.
     additional_publisher_keys: &[],
@@ -39,7 +40,7 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
 pub fn updater() -> anyhow::Result<Updater> {
     crate::proxy::https_ready();
     let mut builder = reqwest::blocking::Client::builder();
-    builder = builder.connect_timeout(std::time::Duration::from_secs(15));
+    builder = builder.connect_timeout(std::time::Duration::from_secs(15)).timeout(std::time::Duration::from_secs(900));
     if let Some(proxy) = crate::proxy::reqwest_proxy() {
         builder = builder.proxy(proxy);
     }

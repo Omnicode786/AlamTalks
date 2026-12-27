@@ -420,7 +420,12 @@ fn run() -> eframe::Result<()> {
         app.update_arguments.push("--verbose".into());
     }
     if let Some(error) = launch.error {
+        // Pause automatic retries after recovery instead of repeatedly applying
+        // the same failing release. Manual check/install remains available.
+        app.settings.download_updates_automatically = false;
+        app.mark_settings_dirty();
         app.toast_error(error);
+        app.toast_error("Automatic updates are paused after recovery. You can check for a fixed release in Settings.");
     }
     if let Some(guard) = &instance {
         if let Some(error) = guard.legacy_unavailable() {

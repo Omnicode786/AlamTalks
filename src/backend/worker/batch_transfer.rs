@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 impl Worker {
     pub(super) fn request_bulk_download(&mut self, items: Vec<Reference>) {
-        if !self.privacy_ready || items.len() > 10000 {
+        if !self.privacy_ready || !self.chat_export.allowed || items.len() > 10000 {
             self.emit(Event::Error(
                 "The selected attachments are unavailable".into(),
             ));
@@ -40,12 +40,23 @@ impl Worker {
         references: Vec<Reference>,
     ) {
         let mut seen = HashSet::new();
-        let mut entries = Vec::new();
-        if self.privacy_ready && folder.is_some() {
-            for reference in references
-                .into_iter()
-                .filter(|reference| seen.insert(reference.clone()))
-            {
+        self.prepare_bulk_download(Box::new(crate::transfers::Preparation {
+            request, folder,
+            remaining: references.into_iter().filter(|reference| seen.insert(reference.clone())).collect(),
+            entries: Vec::new(),
+        }));
+    }
+
+    pub(super) fn prepare_bulk_download(&mut self, mut preparation: Box<crate::transfers::Preparation>) {
+        if !self.bulk_downloads.pending.contains(&preparation.request) { return; }
+        if !self.privacy_ready || !self.chat_export.allowed || preparation.folder.is_none() {
+            self.bulk_downloads.pending.remove(&preparation.request);
+            return;
+        }
+        let started = Instant::now();
+        for _ in 0..64 {
+            if started.elapsed() >= Duration::from_millis(4) { break; }
+            let Some(reference) = preparation.remaining.pop_front() else { break; };
                 let visible =
                     matches!(self.archive.chat(&reference.chat), Ok(Some(chat)) if !chat.locked);
                 let message = visible
@@ -57,7 +68,7 @@ impl Worker {
                     })
                     .flatten();
                 let Some(message) = message else {
-                    entries.push((
+                    preparation.entries.push((
                         Item {
                             reference,
                             name: "Unavailable attachment".into(),
@@ -98,19 +109,33 @@ impl Worker {
                     },
                     stage: Stage::Queued,
                 };
-                entries.push((item, cached));
-            }
+                preparation.entries.push((item, cached));
         }
-        let references = self.bulk_downloads.start(
-            request,
-            folder,
-            entries,
-            self.events.clone(),
-            self.waker.clone(),
-        );
-        for reference in references {
+        if !preparation.remaining.is_empty() {
+            let _ = self.commands.send(Command::PrepareBatch(preparation));
+            return;
+        }
+        let references = self.bulk_downloads.start(preparation.request, preparation.folder, preparation.entries, self.events.clone(), self.waker.clone());
+        self.bulk_downloads.waiting.extend(references);
+        self.schedule_bulk_downloads();
+    }
+
+    pub(super) fn schedule_bulk_downloads(&mut self) {
+        if !self.bulk_downloads.waiting.is_empty() && !self.bulk_downloads.pump_queued {
+            self.bulk_downloads.pump_queued = true;
+            let _ = self.commands.send(Command::PumpBulkDownloads);
+        }
+    }
+
+    pub(super) fn pump_bulk_downloads(&mut self) {
+        self.bulk_downloads.pump_queued = false;
+        if !self.privacy_ready || !self.chat_export.allowed { self.bulk_downloads.cancel_all(); return; }
+        for _ in 0..4_usize.saturating_sub(self.download_tasks.len()) {
+            let Some(reference) = self.bulk_downloads.waiting.pop_front() else { break; };
+            if !self.bulk_downloads.jobs.values().any(|job| job.needs(&reference)) { continue; }
             self.download_media_owned(reference.chat, reference.message, None, true, false);
         }
+        if self.download_tasks.len() < 4 { self.schedule_bulk_downloads(); }
     }
 
     pub(super) fn cancel_download(&mut self, chat: ChatId, message: String) {
@@ -138,12 +163,15 @@ pub(super) struct State {
     next: u64,
     pending: HashSet<u64>,
     jobs: HashMap<u64, Arc<Job>>,
+    waiting: VecDeque<Reference>,
+    pump_queued: bool,
 }
 
 struct Job {
     id: u64,
     folder: PathBuf,
     indices: HashMap<Reference, usize>,
+    protected: std::sync::Mutex<HashSet<PathBuf>>,
     items: std::sync::Mutex<Vec<Item>>,
     last: std::sync::Mutex<Vec<Instant>>,
     cancelled: AtomicBool,
@@ -153,6 +181,15 @@ struct Job {
 }
 
 impl State {
+    pub(super) fn protected_paths(&self) -> Vec<PathBuf> {
+        self.jobs.values().filter(|job| !job.finished()).flat_map(|job| job.protected.lock().unwrap_or_else(|p| p.into_inner()).iter().cloned().collect::<Vec<_>>()).collect()
+    }
+    pub(super) fn cancel_all(&mut self) {
+        self.pending.clear();
+        self.waiting.clear();
+        for id in self.jobs.keys().copied().collect::<Vec<_>>() { self.cancel(id); }
+    }
+
     pub(super) fn request(&mut self) -> Option<u64> {
         self.jobs.retain(|_, job| !job.finished());
         if self.jobs.len() + self.pending.len() >= 3 {
@@ -189,6 +226,7 @@ impl State {
         })));
         waker.wake();
         let job = Arc::new(Job {
+            protected: std::sync::Mutex::new(entries.iter().filter_map(|(_, path)| path.clone()).collect()),
             id,
             folder,
             indices: items
@@ -254,6 +292,7 @@ impl State {
             }
             match result {
                 Ok(path) => {
+                    job.protected.lock().unwrap_or_else(|p| p.into_inner()).insert(path.clone());
                     let metrics =
                         job.items.lock().unwrap_or_else(|p| p.into_inner())[index].metrics;
                     job.publish(index, metrics, Stage::Saving, None);

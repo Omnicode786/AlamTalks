@@ -907,6 +907,7 @@ pub struct App {
     /// A newer release than this build, once GitHub has said so.
     pub update: Option<crate::updates::Release>,
     last_update_check: Option<Instant>,
+    update_manual_check: bool,
     pub show_update: bool,
     pub update_download: crate::updates::DownloadState,
     pub update_support: Option<Result<crate::updates::Installation, String>>,
@@ -1880,6 +1881,7 @@ impl App {
             events_hidden: false,
             update: None,
             last_update_check: None,
+            update_manual_check: false,
             show_update: false,
             update_download: Default::default(),
             update_support: None,
@@ -5816,6 +5818,15 @@ impl App {
                 self.update_inspecting = false;
                 self.maybe_download_update();
             }
+            Event::UpdateCheckFinished(result) => {
+                if std::mem::take(&mut self.update_manual_check) {
+                    match result {
+                        Ok(()) if self.update.is_some() => self.actions.push(Action::ShowUpdate),
+                        Ok(()) => self.toast(crate::i18n::gettext(self.locale, "Alam Talk is up to date")),
+                        Err(error) => self.toast_error(error),
+                    }
+                }
+            }
             Event::UpdateProgress { received, total } => {
                 self.update_download =
                     crate::updates::DownloadState::Downloading { received, total };
@@ -8108,6 +8119,10 @@ impl App {
             self.last_update_check = Some(now);
             self.backend.send(Command::CheckForUpdates);
         }
+        if self.settings.check_for_updates && !self.backend.is_offline() {
+            let wait = self.last_update_check.map_or(crate::updates::CHECK_INTERVAL, |last| crate::updates::CHECK_INTERVAL.saturating_sub(last.elapsed()));
+            ctx.request_repaint_after(wait);
+        }
         self.maybe_download_update();
         if self.settings_dirty && self.last_settings_save.elapsed() > SETTINGS_SAVE_DELAY {
             self.save_settings();
@@ -9545,6 +9560,27 @@ impl App {
                     }
                 }
             }
+            Action::CopyReferences(items) => {
+                if let Some(payload) = self.reference_payload(items) {
+                    if payload.files.len() == payload.items.len() {
+                        #[cfg(windows)]
+                        {
+                            let wake = ctx.clone();
+                            let result = std::thread::Builder::new().name("alamtalk-file-clipboard".into()).spawn(move || {
+                                if let Err(error) = crate::windows_drag::copy_files(&payload.files) {
+                                    log::warn!("could not copy attachments: {error}");
+                                }
+                                wake.request_repaint();
+                            });
+                            if result.is_err() { self.toast_error("Could not open the file clipboard"); }
+                        }
+                        #[cfg(not(windows))]
+                        ctx.copy_text(payload.files.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join("\n"));
+                    } else {
+                        self.toast_error("Download the selected attachments before copying their files");
+                    }
+                }
+            }
             Action::ShowReferenceForward(items) => {
                 if let Some(payload) = self.reference_payload(items) {
                     let chat = payload.items[0].chat.clone();
@@ -9559,7 +9595,7 @@ impl App {
                     self.forward_limit = 1;
                     ctx.data_mut(|data| {
                         data.insert_temp(
-                            egui::Id::new("reference-forward"),
+                            egui::Id::unique("reference-forward"),
                             std::sync::Arc::new(payload),
                         )
                     });
@@ -9847,7 +9883,7 @@ impl App {
                     return;
                 }
                 let references = ctx.data(|data| {
-                    data.get_temp::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new(
+                    data.get_temp::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::unique(
                         "reference-forward",
                     ))
                 });
@@ -9864,7 +9900,7 @@ impl App {
                     self.forward_recipients.clear();
                     self.dialog = None;
                     ctx.data_mut(|data| {
-                        data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new(
+                        data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::unique(
                             "reference-forward",
                         ))
                     });
@@ -10812,7 +10848,7 @@ impl App {
             }
             Action::ShowDialog(dialog) => {
                 ctx.data_mut(|data| {
-                    data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::new(
+                    data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::unique(
                         "reference-forward",
                     ))
                 });
@@ -11390,6 +11426,8 @@ impl App {
                 self.inspect_update();
             }
             Action::CheckForUpdates => {
+                if self.update_manual_check { return; }
+                self.update_manual_check = true;
                 self.last_update_check = Some(Instant::now());
                 self.backend.send(Command::CheckForUpdates);
                 self.toast(crate::i18n::gettext(self.locale, "Checking for updates…"));

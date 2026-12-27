@@ -85,6 +85,17 @@ pub fn drag_files(paths: &[PathBuf]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Materialize the Shell's file clipboard formats before the STA thread exits.
+pub fn copy_files(paths: &[PathBuf]) -> anyhow::Result<()> {
+    let _ole = Ole::initialize()?;
+    let data = data_object(paths)?;
+    unsafe {
+        windows::Win32::System::Ole::OleSetClipboard(&data)?;
+        windows::Win32::System::Ole::OleFlushClipboard()?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

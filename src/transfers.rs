@@ -52,6 +52,16 @@ pub struct Batch {
     pub items: Vec<Item>,
 }
 
+/// Worker-only preparation is resumed in small turns, allowing sends between
+/// archive lookups even for a selection containing thousands of attachments.
+#[derive(Debug)]
+pub struct Preparation {
+    pub request: u64,
+    pub folder: Option<PathBuf>,
+    pub remaining: std::collections::VecDeque<Reference>,
+    pub entries: Vec<(Item, Option<PathBuf>)>,
+}
+
 impl Batch {
     pub fn finished(&self) -> bool {
         self.items.iter().all(|item| item.stage.finished())

@@ -1264,7 +1264,7 @@ async fn next_command(
     let background = |command: &Command| {
         matches!(
             command,
-            Command::SearchMessages { .. }
+            Command::PrepareBatch(_) | Command::PumpBulkDownloads | Command::SearchMessages { .. }
                 | Command::SearchChatMessages { .. }
                 | Command::LoadChat { .. }
                 | Command::LoadChatMedia { .. }
@@ -5636,6 +5636,7 @@ impl Worker {
         self.emit_communities();
         self.emit(Event::Drafts(Vec::new()));
         self.privacy_ready = false;
+        self.bulk_downloads.cancel_all();
         self.privacy_confirmed = false;
         self.privacy_snapshot = false;
         self.phone_unarchive_chats = None;
@@ -8260,6 +8261,8 @@ impl Worker {
         }
         match command {
             Command::DownloadBatch { items } => self.request_bulk_download(items),
+            Command::PrepareBatch(preparation) => self.prepare_bulk_download(preparation),
+            Command::PumpBulkDownloads => self.pump_bulk_downloads(),
             Command::BatchFolderPicked {
                 request,
                 folder,
@@ -8539,6 +8542,7 @@ impl Worker {
             Command::SetChatExportAllowed(allowed) => {
                 self.chat_export.allowed = allowed;
                 if !allowed {
+                    self.bulk_downloads.cancel_all();
                     self.stop_chat_export().await;
                 }
             }
@@ -8605,6 +8609,7 @@ impl Worker {
                 {
                     self.cache_cleanup_at = Some(Instant::now());
                     let mut protected: HashSet<_> = protected.into_iter().collect();
+                    protected.extend(self.bulk_downloads.protected_paths());
                     for (chat, id) in bookmarks {
                         if let Ok(Some(message)) = self.archive.message(&chat, &id) {
                             protected.extend(message.content.downloaded_paths());
@@ -9849,19 +9854,16 @@ impl Worker {
                 let events = self.events.clone();
                 let waker = self.waker.clone();
                 tokio::task::spawn_blocking(move || {
-                    match crate::updates::updater().and_then(|updater| updater.check()) {
+                    let result = match crate::updates::updater().and_then(|updater| updater.check()) {
                         Ok(Some(release)) => {
-                            let _ = events.send(Event::UpdateAvailable {
-                                version: release.version,
-                                url: release.url,
-                            });
-                            waker.wake();
+                            let _ = events.send(Event::UpdateAvailable { version: release.version, url: release.url });
+                            Ok(())
                         }
-                        Ok(None) => log::debug!("this is the newest release"),
-                        Err(error) => {
-                            log::debug!("could not check for a newer release: {error:#}")
-                        }
-                    }
+                        Ok(None) => Ok(()),
+                        Err(error) => Err(format!("Could not check for an Alam Talk update: {error:#}")),
+                    };
+                    let _ = events.send(Event::UpdateCheckFinished(result));
+                    waker.wake();
                 });
             }
             Command::GifResults {
@@ -11804,6 +11806,16 @@ impl Worker {
             }
             return;
         }
+        let cached = self.archive.message(&chat, &id).ok().flatten().and_then(|mut row| {
+            let media = row.content.media_at_mut(card)?;
+            let path = media.path.clone()?;
+            let metadata = std::fs::metadata(&path).ok()?;
+            (metadata.is_file() && (media.size == 0 || metadata.len() == media.size)).then_some(path)
+        });
+        if let Some(path) = cached {
+            self.downloaded(chat, id, card, Ok(path));
+            return;
+        }
         let Some(client) = self.client.clone() else {
             self.downloaded(
                 chat,
@@ -12240,6 +12252,7 @@ impl Worker {
                 &result,
             );
         }
+        self.schedule_bulk_downloads();
         let key = (chat.clone(), id.clone());
         let for_picker = self.sticker_downloads.remove(&key);
         let clicked = self.sticker_clicked.remove(&key);

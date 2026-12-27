@@ -620,8 +620,11 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
             let update = update.as_ref().expect("checked above");
             (
                 Icon::Info,
-                crate::i18n::gettext(app.locale, "Alam Talk {version} is available")
-                    .replace("{version}", &update.version),
+                match &app.update_download {
+                    crate::updates::DownloadState::Downloading { received, total } if *total > 0 => crate::i18n::gettext(app.locale, "Downloading update… {percent}%").replace("{percent}", &received.saturating_mul(100).checked_div(*total).unwrap_or(0).min(100).to_string()),
+                    crate::updates::DownloadState::Ready(_) => crate::i18n::gettext(app.locale, "Update ready. Your accounts and conversations are kept.").into_owned(),
+                    _ => crate::i18n::gettext(app.locale, "Alam Talk {version} is available").replace("{version}", &update.version),
+                },
                 palette.accent,
                 false,
                 Some(update.url.clone()),
@@ -686,12 +689,12 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
                                 ui,
                                 &palette,
                                 Some(Icon::ExternalLink),
-                                &crate::i18n::gettext(app.locale, "Update"),
+                                &crate::i18n::gettext(app.locale, if matches!(app.update_download, crate::updates::DownloadState::Ready(_)) { "Restart to update" } else { "Update" }),
                                 false,
                             )
                             .clicked()
                             {
-                                app.actions.push(Action::ShowUpdate);
+                                app.actions.push(if matches!(app.update_download, crate::updates::DownloadState::Ready(_)) { Action::InstallUpdate } else { Action::ShowUpdate });
                             }
                         } else if theme::soft_button(
                             ui,

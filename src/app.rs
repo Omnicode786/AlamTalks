@@ -8208,9 +8208,15 @@ impl App {
             })
             .collect::<Option<_>>()?;
         let mut seen_paths = std::collections::HashSet::new();
-        let original_files: Vec<_> = rows.iter().filter_map(|row| row.content.media()?.path.clone()).collect();
+        let original_files: Vec<_> = rows
+            .iter()
+            .filter_map(|row| row.content.media()?.path.clone())
+            .collect();
         let all_materialized = original_files.len() == items.len();
-        let files = original_files.into_iter().filter(|path| seen_paths.insert(path.clone())).collect();
+        let files = original_files
+            .into_iter()
+            .filter(|path| seen_paths.insert(path.clone()))
+            .collect();
         let label = rows[0].summary_in(self.locale).chars().take(24).collect();
         let thumbnail = rows[0].thumbnail.clone();
         Some(crate::internal_drag::Payload {

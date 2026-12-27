@@ -403,7 +403,8 @@ impl State {
             job.publish(*index, item.metrics, Stage::Cancelled, None);
         }
         let jobs = &self.jobs;
-        self.waiting.retain(|reference| jobs.values().any(|job| job.needs(reference)));
+        self.waiting
+            .retain(|reference| jobs.values().any(|job| job.needs(reference)));
         active
             .into_iter()
             .map(|(_, item)| item.reference)
@@ -586,8 +587,22 @@ mod tests {
         for name in ["first", "second"] {
             let id = state.request().unwrap();
             ids.push(id);
-            let item = Item { reference: Reference { chat: "fixture".into(), message: name.into() }, name: format!("{name}.bin"), metrics: Default::default(), stage: Stage::Queued };
-            let references = state.start(id, Some(root.path().to_owned()), vec![(item, None)], events.clone(), Default::default());
+            let item = Item {
+                reference: Reference {
+                    chat: "fixture".into(),
+                    message: name.into(),
+                },
+                name: format!("{name}.bin"),
+                metrics: Default::default(),
+                stage: Stage::Queued,
+            };
+            let references = state.start(
+                id,
+                Some(root.path().to_owned()),
+                vec![(item, None)],
+                events.clone(),
+                Default::default(),
+            );
             state.waiting.extend(references);
         }
         state.cancel(ids[0]);

@@ -474,7 +474,10 @@ fn run() -> eframe::Result<()> {
         Some(egui::pos2(x.trim().parse().ok()?, y.trim().parse().ok()?))
     });
     #[cfg(feature = "demo")]
-    let demo_popup = cli.demo_page.as_deref().and_then(alamtalk::demo::page_popup);
+    let demo_popup = cli
+        .demo_page
+        .as_deref()
+        .and_then(alamtalk::demo::page_popup);
     let mut update_receipt = launch.receipt;
     // The link, archive, and tray outlive windows. The shell recreates a
     // window when the tray, a notification, or another launch requests one;
@@ -1173,7 +1176,8 @@ mod tests {
         );
         assert_eq!(cli.demo_fps, Some(60));
         assert!(
-            Cli::try_parse_from(["alamtalk", "--demo-tour", "--demo-tour-script", "other"]).is_err()
+            Cli::try_parse_from(["alamtalk", "--demo-tour", "--demo-tour-script", "other"])
+                .is_err()
         );
         assert!(Cli::try_parse_from(["alamtalk", "--demo-tour-script", "whats-new"]).is_err());
         assert!(Cli::try_parse_from(["alamtalk", "--demo-tour", "--demo-fps", "30"]).is_err());

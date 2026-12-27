@@ -193,6 +193,7 @@ impl Worker {
             &Err("Transfer cancelled".into()),
         );
         self.emit(Event::DownloadCancelled { chat, message });
+        self.schedule_bulk_downloads();
     }
 }
 
@@ -401,6 +402,8 @@ impl State {
         for (index, item) in &active {
             job.publish(*index, item.metrics, Stage::Cancelled, None);
         }
+        let jobs = &self.jobs;
+        self.waiting.retain(|reference| jobs.values().any(|job| job.needs(reference)));
         active
             .into_iter()
             .map(|(_, item)| item.reference)
@@ -573,6 +576,25 @@ fn copy_to_folder(
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn cancelling_a_batch_preserves_other_queued_transfers() {
+        use super::*;
+        let root = tempfile::tempdir().unwrap();
+        let (events, _received) = std::sync::mpsc::channel();
+        let mut state = State::default();
+        let mut ids = Vec::new();
+        for name in ["first", "second"] {
+            let id = state.request().unwrap();
+            ids.push(id);
+            let item = Item { reference: Reference { chat: "fixture".into(), message: name.into() }, name: format!("{name}.bin"), metrics: Default::default(), stage: Stage::Queued };
+            let references = state.start(id, Some(root.path().to_owned()), vec![(item, None)], events.clone(), Default::default());
+            state.waiting.extend(references);
+        }
+        state.cancel(ids[0]);
+        assert_eq!(state.waiting.len(), 1);
+        assert_eq!(state.waiting.front().unwrap().message, "second");
+        assert!(!state.jobs[&ids[1]].cancelled.load(Ordering::Acquire));
+    }
     use super::*;
 
     #[test]

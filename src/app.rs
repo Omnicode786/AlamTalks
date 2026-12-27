@@ -1342,7 +1342,10 @@ impl fastframe_shell::Resident for App {
     fn closed(&self) -> fastframe_shell::Closed {
         if self.quit_requested {
             fastframe_shell::Closed::Quit
-        } else if matches!(self.update_download, crate::updates::DownloadState::Installing) {
+        } else if matches!(
+            self.update_download,
+            crate::updates::DownloadState::Installing
+        ) {
             fastframe_shell::Closed::Hide
         } else if self.reopen {
             // The window was closed only to make a fresh one, which is how a
@@ -5856,7 +5859,9 @@ impl App {
                 Err(error) => {
                     self.toast_error(error.clone());
                     self.update_download = crate::updates::DownloadState::Failed(error);
-                    if self.window_hidden { self.wants_show = true; }
+                    if self.window_hidden {
+                        self.wants_show = true;
+                    }
                 }
             },
             Event::SendRefused {
@@ -8250,8 +8255,11 @@ impl App {
 
     fn request_update(&self, command: Command) {
         // Offline fixtures still record commands and never contact the network.
-        if self.backend.is_offline() { self.backend.send(command); }
-        else { crate::updates::dispatch(command, self.update_sender.clone(), self.waker.clone()); }
+        if self.backend.is_offline() {
+            self.backend.send(command);
+        } else {
+            crate::updates::dispatch(command, self.update_sender.clone(), self.waker.clone());
+        }
     }
 
     fn inspect_update(&mut self) {
@@ -11969,7 +11977,13 @@ impl App {
                 self.backend.send(Command::StartOverArchive);
             }
             Action::Quit => {
-                if matches!(self.update_download, crate::updates::DownloadState::Installing) && !self.quit_requested { return; }
+                if matches!(
+                    self.update_download,
+                    crate::updates::DownloadState::Installing
+                ) && !self.quit_requested
+                {
+                    return;
+                }
                 if self.settings.download_updates_automatically
                     && matches!(
                         self.update_download,
@@ -12469,7 +12483,9 @@ impl App {
     /// Processes app state shared by windowed and headless modes.
     pub fn background_frame(&mut self, ctx: &egui::Context) {
         let updates: Vec<_> = self.update_events.try_iter().collect();
-        for update in updates { self.apply_backend_event(update, true); }
+        for update in updates {
+            self.apply_backend_event(update, true);
+        }
         self.maintain_media_cache(ctx);
         self.poll_global_shortcut(ctx);
         // Events are drained before frame_ui observes focus. Losing focus in
@@ -22501,16 +22517,31 @@ mod tests {
         let ctx = egui::Context::default();
         app.app_lock.lock();
         app.settings.download_updates_automatically = true;
-        app.update_download = DownloadState::Ready(Box::new(Prepared::sample(Installation { executable: PathBuf::from("/fixture/AlamTalk.exe"), kind: Kind::Portable }, "99.0.0")));
+        app.update_download = DownloadState::Ready(Box::new(Prepared::sample(
+            Installation {
+                executable: PathBuf::from("/fixture/AlamTalk.exe"),
+                kind: Kind::Portable,
+            },
+            "99.0.0",
+        )));
         app.apply(Action::Quit, &ctx);
         assert!(matches!(app.update_download, DownloadState::Installing));
         app.apply(Action::Quit, &ctx);
-        assert!(!app.quit_requested, "a repeated Quit must not kill the unready helper");
-        assert!(matches!(fastframe_shell::Resident::closed(&app), fastframe_shell::Closed::Hide));
+        assert!(
+            !app.quit_requested,
+            "a repeated Quit must not kill the unready helper"
+        );
+        assert!(matches!(
+            fastframe_shell::Resident::closed(&app),
+            fastframe_shell::Closed::Hide
+        ));
         app.apply_backend_event(Event::UpdateInstalling(Ok(())), true);
         assert!(app.quit_requested);
         assert!(app.actions.contains(&Action::CloseWindow));
-        assert!(matches!(fastframe_shell::Resident::closed(&app), fastframe_shell::Closed::Quit));
+        assert!(matches!(
+            fastframe_shell::Resident::closed(&app),
+            fastframe_shell::Closed::Quit
+        ));
     }
 
     #[test]

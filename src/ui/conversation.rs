@@ -4001,9 +4001,22 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                     )
                                 };
                                 if selection.is_none()
-                                    && !ui.ctx().data(|data| {
-                                        data.get_temp::<Rect>(player_controls_id(&chat.id, &message.id))
-                                    }).is_some_and(|controls| ui.input(|input| input.pointer.interact_pos().is_some_and(|pos| controls.contains(pos))))
+                                    && !ui
+                                        .ctx()
+                                        .data(|data| {
+                                            data.get_temp::<Rect>(player_controls_id(
+                                                &chat.id,
+                                                &message.id,
+                                            ))
+                                        })
+                                        .is_some_and(|controls| {
+                                            ui.input(|input| {
+                                                input
+                                                    .pointer
+                                                    .interact_pos()
+                                                    .is_some_and(|pos| controls.contains(pos))
+                                            })
+                                        })
                                     && response.as_ref().is_some_and(|response| {
                                         response.contains_pointer()
                                             && ui.input(|input| {

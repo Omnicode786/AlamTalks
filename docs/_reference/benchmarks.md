@@ -1,6 +1,6 @@
 ---
-title: Memory and startup measurements
-description: Four paired Linux runs comparing idle RAM, first-window timing, and observed chat display. Includes the method and downloadable results.
+title: Performance measurements
+description: Historical Linux memory and startup measurements, plus synthetic Windows development benchmarks and their limits.
 permalink: /benchmarks/
 nav_order: 4
 seo:
@@ -8,6 +8,11 @@ seo:
 ---
 
 ## Results
+
+These are historical Linux baseline measurements from before the public
+**0.0.01** version series. They are retained with their original method and
+version labels for context. They are not measurements of the current Windows
+installer and do not establish its memory use, startup time, or frame rate.
 
 AlamTalk used **150 MB of idle RAM**, compared with **1.13 GB for WhatsApp Web
 and its Chromium processes**. Both clients were linked to the same account.
@@ -101,13 +106,33 @@ The exported data contains only counts, timings, and memory measurements.
 It contains no messages, contact names, credentials, QR codes, or screenshots
 of private chats.
 
-## Try it
+## Windows development measurements
 
-AlamTalk is a native WhatsApp client written in Rust for Linux, macOS, and
-Windows. On Arch Linux:
+The [baseline run](https://github.com/Omnicode786/alam-ki-chats/actions/runs/52013451206)
+used revision `c5f0938`. The
+[comparison run](https://github.com/Omnicode786/alam-ki-chats/actions/runs/52074465486)
+used revision `d1d3458`. These are synthetic layout and file-processing
+workloads from development, not measurements of WhatsApp transfer speed or
+rendered GPU frame time. The runs used separate hosted Windows machines, so
+filesystem and runner differences are part of the comparison.
 
-```sh
-yay -S alamtalk-bin
-```
+| Workload | Baseline | Comparison |
+| --- | ---: | ---: |
+| Select 1,000 of 10,000 messages, median | 73.602–76.698 ms | 3.902–4.024 ms |
+| Emoji picker scroll, p95 | 125.827 ms | 2.695 ms |
+| Media chat scroll, median / p95 | 1.460 / 2.291 ms | 1.534 / 2.404 ms |
+| 5,000-chat list scroll, median / p95 | 1.771 / 2.008 ms | 1.835 / 2.714 ms |
+| Archive tick queries | 489.4–511.6 µs | 625.9–644.4 µs |
 
-[Download AlamTalk](/download/).
+Selection and emoji workloads improved substantially. The other rows do not
+show a general speedup: some tail latencies and query timings increased.
+These results do not establish a particular frame rate, lower GPU use, or
+faster network transfers. New performance reports should include the exact
+revision, workload, hardware, cache state, and measurement method.
+
+## Try Alam Talk
+
+Use the [download guide]({{ '/download/' | relative_url }}) for current Windows
+builds and source-build options. The
+[feature support guide]({{ '/compatibility/' | relative_url }}) lists current
+limits and verification coverage.

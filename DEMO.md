@@ -1,8 +1,8 @@
 # Developing with the demo
 
 The `demo` feature builds AlamTalk with offline sample chats, for development,
-screenshots, and recorded tours. `AGENTS.md` describes the architecture and
-the rules for changes; `CONTRIBUTING.md` lists the checks.
+screenshots, and recorded tours. [Development](DEVELOPMENT.md) covers setup
+and the codebase; [Contributing](CONTRIBUTING.md) explains review and checks.
 
 ```sh
 cargo run --features demo -- --demo            # sample chats, no connection

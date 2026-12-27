@@ -8,6 +8,7 @@
 /.cache/
 
 /dist/
+__pycache__/
 /docs/node_modules/
 
 /packaging/flatpak/built/

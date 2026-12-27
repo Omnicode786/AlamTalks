@@ -1,10 +1,8 @@
 ---
-title: WhatsApp on Linux
-description: WhatsApp has no Linux app. AlamTalk is a native WhatsApp client for Linux, with packages for Arch, Fedora, Debian, Ubuntu, Nix, Flatpak and AppImage.
+title: Building on Linux
+description: Linux source builds, native prerequisites, and the current distribution status.
 permalink: /whatsapp-on-linux/
-nav_order: 4
-seo:
-  title: "WhatsApp for Linux: a Native App"
+nav_order: 6
 alternates:
   - lang: en
     url: /whatsapp-on-linux/
@@ -12,88 +10,32 @@ alternates:
     url: /pt-br/
 ---
 
-WhatsApp makes apps for phones, Windows and macOS, and none for Linux. On a
-Linux desktop you have three choices:
+Alam Talk retains Linux support in its source. The current release pipeline
+builds and verifies Windows x64; it does not publish verified Linux packages.
 
-- **WhatsApp Web in a browser tab.** It works everywhere, but it is a tab:
-  it closes with the browser, and the page with its browser processes takes
-  about a gigabyte of memory.
-- **An app that wraps WhatsApp Web.** It gives WhatsApp a window and a tray
-  icon, but inside it is still the web page and a browser engine.
-- **A native client such as AlamTalk.** It speaks WhatsApp's linked-device
-  protocol itself, with no web page and no browser engine.
-
-AlamTalk is a single binary written in Rust. In our Linux test it opens in
-under a second and uses about 200 MB of memory, against 1.13 GB for WhatsApp
-Web and its Chromium processes. [See the measurements](/benchmarks/).
-
-<img class="VPImage dark" src="{{ '/screenshot.png' | relative_url }}" alt="AlamTalk showing a conversation with an attachment, voice messages, reactions, a quoted reply, and a link preview" width="1800" height="1360">
-<img class="VPImage light" src="{{ '/screenshot-light.png' | relative_url }}" alt="AlamTalk showing a conversation with an attachment, voice messages, reactions, a quoted reply, and a link preview" width="1800" height="1360">
-
-## Install it
-
-Run this in a terminal:
+If you'd like to work on Linux support, start with the
+[development guide](https://github.com/Omnicode786/alam-ki-chats/blob/main/DEVELOPMENT.md#linux).
+It lists the compiler, audio, and window-system dependencies. Install Rust
+through rustup so the checkout selects the pinned toolchain, then build with
+the lockfile:
 
 ```sh
-curl -fsSL https://github.com/Omnicode786/alam-ki-chats | sh
+git clone https://github.com/Omnicode786/alam-ki-chats.git
+cd alam-ki-chats
+cargo build --locked --release
+./target/release/alamtalk --build-info
 ```
 
-It adds Plenty's signed package repository to apt, dnf, zypper or pacman and
-installs AlamTalk, so it updates with the rest of your system. It works on
-Debian, Ubuntu, Linux Mint, Pop!_OS, Fedora, openSUSE, Arch, Manjaro,
-CachyOS and Omarchy. If it doesn't work for you, the download page has
-[every other way to install](/download/#if-the-installer-doesnt-work): the
-AUR, Nix and Home Manager, Flatpak, the AppImage and more.
+Use `cargo run --locked --features demo -- --demo` for offline UI work. A real
+window still needs a working display server and graphics driver. For desktop
+launcher integration, the repository includes `packaging/install-user.sh`.
+Review it before running it against your installation.
 
-Then open AlamTalk and link it from your phone, under **Linked devices**,
-with the QR code or a code sent to your number. [Getting started](/getting-started/)
-walks through it.
+Package recipes in the source are not evidence that a public AUR, DEB, RPM,
+Flatpak, or other repository is available for this release. Follow the
+[download guide]({{ '/download/' | relative_url }}) for current distributions.
 
-## What it does on Linux
-
-- **Your chats, stored on your computer.** Messages are kept in an encrypted
-  file, with the key in your desktop's keyring, and older messages come from
-  your phone as you scroll.
-- **Voice and video calls.** Place and answer one-to-one calls, with your
-  choice of microphone, speaker and camera.
-- **It stays running.** Closing the window keeps AlamTalk in the tray, and
-  notifications open the chat at the message they announced.
-- **Your desktop's look.** Light, dark or the system's, your own colour
-  themes, and on Omarchy your desktop theme.
-- **Several numbers.** Link more than one WhatsApp number and switch between
-  them in one window.
-
-[Everything AlamTalk does](/what-is-alamtalk/), and what it does not do yet.
-
-## Questions
-
-### Can you install WhatsApp on Linux?
-
-Not WhatsApp's own app: there isn't one. You can use WhatsApp Web in a
-browser, or install a client such as AlamTalk, which links to your account
-the way WhatsApp Web does.
-
-### How do I use WhatsApp on Ubuntu?
-
-Run `curl -fsSL https://github.com/Omnicode786/alam-ki-chats | sh` in a terminal, open
-AlamTalk from your apps, and scan the QR code with your phone under **Linked devices**.
-
-### Does my phone need to stay on?
-
-No. AlamTalk is a linked device, like WhatsApp Web, so it sends and receives
-messages while your phone is off. Older history comes from your phone, so
-scrolling further back than AlamTalk has stored waits for the phone to be
-online.
-
-### Is it free?
-
-Yes. AlamTalk is open source under the MIT licence, and the code is
-[on GitHub](https://github.com/Omnicode786/alam-ki-chats).
-
-### Is it safe for my account?
-
-AlamTalk is an unofficial client, and using one may be against WhatsApp's
-terms. It links as a normal companion device and never automates or sends
-messages in bulk, but WhatsApp may still restrict accounts that use
-unofficial clients. [Account safety](/what-is-alamtalk/#account-safety) says
-more.
+I'd welcome help testing Linux builds, keyboard navigation, desktop
+notifications, audio devices, and window behavior. Include the distribution,
+desktop environment, display server, and source revision in a report. See
+[Build Alam Talk with me]({{ '/contributing/' | relative_url }}).

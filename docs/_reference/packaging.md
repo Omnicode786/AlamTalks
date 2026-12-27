@@ -1,29 +1,50 @@
 ---
 title: Release packaging
-description: Shared packaging automation and application-specific release definitions.
+description: How Windows installers, signed updates, and upgrade checks are produced.
 nav_order: 20
 ---
 
-AlamTalk keeps release asset definitions, nFPM configuration and native AUR
-templates in `native-packages.yaml` and `packaging/`. Common automation comes from the pinned
-[native-packages](https://github.com/crmne/native-packages) gem, installed with `gem install native-packages --version 0.17.0`.
+The current verified distribution is Windows x64. Its
+[release workflow](https://github.com/Omnicode786/alam-ki-chats/blob/main/.github/workflows/release.yml)
+builds the application, packages it, signs the update checksums, and tests
+installation and recovery. A manual workflow run creates a candidate without
+publishing a release.
 
-Stable releases build the existing Linux, macOS and Windows artifacts first.
-The shared packaging workflow then verifies published checksums and attaches
-Linux DEB/RPM packages and a recipe archive. Automatic AUR publication requires
-its configured repository variable and secrets. PRs only validate recipes.
+## Windows packages
 
-Prereleases (tags such as `v1.2.3-beta.1`) build from the same configuration.
-Their DEB, RPM and Arch packages and AppImages are attached to the GitHub
-prerelease, and the first three go to the beta channel of the package
-repositories at `pkgs.plenty.is`, never to the stable channel, the AUR or
-Homebrew.
+The packaging script produces `AlamTalk-Setup-x64.exe`,
+`AlamTalk-Portable-x64.zip`, versioned updater packages, `build-info.json`, and
+checksums. The installer uses a stable AppId and installs per user under
+`%LOCALAPPDATA%\Programs\AlamTalk`. The profile stays separately under
+`%LOCALAPPDATA%\AlamTalk`.
 
-Native bundle contents, signing and installer settings remain application-specific.
-See the repository's [maintainer packaging guide](https://github.com/Omnicode786/alam-ki-chats/blob/main/PACKAGING.md)
-for commands and the shared tool's [platform coverage](https://github.com/crmne/native-packages/blob/main/docs/platforms.md)
-for the boundaries.
+The app displays **0.0.01** while Cargo uses `0.0.1`. Each subsequent delivered
+application update increments that patch number. Read
+[Versioning](https://github.com/Omnicode786/alam-ki-chats/blob/main/VERSIONING.md)
+before preparing a release.
 
-macOS release builds use `native-packages.macos.yaml`. Complete Apple CI secrets
-enable shared signing, notarization and ticket validation automatically before
-checksums are written. Earlier downloads retain their original signing status.
+## Signing and verification
+
+Signing happens after compilation. The updater checks the publisher signature
+on the checksum manifest and the downloaded package's digest. Real-package
+tests cover signature rejection, portable and installer upgrades, first-window
+startup, failed-start rollback, and unchanged synthetic profile fixtures.
+
+The signing key is a repository secret and must never be committed. Signing
+setup is described in
+[Update signing](https://github.com/Omnicode786/alam-ki-chats/blob/main/packaging/UPDATE_SIGNING.md).
+Windows Authenticode signing is separate and is not currently configured.
+
+Publishing a stable GitHub Release runs the verification pipeline before
+attaching the complete signed asset set. A candidate in Actions is not offered
+to existing installations until a newer signed release is published.
+
+## Other platforms
+
+Linux and macOS recipes are retained for development. They do not establish
+that public packages, repositories, or signed application bundles have been
+published for this version. Platform builds and device tests need their own
+evidence.
+
+For script locations and maintainer details, read
+[Packaging](https://github.com/Omnicode786/alam-ki-chats/blob/main/PACKAGING.md).

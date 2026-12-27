@@ -2,7 +2,7 @@ title: Alam Talk
 alamtalk_version: "0.0.01"
 release_asset_prefix: alamtalk
 release_app_name: Alam Talk
-description: A fast, lightweight WhatsApp app for Linux, macOS, and Windows.
+description: A native WhatsApp desktop client by Muzammil Alam, built in the open and welcoming contributions.
 lang: en-US
 timezone: Europe/Berlin
 url: https://omnicode786.github.io
@@ -61,16 +61,6 @@ jekyll_vitepress:
       url: https://github.com/Omnicode786/alam-ki-chats
       same_as:
         - https://github.com/Omnicode786/alam-ki-chats
-  llms:
-    title: AlamTalk
-    description: >-
-      Documentation for AlamTalk, a native WhatsApp client for chats, voice
-      messages, attachments, and notifications on Linux, macOS, and Windows.
-    full: true
-    details: >-
-      Covers installation, phone linking, everyday use, settings, and the
-      WhatsApp connection. Source is on
-      [GitHub](https://github.com/Omnicode786/alam-ki-chats).
   nav_cta:
     text: Get started
     url: /getting-started/

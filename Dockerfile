@@ -1,9 +1,7 @@
 # The environment for AlamTalk's Linux checks (formatting, clippy, tests,
-# rustdoc), so any machine with Docker can run them through Takt. It holds
+# rustdoc), for contributors running checks in Docker. It holds
 # only the tools: the checkout is mounted at run time, never copied in.
-# Debian 12 is what Linux releases build on (release.yml), and the packages
-# are the ones CI installs (ci.yml). Keep the Rust version in step with
-# rust-toolchain.toml.
+# Keep the Rust version in step with rust-toolchain.toml.
 FROM rust:1.98.0-slim-bookworm
 
 # cmake builds libopus; clang and libclang run bindgen for ALSA and PipeWire;

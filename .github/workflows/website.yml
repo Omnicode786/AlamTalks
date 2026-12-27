@@ -22,6 +22,8 @@ jobs:
           node-version: '22'
       - name: Install pinned website motion dependencies
         run: npm ci --prefix docs --no-audit --no-fund
+      - name: Verify public download links and format switching
+        run: node --test .github/scripts/test-downloads.cjs
       - name: Build website and documentation
         working-directory: docs
         env:
@@ -44,6 +46,10 @@ jobs:
           test -f docs/_site/index.html
           test -f docs/_site/using-alamtalk/index.html
           test -f docs/_site/getting-started/index.html
+          test -f docs/_site/contributing/index.html
+          test -f docs/_site/troubleshooting/index.html
+          test -f docs/_site/automatic-updates/index.html
+          test -f docs/_site/compatibility/index.html
           test -f docs/_site/assets/css/alam-story.css
           test -f docs/_site/assets/vendor/gsap.min.js
           test -f docs/_site/assets/vendor/ScrollTrigger.min.js

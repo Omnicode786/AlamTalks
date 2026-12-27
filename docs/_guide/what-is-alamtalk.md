@@ -8,17 +8,26 @@ seo:
   title: What is AlamTalk? An Open-Source WhatsApp Client
 ---
 
-## Why AlamTalk
+## Why I'm building Alam Talk
 
-WhatsApp has no official Linux app. AlamTalk is a native WhatsApp client
-written in Rust with [egui](https://www.egui.rs) and
-[fastframe](https://fastframe.dev), the framework behind a family of native
-desktop apps. It connects through
-[whatsapp-rust](https://github.com/oxidezap/whatsapp-rust). AlamTalk is a
-single binary with no browser engine and uses a layout similar to WhatsApp Web.
-In our Linux test, it opens in under a second and uses about 200 MB of idle
-RAM, compared with 1.13 GB for WhatsApp Web and its Chromium processes.
-[See the measurements](/benchmarks/).
+I'm **Muzammil Alam**. I'm building Alam Talk because I want a desktop
+messaging app that feels responsive, lets me arrange conversations naturally,
+and pays attention to the small interactions I use every day.
+
+I want us to be able to improve the tools we depend on instead of waiting for
+every improvement to become a company's priority. The source is open, and I
+welcome people who want to test, fix, translate, or document it with me.
+[Find a way to contribute]({{ '/contributing/' | relative_url }}).
+
+Alam Talk is a native WhatsApp client written in Rust with
+[egui](https://www.egui.rs) and [fastframe](https://fastframe.dev). It connects
+through [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust), with no
+embedded browser engine. The current release pipeline verifies Windows x64;
+Linux and macOS source support are retained.
+
+Performance is a development priority. Historical Linux measurements are
+[documented separately]({{ '/benchmarks/' | relative_url }}); they are not
+measurements of the current Windows build.
 
 <img class="VPImage dark" src="{{ '/screenshot.png' | relative_url }}" alt="AlamTalk showing a conversation with an attachment, voice messages, reactions, a quoted reply, and a link preview" width="1800" height="1360">
 <img class="VPImage light" src="{{ '/screenshot-light.png' | relative_url }}" alt="AlamTalk showing a conversation with an attachment, voice messages, reactions, a quoted reply, and a link preview" width="1800" height="1360">
@@ -76,10 +85,10 @@ AlamTalk does not currently support:
   videos, documents, and templates without readable text
   also need another client.
 
-In **0.19.0**, **Delete for me** for individual messages affects only the local
-copy. Syncing these deletions with the phone and other linked devices is now
-implemented on main, but has not yet been released. See
-[deletion behavior](/using-alamtalk/#writing).
+For per-feature implementation and verification status, read the
+[feature support guide]({{ '/compatibility/' | relative_url }}).
+The public Alam Talk version series starts at **0.0.01**. Older version numbers
+in historical measurements describe earlier development baselines.
 
 When reporting [an issue](https://github.com/Omnicode786/alam-ki-chats/issues), include
 what happened, what you expected, and when it happened. This helps match the
@@ -98,10 +107,10 @@ cannot accept that risk.
 AlamTalk connects through
 [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust), which grew out
 of the [whatsmeow](https://github.com/tulir/whatsmeow) lineage. WhatsApp
-Web defines the companion-device model. AlamTalk is a sibling of
-[Spotifast](https://spotifast.rocks), a native client for Spotify. Both are
-built on [fastframe](https://fastframe.dev), the shared foundation for native
-Rust apps built with [egui](https://www.egui.rs).
+Web defines the companion-device model. The desktop interface builds on
+[fastframe](https://fastframe.dev) and [egui](https://www.egui.rs). The
+repository's license and third-party notices preserve the required attribution
+for the code and libraries used by this independent project.
 
 AlamTalk is an independent project, not affiliated with or endorsed by
 WhatsApp LLC or Meta. WhatsApp is a trademark of WhatsApp LLC.

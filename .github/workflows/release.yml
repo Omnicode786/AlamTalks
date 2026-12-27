@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       implementation_complete:
-        description: All requested code features are implemented; build and verify without publishing
+        description: Build and verify a signed Windows candidate without publishing
         type: boolean
         required: true
         default: false

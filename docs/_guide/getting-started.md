@@ -1,20 +1,26 @@
 ---
 title: Getting Started
-description: Install AlamTalk, link your phone, and load chat history.
+description: Install Alam Talk, link your phone, and understand where your chats are stored.
 nav_order: 2
 ---
 
 ## Install
 
-The [Download page](/download/) has packages and archives for Linux,
-macOS, and Windows.
+Start with the [download guide]({{ '/download/' | relative_url }}). The current
+verified distribution is Windows x64. Run the installer, or extract the entire
+portable archive before launching the application. Source support for Linux
+and macOS is retained; this Windows pipeline does not verify packages for those
+systems.
 
-Or build from source with a recent stable [Rust](https://rustup.rs):
+To build from source, install [Rust through rustup](https://rustup.rs) and the
+native prerequisites in the
+[development guide](https://github.com/Omnicode786/alam-ki-chats/blob/main/DEVELOPMENT.md).
+The repository pins Rust 1.98.0. Use the lockfile:
 
 ```sh
 git clone https://github.com/Omnicode786/alam-ki-chats alamtalk
 cd alamtalk
-cargo install --path .
+cargo install --locked --path .
 alamtalk
 ```
 
@@ -68,7 +74,7 @@ AlamTalk links as a companion device, like WhatsApp Web. Start it and either:
 - click **Link with phone number** and enter the eight-character code on your
   phone.
 
-The link survives restarts. Your phone does not need to stay on the same
+The link survives restarts and compatible updates. Your phone does not need to stay on the same
 network or be online to read messages already stored in AlamTalk.
 
 Several numbers can stay linked in one window. Click your own picture at the
@@ -104,3 +110,16 @@ keep scrolling up from the same spot.
 
 Use WhatsApp's **Message yourself** chat to try messages, reactions, edits,
 voice messages, and attachments privately.
+
+## Keep your installation up to date
+
+Open **Settings > System** to review update preferences or check manually.
+Compatible installations can download newer signed GitHub Releases in the
+background and install them when you restart or quit. Closing the window may
+leave the app running in the tray. Read
+[Automatic updates]({{ '/automatic-updates/' | relative_url }}) for the complete
+behavior and recovery limits.
+
+If startup, media, or updating behaves unexpectedly, start with
+[Troubleshooting]({{ '/troubleshooting/' | relative_url }}). To help improve the
+project, read [my invitation to contribute]({{ '/contributing/' | relative_url }}).

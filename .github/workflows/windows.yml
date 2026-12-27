@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       implementation_complete:
-        description: All requested implementation work has been reviewed against RELEASE-CHECKLIST.md
+        description: Build and verify a Windows release candidate
         type: boolean
         required: true
         default: false

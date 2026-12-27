@@ -64,21 +64,29 @@ become `_`.
 
 On macOS, settings, state, and the logs are in
 `~/Library/Application Support/me.paolino.alamtalk` and the caches in
-`~/Library/Caches/me.paolino.alamtalk`. On Windows, settings are in
-`%APPDATA%\paolino\alamtalk\config`, state and the logs in
-`%LOCALAPPDATA%\paolino\alamtalk\data`, and the caches in
-`%LOCALAPPDATA%\paolino\alamtalk\cache`.
+`~/Library/Caches/me.paolino.alamtalk`. On Windows, the default profile root is
+`%LOCALAPPDATA%\AlamTalk`:
 
-On first start, AlamTalk moves the corresponding `fastsapp` directories (or
-`fastwhatsapp` from earlier versions), including the session, archive, saved
-stickers, and window state. Existing AlamTalk directories are never overwritten.
-Quit FastsApp first; launching AlamTalk while it is running brings the existing
-window forward. A single-number setup from before 0.19 moves into
+| Data | Windows location |
+| --- | --- |
+| Settings and account list | `%LOCALAPPDATA%\AlamTalk\config` |
+| Account state, encrypted archives, and logs | `%LOCALAPPDATA%\AlamTalk\state` |
+| Cached attachments and avatars | `%LOCALAPPDATA%\AlamTalk\cache` |
+| Single-instance runtime files | `%LOCALAPPDATA%\AlamTalk\run` |
+
+`AlamTalk.exe --data-dir "D:\AlamTalkProfile"` selects a different root with
+the same subfolder layout. It does not move an existing profile. Program files
+are installed separately under `%LOCALAPPDATA%\Programs\AlamTalk`.
+
+Alam Talk uses an independent identity and does not automatically import
+another client's profile. A supported single-account Alam Talk layout moves into
 `accounts/1/` on first start, keyring key included; if that cannot finish (a
 locked keyring, or a folder already in the way), AlamTalk stops without moving
 anything and says why in its log. If `accounts/1/` already holds a linked
 session, AlamTalk uses it and leaves any older files beside it alone; an older
-AlamTalk still installed can leave such files.
+AlamTalk still installed can leave such files. Keep account keys with their
+matching account folders when planning recovery; copying an archive alone is
+not enough.
 
 On Linux and macOS, AlamTalk restricts its configuration, state, and cache
 directories to your user (`0700`) and stops at startup if it cannot. Windows

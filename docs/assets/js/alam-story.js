@@ -453,7 +453,20 @@
     }),
   );
 
-  let release = null;
+  const downloadSection = $("#download");
+  const releaseBase = "https://github.com/Omnicode786/alam-ki-chats/releases/";
+  const initialTag = downloadSection.dataset.releaseTag;
+  let release = {
+    tag_name: initialTag,
+    html_url: releaseBase + "tag/" + encodeURIComponent(initialTag),
+    assets: [
+      { name: "AlamTalk-Setup-x64.exe", size: Number(downloadSection.dataset.installerSize) },
+      { name: "AlamTalk-Portable-x64.zip", size: Number(downloadSection.dataset.portableSize) },
+    ].map((asset) => ({
+      ...asset,
+      browser_download_url: releaseBase + "download/" + encodeURIComponent(initialTag) + "/" + asset.name,
+    })),
+  };
   let downloadFormat = "installer";
   const releaseLink = $(".release-link");
   function renderDownload() {
@@ -467,26 +480,40 @@
       downloadFormat === "installer"
         ? "AlamTalk-Setup-x64.exe"
         : "AlamTalk-Portable-x64.zip";
-    const asset = release?.assets?.find((asset) => asset.name === filename);
+    const asset = release.assets.find((asset) => asset.name === filename);
+    const versionMatch = /^v?0\.0\.(\d+)$/.exec(release.tag_name);
+    const version = versionMatch
+      ? "0.0." + String(Number(versionMatch[1])).padStart(2, "0")
+      : downloadSection.dataset.version;
     const safe = asset?.browser_download_url?.startsWith(
       "https://github.com/Omnicode786/alam-ki-chats/releases/download/",
     );
     releaseLink.href = safe
       ? asset.browser_download_url
-      : "https://github.com/Omnicode786/alam-ki-chats/releases";
+      : releaseBase;
     releaseLink.querySelector(".pill-label").textContent = safe
       ? downloadFormat === "installer"
-        ? "Download installer"
-        : "Download portable"
+        ? "Download " + version
+        : "Download portable " + version
       : "View releases";
-    if (safe)
+    releaseLink.setAttribute("aria-label", "Download Alam Talk " + version + " for Windows x64, " + downloadFormat);
+    $$(".download-version").forEach((element) => { element.textContent = version; });
+    const notes = $(".release-notes-link");
+    if (release.html_url?.startsWith(releaseBase + "tag/")) notes.href = release.html_url;
+    const portable = release.assets.find((item) => item.name === "AlamTalk-Portable-x64.zip");
+    if (portable?.browser_download_url?.startsWith(releaseBase + "download/")) {
+      $(".portable-download-link").href = portable.browser_download_url;
+    }
+    if (safe) {
+      const size = Number.isFinite(asset.size) && asset.size > 0
+        ? " · " + (asset.size / 1048576).toFixed(1) + " MiB"
+        : "";
       $(".release-status").textContent =
-        "Latest release: " +
-        release.tag_name +
-        ". " +
+        "Version " + version + " · Windows x64" + size + ". " +
         (downloadFormat === "installer"
           ? "Install Alam Talk for your Windows user account."
           : "Unzip the complete folder and run AlamTalk.exe.");
+    }
   }
   $$("[data-format]").forEach((button) =>
     button.addEventListener("click", () => {
@@ -494,6 +521,7 @@
       renderDownload();
     }),
   );
+  renderDownload();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   fetch(
@@ -508,6 +536,11 @@
       return response.json();
     })
     .then((data) => {
+      const required = ["AlamTalk-Setup-x64.exe", "AlamTalk-Portable-x64.zip", "checksums.txt", "checksums.txt.sig"];
+      if (data.draft || data.prerelease || !/^v?0\.0\.\d+$/.test(data.tag_name) ||
+          !Array.isArray(data.assets) || !required.every((name) =>
+            data.assets.some((asset) => asset.name === name &&
+              asset.browser_download_url?.startsWith(releaseBase + "download/")))) return;
       release = data;
       renderDownload();
     })

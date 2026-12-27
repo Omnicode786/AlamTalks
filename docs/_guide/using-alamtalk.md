@@ -6,6 +6,20 @@ redirect_from:
 nav_order: 3
 ---
 
+## Arrange your workspace
+
+A detached window contains one conversation and shares its account's existing
+connection. Selecting that contact in the main chat list returns the
+conversation to the main window and closes the detached view. Tabs and split
+panes let you organize conversations without creating another account session.
+Drafts and conversation position belong to the conversation view.
+
+For multiple selection, internal drag-to-forward, bulk downloads, and Windows
+notification replies, read
+[Selecting, forwarding and saving media]({{ '/media-and-forwarding/' | relative_url }}).
+That guide also explains permission checks and the difference between internal
+forwarding and dragging downloaded files to File Explorer.
+
 ## Writing
 
 Undo and redo in the message field apply to its current chat and account.
@@ -123,10 +137,7 @@ Double-click beside a message, or on its edge, to reply to it. A double-click
 on its text still selects the word.
 
 Deleting a message asks which copies to remove. **Delete for everyone**
-revokes it through WhatsApp. In **0.19.0**, **Delete for me** removes only this
-computer's copy, and individual deletions do not sync to or from your phone.
-
-**Development builds** now sync **Delete for me** with your phone and linked
+revokes it through WhatsApp. **Delete for me** syncs with your phone and linked
 devices; other people keep their copy. This needs a connection, and the local
 copy disappears only after WhatsApp accepts the deletion. Phone deletions sync
 here too, and history replay cannot restore deleted messages. Interrupted
@@ -142,15 +153,15 @@ offered only when every selected message can still be revoked. The
 confirmation shows how many messages it deletes, and each is deleted as it
 would be on its own.
 
-**Delete chat** and **Clear chat** already sync in 0.19.0, as described under
+**Delete chat** and **Clear chat** also sync, as described under
 [Chats](#chats).
 
-**Development builds** place a message you send at the time WhatsApp's
+Alam Talk places a message you send at the time WhatsApp's
 server acknowledged it, so a reply no longer sorts above it when this
 computer's clock runs ahead. Until the server answers, and for a poll, the
 message keeps this computer's time.
 
-**Development builds** preserve edited replies and the phone's order for
+Alam Talk preserves edited replies and the phone's order for
 messages sent within the same second when loading history. If an earlier
 build missed a message or put nearby messages in the wrong order, right-click
 a message just after the affected area and choose **Reload earlier messages**.

@@ -24,7 +24,7 @@
   </nav>
   <a class="pill-link nav-cta" href="#download"
     ><span class="pill-arrow" aria-hidden="true">↗</span
-    ><span class="pill-label">Get the app</span></a
+    ><span class="pill-label">Get {{ site.alamtalk_version }}</span></a
   >
 </header>
 <main id="main">
@@ -904,7 +904,7 @@
     <p class="feature-footnote">
       A real project, still evolving.
       <a
-        href="https://github.com/Omnicode786/alam-ki-chats/blob/main/FEATURE-COMPATIBILITY.md"
+        href="{{ '/compatibility/' | relative_url }}"
         >Check compatibility and current limitations ↗</a
       >
     </p>
@@ -939,7 +939,10 @@
       </button>
     </div>
   </section>
-  <section class="download-section grid-paper page-pad" id="download">
+  <section class="download-section grid-paper page-pad" id="download"
+    data-version="{{ site.alamtalk_version }}"
+    data-release-tag="v{{ site.alamtalk_version }}"
+    data-installer-size="31233227" data-portable-size="39110853">
     <h2 class="section-title">One app.<br />Free and open source.</h2>
     <div class="download-switch" role="group" aria-label="Download format">
       <button type="button" data-format="installer" aria-pressed="true">
@@ -952,7 +955,7 @@
       <div class="download-price">
         <span class="hand">For your desktop</span
         ><strong>Free<span> / always open</span></strong>
-        <p>Alam Talk for Windows x64</p>
+        <p>Alam Talk <span class="download-version">{{ site.alamtalk_version }}</span> · Windows x64</p>
         <div class="download-symbol" aria-hidden="true">
           <svg viewBox="0 0 80 80" aria-hidden="true">
             <path
@@ -973,26 +976,32 @@
       <div class="download-info">
         <h3>What you’re getting</h3>
         <ul>
-          <li>Native messaging, calls and media</li>
-          <li>Multiple accounts and conversation windows</li>
+          <li>Native messaging, replies and media</li>
+          <li>Multiple accounts, detached chats and split panes</li>
           <li>Encrypted local archive and privacy controls</li>
           <li>Source you can inspect, improve and share</li>
           <li>No Alam Talk subscription or hosted account</li>
         </ul>
         <a
           class="pill-link release-link"
-          href="https://github.com/Omnicode786/alam-ki-chats/releases"
+          href="https://github.com/Omnicode786/alam-ki-chats/releases/download/v{{ site.alamtalk_version }}/AlamTalk-Setup-x64.exe"
           ><span class="pill-arrow" aria-hidden="true">↗</span
-          ><span class="pill-label">View releases</span></a
+          ><span class="pill-label">Download {{ site.alamtalk_version }}</span></a
         >
         <p class="release-status" role="status">
-          Published packages are on GitHub Releases. Development builds are
-          available in Actions.
+          Version {{ site.alamtalk_version }} · Windows x64 · Installer, 29.8 MiB.
+          Installs for your Windows account.
         </p>
+        <a class="small-link portable-download-link"
+          href="https://github.com/Omnicode786/alam-ki-chats/releases/download/v{{ site.alamtalk_version }}/AlamTalk-Portable-x64.zip"
+          >Prefer the portable ZIP? ↗</a>
+        <a class="small-link release-notes-link"
+          href="https://github.com/Omnicode786/alam-ki-chats/releases/tag/v{{ site.alamtalk_version }}"
+          >Release notes and checksums ↗</a>
         <a
           class="small-link"
-          href="https://github.com/Omnicode786/alam-ki-chats/actions/workflows/release.yml"
-          >Get development builds ↗</a
+          href="{{ '/getting-started/' | relative_url }}"
+          >Installation guide ↗</a
         >
       </div>
     </div>
@@ -1159,10 +1168,10 @@
         <summary>How do I install it?<span aria-hidden="true">+</span></summary>
         <div>
           <p>
-            Choose a published Windows x64 installer or portable package from
-            GitHub Releases, then link it using WhatsApp on your phone. If no
-            release is published yet, development artifacts are available in
-            GitHub Actions and require a GitHub account.
+            Download version {{ site.alamtalk_version }} using the installer or
+            portable option above. Run the installer, or extract the complete
+            ZIP before opening AlamTalk.exe. Then link it using WhatsApp's
+            Linked devices. The public downloads do not require a GitHub account.
           </p>
           <a href="{{ '/getting-started/' | relative_url }}"
             >Read the installation guide ↗</a
@@ -1206,7 +1215,7 @@
             state.
           </p>
           <a
-            href="https://github.com/Omnicode786/alam-ki-chats/blob/main/FEATURE-COMPATIBILITY.md"
+            href="{{ '/compatibility/' | relative_url }}"
             >Read the compatibility guide ↗</a
           >
         </div>
@@ -1359,6 +1368,8 @@
     </div>
     <footer>
       <div>
+        <a href="{{ '/getting-started/' | relative_url }}">Guides ↗</a
+        >
         <a href="https://github.com/Omnicode786/alam-ki-chats">GitHub ↗</a
         ><a href="https://github.com/Omnicode786/alam-ki-chats/issues"
           >Report a bug ↗</a

@@ -5,6 +5,15 @@ Manual runs build and validate a candidate without publishing. Publishing a stab
 GitHub Release builds its exact main-branch commit, signs the outputs, verifies
 actual upgrade and rollback on Windows, then publishes the complete asset set.
 
+To publish packages that already passed that entire workflow, run
+`.github/workflows/publish-verified.yml` with the successful source run ID.
+It checks the source jobs, main-branch ancestry, build identity, every package
+hash, and the existing publisher signature. It uploads the exact packages to
+a draft release before publishing it. No signing key is needed for this path.
+The tag identifies the tested application's revision, not a later docs-only
+commit. GitHub's workflow token publishes it without recursively launching a
+second release build.
+
 The application displays 0.0.01, followed by 0.0.02 and so on. Cargo uses canonical
 0.0.1, 0.0.2 internally. Padded release tags such as v0.0.01 are supported. See
 VERSIONING.md and packaging/UPDATE_SIGNING.md.

@@ -29,8 +29,14 @@ The full Windows test and packaging gates remain mandatory.
 | Call waiting | Not verified | Do not advertise reliable simultaneous-call support |
 | Image/video/audio viewers, waveform, speed, document handling | Existing UI preserved | Format/device compatibility varies |
 | Draft checkpoints, versioned migration, encrypted snapshot, workspace backup | Implemented | Account key required; newer incompatible schema refused |
-| Signed unattended updates | Disabled by default | Private repository and publisher provisioning pending |
-| Rollback | Retain old installer plus matching encrypted data snapshot | First independent release; no prior compatible Alam Talk installer |
+| Signed unattended updates | Implemented; startup/periodic checks and automatic downloads enabled by default | Publisher key provisioned; actual signed package upgrade/recovery verification required before delivery |
+| Update rollback | Helper backup, first-frame receipt and failed-start recovery implemented | Synthetic real-package upgrade and rollback smoke tests required; live linked-account upgrade not yet tested |
+| Internal reference drag and forwarding | Implemented for individual and selected items across chats/windows | Account, lock and send-permission checks; native Shell dragging retained |
+| Shared-media selection and bulk actions | Implemented | Bounded copies, non-overwriting filenames, aggregate/item progress and cancellation; native inspection pending |
+| Image-heavy chat performance | Bounded background decoding and GPU texture upload pacing | Synthetic measurements recorded in PERFORMANCE-UPDATE.md; hardware presentation measurements pending |
+| Notification inline reply and double-click reply | Implemented through existing manual send/reply paths | Windows toast and packaged interaction inspection pending |
+| Origin-aware motion and bubble spacing | Implemented; reduced motion respected | Packaged geometry and accessibility verification pending |
+| Update numbering | Display 0.0.01; canonical package 0.0.1 | Increment the patch number for each subsequent delivered update |
 
 All user-facing controls must be tested in the packaged candidate. Unsupported or
 unverified features are not included in a claim of complete production support.

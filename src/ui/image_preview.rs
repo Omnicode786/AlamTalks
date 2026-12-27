@@ -30,38 +30,71 @@ pub(crate) fn modal_id() -> egui::Id {
 }
 
 #[derive(Clone, Copy)]
-struct Opening { origin: Rect, began: f64, viewport: egui::ViewportId }
+struct Opening {
+    origin: Rect,
+    began: f64,
+    viewport: egui::ViewportId,
+}
 
 /// Capture the originating bubble without changing any conversation layout.
 pub(crate) fn opening(ctx: &egui::Context, chat: &str, message: &str) {
-    let origin = ctx.data(|data| data.get_temp::<Rect>(super::conversation::bubble_id(chat, message).with("rect")));
+    let origin = ctx.data(|data| {
+        data.get_temp::<Rect>(super::conversation::bubble_id(chat, message).with("rect"))
+    });
     let key = modal_id().with("opening");
-    if let Some(origin) = origin.filter(|rect| rect.is_positive() && rect.intersects(ctx.content_rect())) {
+    if let Some(origin) =
+        origin.filter(|rect| rect.is_positive() && rect.intersects(ctx.content_rect()))
+    {
         let began = ctx.input(|input| input.time);
         let viewport = ctx.viewport_id();
-        ctx.data_mut(|data| data.insert_temp(key, Opening { origin, began, viewport }));
-    } else { ctx.data_mut(|data| data.remove::<Opening>(key)); }
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                key,
+                Opening {
+                    origin,
+                    began,
+                    viewport,
+                },
+            )
+        });
+    } else {
+        ctx.data_mut(|data| data.remove::<Opening>(key));
+    }
 }
 
 fn opening_transform(origin: Rect, screen: Rect, progress: f32) -> egui::emath::TSTransform {
     let t = 1.0 - (1.0 - progress.clamp(0.0, 1.0)).powi(3);
-    let from = (origin.width() / screen.width().max(1.0)).min(origin.height() / screen.height().max(1.0)).clamp(0.08, 1.0);
+    let from = (origin.width() / screen.width().max(1.0))
+        .min(origin.height() / screen.height().max(1.0))
+        .clamp(0.08, 1.0);
     let scaling = egui::lerp(from..=1.0, t);
     let center = origin.center().lerp(screen.center(), t);
-    egui::emath::TSTransform { scaling, translation: center.to_vec2() - screen.center().to_vec2() * scaling }
+    egui::emath::TSTransform {
+        scaling,
+        translation: center.to_vec2() - screen.center().to_vec2() * scaling,
+    }
 }
 
 fn animate_opening(ctx: &egui::Context, screen: Rect) {
     let key = modal_id().with("opening");
-    let Some(opening) = ctx.data(|data| data.get_temp::<Opening>(key)) else { return; };
+    let Some(opening) = ctx.data(|data| data.get_temp::<Opening>(key)) else {
+        return;
+    };
     let progress = ((ctx.input(|input| input.time) - opening.began) / 0.18) as f32;
-    if progress >= 1.0 || !screen.is_positive() || crate::motion::reduced(ctx) || opening.viewport != ctx.viewport_id() {
+    if progress >= 1.0
+        || !screen.is_positive()
+        || crate::motion::reduced(ctx)
+        || opening.viewport != ctx.viewport_id()
+    {
         ctx.data_mut(|data| data.remove::<Opening>(key));
         return;
     }
     // Temporary paint transform only: input rectangles, scroll anchors and
     // the conversation's row cache retain their final geometry throughout.
-    ctx.transform_layer_shapes(egui::LayerId::new(egui::Order::Foreground, modal_id()), opening_transform(opening.origin, screen, progress));
+    ctx.transform_layer_shapes(
+        egui::LayerId::new(egui::Order::Foreground, modal_id()),
+        opening_transform(opening.origin, screen, progress),
+    );
     crate::motion::request_frame(ctx);
 }
 
@@ -1865,8 +1898,14 @@ mod tests {
         let start = super::opening_transform(origin, screen, 0.0);
         assert_eq!(start * screen.center(), origin.center());
         assert!(start.scaling < 1.0);
-        assert_eq!(super::opening_transform(origin, screen, 1.0), egui::emath::TSTransform::IDENTITY);
-        assert_eq!(super::opening_transform(origin, screen, 2.0), egui::emath::TSTransform::IDENTITY);
+        assert_eq!(
+            super::opening_transform(origin, screen, 1.0),
+            egui::emath::TSTransform::IDENTITY
+        );
+        assert_eq!(
+            super::opening_transform(origin, screen, 2.0),
+            egui::emath::TSTransform::IDENTITY
+        );
     }
     use super::*;
 

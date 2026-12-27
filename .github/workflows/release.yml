@@ -51,6 +51,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # Hosted Windows exposes OpenGL 1.1. Exercise the real application
+      # with a software OpenGL driver, installed only on the test runner.
+      - name: Enable OpenGL for real-window upgrade verification
+        uses: ssciwr/setup-mesa-dist-win@2dfeaebfa514f74c2b8cd8d27108c31486d33e72
+        with:
+          version: '26.0.3'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: AlamTalk-Signed-Windows-x64

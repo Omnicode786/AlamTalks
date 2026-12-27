@@ -24,7 +24,11 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
         legacy_bundle_names: &[],
     },
     publisher_key: Some(include_str!("../assets/update-public-key.hex")),
-    portable_executable: if cfg!(windows) { Some("AlamTalk") } else { None },
+    portable_executable: if cfg!(windows) {
+        Some("AlamTalk")
+    } else {
+        None
+    },
     legacy_windows_installs: &["Programs/AlamTalk/AlamTalk.exe"],
     // The next release key, backed up outside GitHub. Releases stay signed
     // with the current key until installs trust this one too.

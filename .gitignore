@@ -8,6 +8,7 @@
 /.cache/
 
 /dist/
+/docs/node_modules/
 
 /packaging/flatpak/built/
 /packaging/flatpak/cargo-sources.json

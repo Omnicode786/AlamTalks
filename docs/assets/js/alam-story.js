@@ -1,88 +1,513 @@
 (() => {
-  'use strict';
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const chapters = document.querySelectorAll('.feature-chapter');
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) {
-        document.querySelectorAll('[data-chapter]').forEach(link => {
-          if (link.dataset.chapter === entry.target.id) link.setAttribute('aria-current', 'true');
-          else link.removeAttribute('aria-current');
+  "use strict";
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let motionPaused = false;
+  let media;
+  let lenis;
+  const nav = $(".site-nav");
+  let compact = false;
+  function updateNav() {
+    const next = scrollY > 75;
+    if (compact !== next) {
+      nav.classList.toggle("compact", next);
+      compact = next;
+    }
+    const problem = $(".problem-scene").getBoundingClientRect();
+    nav.classList.toggle(
+      "on-dark",
+      problem.top < 50 && problem.bottom > innerHeight * 0.4,
+    );
+  }
+  addEventListener("scroll", updateNav, { passive: true });
+  updateNav();
+
+  function configureMotion() {
+    if (media) media.revert();
+    if (!window.gsap || !window.ScrollTrigger) return;
+    gsap.registerPlugin(ScrollTrigger);
+    media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      if (motionPaused) return;
+      const desktop = matchMedia("(min-width: 901px)").matches;
+      const cleanups = [];
+      if (window.Lenis && matchMedia("(pointer: fine)").matches) {
+        lenis = new Lenis({
+          autoRaf: false,
+          lerp: 0.085,
+          smoothWheel: true,
+          anchors: true,
+        });
+        lenis.on("scroll", ScrollTrigger.update);
+        const tick = (time) => lenis.raf(time * 1000);
+        gsap.ticker.add(tick);
+        cleanups.push(() => {
+          gsap.ticker.remove(tick);
+          lenis.destroy();
+          lenis = null;
         });
       }
-    }, { rootMargin: '-15% 0px -45% 0px', threshold: 0 });
-    chapters.forEach(chapter => observer.observe(chapter));
-  }
-  const stage = document.querySelector('.hero-stage');
-  const frame = document.querySelector('.app-frame');
-  const notes = [...document.querySelectorAll('.float-note')];
-  let frameRequest = 0;
-  let visible = true;
-  function draw() {
-    frameRequest = 0;
-    if (reduced.matches || !visible || document.hidden) return;
-    const bounds = stage.getBoundingClientRect();
-    const progress = Math.max(0, Math.min(1, -bounds.top / Math.max(1, bounds.height)));
-    frame.style.transform = 'translate3d(0,' + (-progress * 45) + 'px,0) scale(' + (1 + progress * .035) + ')';
-    notes.forEach((note, i) => { note.style.transform = 'translate3d(0,' + (progress * (i ? -75 : -30)) + 'px,0)'; });
-  }
-  function requestDraw() { if (!frameRequest && !reduced.matches && visible) frameRequest = requestAnimationFrame(draw); }
-  if ('IntersectionObserver' in window) new IntersectionObserver(entries => {
-    visible = entries[0].isIntersecting;
-    if (visible) requestDraw();
-  }).observe(stage);
-  window.addEventListener('scroll', requestDraw, { passive: true });
-  window.addEventListener('resize', requestDraw, { passive: true });
-  reduced.addEventListener('change', () => {
-    frame.getAnimations().forEach(animation => animation.cancel());
-    frame.style.transform = '';
-    notes.forEach(note => { note.style.transform = ''; });
-    requestDraw();
-  });
-  document.addEventListener('visibilitychange', requestDraw);
-  requestDraw();
-  // Content stays visible; a short positional settle marks each new chapter.
-  if ('IntersectionObserver' in window) {
-    const settle = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        if (!reduced.matches && entry.target.animate) entry.target.animate(
-          [{ transform: 'translateY(18px)' }, { transform: 'translateY(0)' }],
-          { duration: 800, easing: 'cubic-bezier(.22,1,.36,1)' }
-        );
-        settle.unobserve(entry.target);
+      gsap.from(".hero-heading", {
+        y: 25,
+        duration: 1,
+        ease: "power3.out",
+        clearProps: "transform",
       });
-    }, { threshold: .12 });
-    document.querySelectorAll('.manifesto-copy, .feature-chapter, .community h2, .creator h2').forEach(el => settle.observe(el));
-  }
-  document.querySelectorAll('.feature-guide details').forEach(details => {
-    details.addEventListener('toggle', () => {
-      if (details.open && !reduced.matches) details.querySelector('div').animate(
-        [{ transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }],
-        { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' }
+      gsap.from(".mosaic-tile", {
+        scale: 0.72,
+        rotation: (i) => ((i % 3) - 1) * 35,
+        duration: 1.1,
+        stagger: { amount: 0.3, from: "center" },
+        ease: "power3.out",
+        clearProps: "transform",
+      });
+      gsap.to(".orbit-art", {
+        rotation: 35,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".intro",
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 1,
+        },
+      });
+      gsap.to(".orbit-center", {
+        rotation: -35,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".intro",
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 1,
+        },
+      });
+      const problem = gsap.timeline({
+        scrollTrigger: {
+          trigger: ".problem-scene",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.7,
+        },
+      });
+      problem.fromTo(
+        ".problem-glass",
+        { scale: 0.94, borderRadius: 18 },
+        { scale: 1, borderRadius: 4, duration: 0.4 },
       );
+      problem.to(
+        ".problem-pills span",
+        {
+          y: (i) => (i % 2 ? -1 : 1) * 18,
+          rotation: (i) => ((i % 3) - 1) * 5,
+          stagger: 0.025,
+          duration: 0.4,
+        },
+        0.1,
+      );
+      problem.to(
+        ".problem-glass",
+        { scale: 0.96, y: -20, duration: 0.25 },
+        0.75,
+      );
+      if (desktop) {
+        const reveal = gsap.timeline({
+          scrollTrigger: {
+            trigger: ".demo-scene",
+            start: "top 70%",
+            end: "center center",
+            scrub: 0.9,
+          },
+        });
+        reveal.from(".demo-shell", {
+          scale: 0.82,
+          y: 100,
+          rotationX: 8,
+          transformPerspective: 1000,
+          duration: 1,
+        });
+        reveal.from(
+          ".demo-backdrop span",
+          {
+            scale: 0.6,
+            rotation: (i) => (i % 2 ? 8 : -8),
+            stagger: 0.04,
+            duration: 1,
+          },
+          0,
+        );
+        gsap.to(".roadmap-cards", {
+          rotation: 28,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".roadmap-section",
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 1,
+          },
+        });
+      }
+      $$(".highlight-card").forEach((card) => {
+        gsap.from(card, {
+          y: 45,
+          scale: 0.98,
+          ease: "power3.out",
+          duration: 0.9,
+          immediateRender: false,
+          scrollTrigger: { trigger: card, start: "top 88%", once: true },
+        });
+        gsap.to(card.querySelector(".picture-glass"), {
+          rotation: 0,
+          y: -10,
+          ease: "none",
+          scrollTrigger: {
+            trigger: card,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1,
+          },
+        });
+      });
+      $$(".folder-sheet").forEach((folder, i) =>
+        gsap.to(folder, {
+          y: -(i + 1) * 5,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".folders-section",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.7,
+          },
+        }),
+      );
+      gsap.to(".connection-mark", {
+        rotation: 20,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".connection",
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 1,
+        },
+      });
+      gsap.to(".hand-minute", {
+        rotation: 210,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".community-clock",
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 0.6,
+        },
+      });
+      gsap.to(".outro-pixels i", {
+        y: (i) => (i % 2 ? 1 : -1) * 45,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".outro",
+          start: "top bottom",
+          end: "bottom bottom",
+          scrub: 1,
+        },
+      });
+      const headlines = [
+        "your conversations",
+        "your calls home",
+        "your group chats",
+        "your shared moments",
+      ];
+      let headlineIndex = 0;
+      const heroTimer = setInterval(() => {
+        if (document.hidden || scrollY > innerHeight) return;
+        headlineIndex = (headlineIndex + 1) % headlines.length;
+        const el = $("[data-rotating]");
+        gsap.to(el, {
+          y: -12,
+          duration: 0.22,
+          ease: "power2.in",
+          onComplete: () => {
+            el.textContent = headlines[headlineIndex];
+            gsap.fromTo(
+              el,
+              { y: 15 },
+              { y: 0, duration: 0.5, ease: "power3.out" },
+            );
+          },
+        });
+        const tiles = $$(".mosaic-tile");
+        for (let i = 0; i < 6; i++) {
+          const tile = tiles[(headlineIndex * 7 + i * 5) % tiles.length];
+          gsap.to(tile, {
+            rotation: "+=90",
+            scale: 0.92,
+            duration: 0.7,
+            ease: "power3.inOut",
+            yoyo: true,
+            repeat: 1,
+          });
+        }
+      }, 3400);
+      cleanups.push(() => {
+        clearInterval(heroTimer);
+        gsap.killTweensOf("[data-rotating], .mosaic-tile");
+        gsap.set("[data-rotating], .mosaic-tile", { clearProps: "all" });
+      });
+      if (matchMedia("(pointer:fine)").matches) {
+        const halo = $(".cursor-glow");
+        const x = gsap.quickTo(halo, "x", {
+          duration: 0.17,
+          ease: "power2.out",
+        });
+        const y = gsap.quickTo(halo, "y", {
+          duration: 0.17,
+          ease: "power2.out",
+        });
+        const move = (e) => {
+          halo.style.opacity = "1";
+          x(e.clientX);
+          y(e.clientY);
+        };
+        addEventListener("pointermove", move, { passive: true });
+        cleanups.push(() => {
+          removeEventListener("pointermove", move);
+          halo.style.opacity = "0";
+        });
+      }
+      let refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 300);
+      cleanups.push(() => clearTimeout(refreshTimer));
+      return () => cleanups.forEach((fn) => fn());
     });
-  });
-  if (!reduced.matches && frame.animate) {
-    frame.animate([{ transform: 'translateY(24px)' }, { transform: 'translateY(0)' }],
-      { duration: 1000, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
-  // Resolve actual assets, never assume a release or an installer exists.
-  const abort = new AbortController();
-  const timeout = setTimeout(() => abort.abort(), 5000);
-  fetch('https://api.github.com/repos/Omnicode786/alam-ki-chats/releases/latest', {
-    signal: abort.signal, headers: { Accept: 'application/vnd.github+json' }
-  }).then(response => {
-    if (!response.ok) throw new Error('No published release');
-    return response.json();
-  }).then(release => {
-    const installer = release.assets?.find(asset => asset.name === 'AlamTalk-Setup-x64.exe');
-    if (!installer || !installer.browser_download_url.startsWith('https://github.com/Omnicode786/alam-ki-chats/releases/download/')) return;
-    const link = document.querySelector('[data-download]');
-    link.href = installer.browser_download_url;
-    link.replaceChildren(document.createTextNode('Download installer '));
-    const icon = document.createElement('span'); icon.setAttribute('aria-hidden', 'true'); icon.textContent = '↓'; link.append(icon);
-    document.querySelector('.release-status').textContent = 'Latest release: ' + release.tag_name + '. Portable builds and release notes are available on GitHub.';
-  }).catch(() => { /* Static release and Actions links remain usable. */ })
+  const motionButton = $(".motion-toggle");
+  motionButton.addEventListener("click", () => {
+    motionPaused = !motionPaused;
+    motionButton.setAttribute("aria-pressed", String(motionPaused));
+    motionButton.innerHTML = motionPaused
+      ? 'Resume motion <span aria-hidden="true">▷</span>'
+      : 'Pause motion <span aria-hidden="true">Ⅱ</span>';
+    document.documentElement.classList.toggle("motion-paused", motionPaused);
+    configureMotion();
+  });
+  reduced.addEventListener("change", () => {
+    if (reduced.matches)
+      $$(".creator-note-copy,.tour-popover,.demo-screen>img").forEach((el) =>
+        el.getAnimations().forEach((a) => a.cancel()),
+      );
+  });
+
+  // Real screenshots, not a simulated messaging service.
+  const demoImage = $("#demo-image");
+  const demoRoot = demoImage.dataset.assetRoot;
+  const descriptions = {
+    "chat-dark.webp":
+      "Alam Talk dark-mode demo with messages, replies and attachments",
+    "accounts-700.webp":
+      "Alam Talk demo account switcher with separate linked accounts",
+    "call-700.webp": "Alam Talk demo video call with device controls",
+    "chat-light.webp": "Alam Talk demo in the light desktop theme",
+  };
+  const tours = [
+    [
+      "Your conversations",
+      "Search, share a file or reply with context. This is a real screenshot using demo conversations.",
+      "chat-dark.webp",
+    ],
+    [
+      "Your numbers, kept separate",
+      "Switch between linked accounts. Each keeps its own session, archive and cached files.",
+      "accounts-700.webp",
+    ],
+    [
+      "A call, on your desktop",
+      "Pick a microphone, speaker or camera. Group calling is experimental.",
+      "call-700.webp",
+    ],
+    [
+      "Make it your own",
+      "Use light mode, dark mode or custom colors. This is a screenshot tour, not a live WhatsApp connection.",
+      "chat-light.webp",
+    ],
+  ];
+  let tourIndex = 0;
+  let tourActive = false;
+  function selectDemo(name) {
+    $$(".demo-tabs [data-demo]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.demo === name)),
+    );
+    demoImage.src = demoRoot + name;
+    demoImage.alt = descriptions[name];
+    if (!reduced.matches && !motionPaused)
+      demoImage.animate([{ opacity: 0.5 }, { opacity: 1 }], {
+        duration: 250,
+        easing: "ease-out",
+      });
+  }
+  function drawTour() {
+    const [title, copy, image] = tours[tourIndex];
+    selectDemo(image);
+    $("[data-tour-count]").textContent = tourIndex + 1 + " of " + tours.length;
+    $("[data-tour-title]").textContent = title;
+    $("[data-tour-copy]").textContent = copy;
+    $(".tour-back").disabled = tourIndex === 0;
+    $(".tour-next").textContent =
+      tourIndex === tours.length - 1 ? "Done" : "Next →";
+  }
+  $$(".demo-tabs [data-demo]").forEach((button) =>
+    button.addEventListener("click", () => {
+      selectDemo(button.dataset.demo);
+      if (tourActive) {
+        tourIndex = tours.findIndex((t) => t[2] === button.dataset.demo);
+        drawTour();
+      }
+    }),
+  );
+  function closeTour() {
+    tourActive = false;
+    $(".tour-popover").hidden = true;
+    $(".show-tour").focus();
+  }
+  $(".show-tour").addEventListener("click", () => {
+    tourActive = true;
+    tourIndex = 0;
+    $(".tour-popover").hidden = false;
+    drawTour();
+    $(".close-tour").focus();
+  });
+  $(".close-tour").addEventListener("click", closeTour);
+  $(".tour-next").addEventListener("click", () => {
+    if (tourIndex === tours.length - 1) {
+      closeTour();
+      return;
+    }
+    tourIndex++;
+    drawTour();
+  });
+  $(".tour-back").addEventListener("click", () => {
+    if (tourIndex > 0) {
+      tourIndex--;
+      drawTour();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && tourActive) closeTour();
+  });
+
+  const notes = [
+    [
+      "I got tired of waiting.",
+      "I use these tools too. When something slows me down, I don’t want another corporate promise. I want a fix. Alam Talk is my way of doing something about it.",
+    ],
+    [
+      "I’m keeping the source open.",
+      "You should be able to see how the software you use works. If something needs fixing, we can talk about it, work on it and share the improvement with everyone.",
+    ],
+    [
+      "You’re invited to build with me.",
+      "I’m Muzammil Alam. This started with the desktop experience I wanted, but it doesn’t have to end there. Bring your ideas, your bug reports and your own way of making it better.",
+    ],
+  ];
+  let noteIndex = 0;
+  function changeNote(direction) {
+    noteIndex = (noteIndex + direction + notes.length) % notes.length;
+    $("[data-note-title]").textContent = notes[noteIndex][0];
+    $("[data-note-body]").textContent = notes[noteIndex][1];
+    $("[data-note-count]").textContent = "0" + (noteIndex + 1) + "/03";
+    if (!reduced.matches && !motionPaused)
+      $(".creator-note-copy").animate(
+        [
+          { transform: "translateX(" + direction * 15 + "px)", opacity: 0.4 },
+          { transform: "translateX(0)", opacity: 1 },
+        ],
+        { duration: 400, easing: "cubic-bezier(.22,1,.36,1)" },
+      );
+  }
+  $("[data-note-prev]").addEventListener("click", () => changeNote(-1));
+  $("[data-note-next]").addEventListener("click", () => changeNote(1));
+
+  $$(".faq-list details").forEach((details) =>
+    details.addEventListener("toggle", () => {
+      if (details.open) {
+        if (!reduced.matches && !motionPaused)
+          details.querySelector("div").animate(
+            [
+              { transform: "translateY(-8px)", opacity: 0.5 },
+              { transform: "translateY(0)", opacity: 1 },
+            ],
+            { duration: 300, easing: "ease-out" },
+          );
+        if (window.ScrollTrigger) ScrollTrigger.refresh();
+      }
+    }),
+  );
+
+  let release = null;
+  let downloadFormat = "installer";
+  const releaseLink = $(".release-link");
+  function renderDownload() {
+    $$("[data-format]").forEach((button) =>
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.format === downloadFormat),
+      ),
+    );
+    const filename =
+      downloadFormat === "installer"
+        ? "AlamTalk-Setup-x64.exe"
+        : "AlamTalk-Portable-x64.zip";
+    const asset = release?.assets?.find((asset) => asset.name === filename);
+    const safe = asset?.browser_download_url?.startsWith(
+      "https://github.com/Omnicode786/alam-ki-chats/releases/download/",
+    );
+    releaseLink.href = safe
+      ? asset.browser_download_url
+      : "https://github.com/Omnicode786/alam-ki-chats/releases";
+    releaseLink.querySelector(".pill-label").textContent = safe
+      ? downloadFormat === "installer"
+        ? "Download installer"
+        : "Download portable"
+      : "View releases";
+    if (safe)
+      $(".release-status").textContent =
+        "Latest release: " +
+        release.tag_name +
+        ". " +
+        (downloadFormat === "installer"
+          ? "Install Alam Talk for your Windows user account."
+          : "Unzip the complete folder and run AlamTalk.exe.");
+  }
+  $$("[data-format]").forEach((button) =>
+    button.addEventListener("click", () => {
+      downloadFormat = button.dataset.format;
+      renderDownload();
+    }),
+  );
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  fetch(
+    "https://api.github.com/repos/Omnicode786/alam-ki-chats/releases/latest",
+    {
+      signal: controller.signal,
+      headers: { Accept: "application/vnd.github+json" },
+    },
+  )
+    .then((response) => {
+      if (!response.ok) throw Error("No published release");
+      return response.json();
+    })
+    .then((data) => {
+      release = data;
+      renderDownload();
+    })
+    .catch(() => {})
     .finally(() => clearTimeout(timeout));
+
+  configureMotion();
+  addEventListener(
+    "pagehide",
+    () => {
+      if (media) media.revert();
+      controller.abort();
+    },
+    { once: true },
+  );
 })();

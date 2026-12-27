@@ -116,6 +116,9 @@ plugins:
   - jekyll-vitepress-theme
 
 exclude:
+  - node_modules
+  - package.json
+  - package-lock.json
   - _site
   - .jekyll-cache
   - .sass-cache

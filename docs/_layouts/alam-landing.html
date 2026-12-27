@@ -1,16 +1,72 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Alam Talk | A desktop worth talking about.</title>
-<meta name="description" content="Meet Alam Talk, an independent, open-source WhatsApp desktop client. Explore native messaging, calls, media and multiple accounts. Built by Muzammil Alam, improved together.">
-<meta name="theme-color" content="#101713">
-<meta property="og:title" content="Alam Talk. Built for us. Improved by us.">
-<meta property="og:description" content="A native WhatsApp desktop experience. Explore the app, get the Windows build and help shape what comes next.">
-<meta property="og:image" content="{{ '/assets/images/social-card.png' | absolute_url }}">
-<link rel="icon" type="image/svg+xml" href="{{ '/assets/images/logo.svg' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/css/alam-story.css' | relative_url }}">
-<script src="{{ '/assets/js/alam-story.js' | relative_url }}" defer></script>
-</head>
-<body>{{ content }}</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Alam Talk | I’m building a better desktop conversation.</title>
+    <meta
+      name="description"
+      content="I’m Muzammil Alam. I’m building a native, open-source WhatsApp desktop app. Explore Alam Talk, download a build and help make our everyday tools better."
+    />
+    <meta name="theme-color" content="#f0f0f0" />
+    <meta
+      property="og:title"
+      content="Alam Talk. I’m building it. Let’s make it better together."
+    />
+    <meta
+      property="og:description"
+      content="A native WhatsApp desktop experience. Explore the app, get the Windows build and help shape what comes next."
+    />
+    <meta
+      property="og:image"
+      content="{{ '/assets/images/social-card.png' | absolute_url }}"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="{{ '/' | absolute_url }}" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="{{ '/assets/images/logo.svg' | relative_url }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ '/assets/css/alam-story.css' | relative_url }}"
+    />
+    <noscript
+      ><style>
+        .feature-tile > p {
+          opacity: 1;
+          transform: none;
+        }
+        .feature-tile .tile-symbol {
+          height: 23%;
+        }
+        .demo-tabs,
+        .carousel-controls,
+        .motion-toggle,
+        .download-switch {
+          display: none;
+        }
+      </style></noscript
+    >
+    <script
+      src="{{ '/assets/vendor/gsap.min.js' | relative_url }}"
+      defer
+    ></script>
+    <script
+      src="{{ '/assets/vendor/ScrollTrigger.min.js' | relative_url }}"
+      defer
+    ></script>
+    <script src="{{ '/assets/vendor/lenis.js' | relative_url }}" defer></script>
+    <script
+      src="{{ '/assets/js/alam-story.js' | relative_url }}"
+      defer
+    ></script>
+  </head>
+  <body>
+    {{ content }}
+  </body>
 </html>

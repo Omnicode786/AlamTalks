@@ -17,6 +17,11 @@ jobs:
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b
         with:
           ruby-version: '3.3'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned website motion dependencies
+        run: npm ci --prefix docs --no-audit --no-fund
       - name: Build website and documentation
         working-directory: docs
         env:
@@ -24,12 +29,23 @@ jobs:
         run: |
           bundle install
           bundle exec jekyll build --trace
+      - name: Package local motion assets and their license notices
+        run: |
+          mkdir -p docs/_site/assets/vendor
+          cp docs/node_modules/gsap/dist/gsap.min.js docs/_site/assets/vendor/
+          cp docs/node_modules/gsap/dist/ScrollTrigger.min.js docs/_site/assets/vendor/
+          cp docs/node_modules/lenis/dist/lenis.js docs/_site/assets/vendor/
+          cp docs/node_modules/lenis/LICENSE docs/_site/assets/vendor/lenis-LICENSE.txt
+          node -e "const fs=require('fs'); const p=require('./docs/node_modules/gsap/package.json'); fs.writeFileSync('docs/_site/assets/vendor/gsap-LICENSE.txt', p.license + '\\nhttps://gsap.com/standard-license/\\n');"
       - name: Verify landing page and linked guides
         run: |
           test -f docs/_site/index.html
           test -f docs/_site/using-alamtalk/index.html
           test -f docs/_site/getting-started/index.html
           test -f docs/_site/assets/css/alam-story.css
+          test -f docs/_site/assets/vendor/gsap.min.js
+          test -f docs/_site/assets/vendor/ScrollTrigger.min.js
+          test -f docs/_site/assets/vendor/lenis.js
           grep -q 'Muzammil Alam' docs/_site/index.html
           if grep -q '{%\|{{' docs/_site/index.html; then
             echo 'Unrendered template in landing page'

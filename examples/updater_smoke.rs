@@ -4,7 +4,9 @@ use anyhow::{Context, Result, ensure};
 use fastframe_update::{ReqwestTransport, Source, Updater};
 
 fn main() -> Result<()> {
-    let launch = fastframe_update::intercept(&alamtalk::updates::CONFIG);
+    let mut config = alamtalk::updates::CONFIG;
+    config.current_version = "0.0.0";
+    let launch = fastframe_update::intercept(&config);
     let arguments: Vec<_> = launch
         .arguments
         .iter()
@@ -12,7 +14,7 @@ fn main() -> Result<()> {
         .map(|argument| argument.to_string_lossy().into_owned())
         .collect();
     if arguments.iter().any(|argument| argument == "--version") {
-        println!("alamtalk {}", env!("CARGO_PKG_VERSION"));
+        println!("alamtalk {}", config.current_version);
         return Ok(());
     }
     if launch.error.is_some() {
@@ -28,10 +30,8 @@ fn main() -> Result<()> {
         .parent()
         .context("missing installation folder")?
         .to_path_buf();
-    let mut config = alamtalk::updates::CONFIG;
     // This tiny receiver represents a previous installed version. The payload
     // is the real release executable, not this test program or a mock helper.
-    config.current_version = "0.0.0";
     let updater = Updater::new(
         config,
         ReqwestTransport::new(reqwest::blocking::Client::builder())?,

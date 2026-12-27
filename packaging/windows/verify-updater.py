@@ -74,6 +74,8 @@ def scenario(name, installer=False):
         assert (profile/relative).read_bytes() == contents, f'update changed profile fixture: {relative}'
     if installer:
         subprocess.run([str(folder/'unins000.exe'),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'],check=True,timeout=60)
+        for relative, contents in fixtures.items():
+            assert (profile/relative).read_bytes() == contents, f'uninstall changed profile fixture: {relative}' 
     print(f'{name}: signed package, executable identity and profile preservation passed',flush=True)
 
 try:

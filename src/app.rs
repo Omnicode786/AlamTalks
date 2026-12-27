@@ -8169,6 +8169,14 @@ impl App {
         }
     }
 
+    fn reference_message(&self, item: &crate::internal_drag::Reference) -> Option<&Message> {
+        if self.app_lock.is_locked() || self.chat(&item.chat).is_none_or(|chat| chat.locked) { return None; }
+        self.conversations.get(&item.chat).and_then(|conversation| conversation.message(&item.message))
+            .or_else(|| self.attachment_library.iter().find(|row| row.chat == item.chat && row.id == item.message))
+            .or_else(|| self.info_media.as_ref().and_then(|media| media.media.iter().chain(&media.docs).find(|row| row.chat == item.chat && row.id == item.message)))
+            .filter(|row| can_select(&row.content))
+    }
+
     fn reference_payload(
         &self,
         items: Vec<crate::internal_drag::Reference>,
@@ -8181,32 +8189,7 @@ impl App {
             .into_iter()
             .filter(|item| seen.insert(item.clone()))
             .collect();
-        let rows: Vec<_> = items
-            .iter()
-            .map(|item| {
-                if self.chat(&item.chat).is_none_or(|chat| chat.locked) {
-                    return None;
-                }
-                self.conversations
-                    .get(&item.chat)
-                    .and_then(|conversation| conversation.message(&item.message))
-                    .or_else(|| {
-                        self.attachment_library
-                            .iter()
-                            .find(|row| row.chat == item.chat && row.id == item.message)
-                    })
-                    .or_else(|| {
-                        self.info_media.as_ref().and_then(|media| {
-                            media
-                                .media
-                                .iter()
-                                .chain(&media.docs)
-                                .find(|row| row.chat == item.chat && row.id == item.message)
-                        })
-                    })
-                    .filter(|row| can_select(&row.content))
-            })
-            .collect::<Option<_>>()?;
+        let rows: Vec<_> = items.iter().map(|item| self.reference_message(item)).collect::<Option<_>>()?;
         let mut seen_paths = std::collections::HashSet::new();
         let original_files: Vec<_> = rows
             .iter()
@@ -9603,9 +9586,15 @@ impl App {
                                 .join("\n"),
                         );
                     } else {
-                        self.toast_error(
-                            "Download the selected attachments before copying their files",
-                        );
+                        let copied: Option<Vec<_>> = payload.items.iter().map(|item| {
+                            let message = self.reference_message(item)?;
+                            match crate::ui::conversation::copy_key_action(message, &|id| self.mention_name(id)) {
+                                Some(Action::CopyText(text)) => Some(text),
+                                _ => None,
+                            }
+                        }).collect();
+                        if let Some(copied) = copied { ctx.copy_text(copied.join("\n")); }
+                        else { self.toast_error("Download the selected attachments before copying their files"); }
                     }
                 }
             }

@@ -10,13 +10,13 @@ impl Worker {
     pub(super) fn request_bulk_download(&mut self, items: Vec<Reference>) {
         if !self.privacy_ready || !self.chat_export.allowed || items.len() > 10000 {
             self.emit(Event::Error(
-                "The selected attachments are unavailable".into(),
+                crate::i18n::gettext(self.locale, "The selected attachments are unavailable").into_owned(),
             ));
             return;
         }
         let Some(request) = self.bulk_downloads.request() else {
             self.emit(Event::Info(
-                "Finish or cancel an existing bulk transfer first".into(),
+                crate::i18n::gettext(self.locale, "Finish or cancel an existing bulk transfer first").into_owned(),
             ));
             return;
         };

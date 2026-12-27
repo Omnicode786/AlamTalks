@@ -912,6 +912,8 @@ pub struct App {
     pub update_download: crate::updates::DownloadState,
     pub update_support: Option<Result<crate::updates::Installation, String>>,
     update_inspecting: bool,
+    update_sender: std::sync::mpsc::Sender<Event>,
+    update_events: std::sync::mpsc::Receiver<Event>,
     pub update_arguments: Vec<String>,
     /// Whether to scroll the conversation to its newest message.
     pub scroll_to_bottom: bool,
@@ -1340,6 +1342,8 @@ impl fastframe_shell::Resident for App {
     fn closed(&self) -> fastframe_shell::Closed {
         if self.quit_requested {
             fastframe_shell::Closed::Quit
+        } else if matches!(self.update_download, crate::updates::DownloadState::Installing) {
+            fastframe_shell::Closed::Hide
         } else if self.reopen {
             // The window was closed only to make a fresh one, which is how a
             // Wayland session brings a minimized or covered window forward.
@@ -1695,6 +1699,7 @@ impl App {
         // With a password set, Alam Talk starts locked.
         let app_lock = crate::app_lock::AppLock::new(settings.app_lock_hash.is_some());
         let tray_lockable = settings.app_lock_hash.is_some();
+        let (update_sender, update_events) = std::sync::mpsc::channel();
         let mut app = Self {
             dirs,
             settings,
@@ -1886,6 +1891,8 @@ impl App {
             update_download: Default::default(),
             update_support: None,
             update_inspecting: false,
+            update_sender,
+            update_events,
             update_arguments: Vec::new(),
             scroll_to_bottom: true,
             scroll_to_bottom_forced: false,
@@ -5840,8 +5847,17 @@ impl App {
                 };
             }
             Event::UpdateInstalling(result) => match result {
-                Ok(()) => self.actions.push(Action::Quit),
-                Err(error) => self.update_download = crate::updates::DownloadState::Failed(error),
+                Ok(()) => {
+                    // The helper has acknowledged readiness; only now may the
+                    // parent close, even after repeated Quit/close requests.
+                    self.quit_requested = true;
+                    self.actions.push(Action::CloseWindow);
+                }
+                Err(error) => {
+                    self.toast_error(error.clone());
+                    self.update_download = crate::updates::DownloadState::Failed(error);
+                    if self.window_hidden { self.wants_show = true; }
+                }
             },
             Event::SendRefused {
                 chat,
@@ -8119,7 +8135,7 @@ impl App {
                 .is_none_or(|at| at.elapsed() >= crate::updates::CHECK_INTERVAL)
         {
             self.last_update_check = Some(now);
-            self.backend.send(Command::CheckForUpdates);
+            self.request_update(Command::CheckForUpdates);
         }
         if self.settings.check_for_updates && !self.backend.is_offline() {
             let wait = self
@@ -8232,10 +8248,16 @@ impl App {
         })
     }
 
+    fn request_update(&self, command: Command) {
+        // Offline fixtures still record commands and never contact the network.
+        if self.backend.is_offline() { self.backend.send(command); }
+        else { crate::updates::dispatch(command, self.update_sender.clone(), self.waker.clone()); }
+    }
+
     fn inspect_update(&mut self) {
         if self.update_support.is_none() && !self.update_inspecting {
             self.update_inspecting = true;
-            self.backend.send(Command::InspectUpdate);
+            self.request_update(Command::InspectUpdate);
         }
     }
 
@@ -8266,7 +8288,7 @@ impl App {
                 received: 0,
                 total: 0,
             };
-            self.backend.send(Command::DownloadUpdate {
+            self.request_update(Command::DownloadUpdate {
                 release,
                 source: crate::updates::Source::github(),
             });
@@ -11478,7 +11500,7 @@ impl App {
                 }
                 self.update_manual_check = true;
                 self.last_update_check = Some(Instant::now());
-                self.backend.send(Command::CheckForUpdates);
+                self.request_update(Command::CheckForUpdates);
                 self.toast(crate::i18n::gettext(self.locale, "Checking for updates…"));
             }
             Action::CloseUpdate => self.show_update = false,
@@ -11494,7 +11516,7 @@ impl App {
                     ) else {
                         unreachable!()
                     };
-                    self.backend.send(Command::InstallUpdate {
+                    self.request_update(Command::InstallUpdate {
                         prepared,
                         arguments: self.update_arguments.clone(),
                     });
@@ -11947,6 +11969,7 @@ impl App {
                 self.backend.send(Command::StartOverArchive);
             }
             Action::Quit => {
+                if matches!(self.update_download, crate::updates::DownloadState::Installing) && !self.quit_requested { return; }
                 if self.settings.download_updates_automatically
                     && matches!(
                         self.update_download,
@@ -12445,6 +12468,8 @@ impl App {
 
     /// Processes app state shared by windowed and headless modes.
     pub fn background_frame(&mut self, ctx: &egui::Context) {
+        let updates: Vec<_> = self.update_events.try_iter().collect();
+        for update in updates { self.apply_backend_event(update, true); }
         self.maintain_media_cache(ctx);
         self.poll_global_shortcut(ctx);
         // Events are drained before frame_ui observes focus. Losing focus in
@@ -14692,6 +14717,7 @@ fn allowed_while_locked(action: &Action) -> bool {
             | Action::HideWindow
             | Action::CloseWindow
             | Action::Quit
+            | Action::InstallUpdate
             | Action::ReloadThemes
             | Action::ZoomBy(_)
             | Action::ResetZoom
@@ -22466,6 +22492,25 @@ mod tests {
             Palette::light(),
             "no picture came: applied anyway"
         );
+    }
+
+    #[test]
+    fn a_locked_app_can_quit_to_update_but_waits_for_helper_readiness() {
+        use crate::updates::{DownloadState, Installation, Kind, Prepared};
+        let mut app = app();
+        let ctx = egui::Context::default();
+        app.app_lock.lock();
+        app.settings.download_updates_automatically = true;
+        app.update_download = DownloadState::Ready(Box::new(Prepared::sample(Installation { executable: PathBuf::from("/fixture/AlamTalk.exe"), kind: Kind::Portable }, "99.0.0")));
+        app.apply(Action::Quit, &ctx);
+        assert!(matches!(app.update_download, DownloadState::Installing));
+        app.apply(Action::Quit, &ctx);
+        assert!(!app.quit_requested, "a repeated Quit must not kill the unready helper");
+        assert!(matches!(fastframe_shell::Resident::closed(&app), fastframe_shell::Closed::Hide));
+        app.apply_backend_event(Event::UpdateInstalling(Ok(())), true);
+        assert!(app.quit_requested);
+        assert!(app.actions.contains(&Action::CloseWindow));
+        assert!(matches!(fastframe_shell::Resident::closed(&app), fastframe_shell::Closed::Quit));
     }
 
     #[test]

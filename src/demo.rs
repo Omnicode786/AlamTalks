@@ -18014,7 +18014,12 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
-        render(app, ctx);
+        // Geometry assertions below start after the 180 ms origin animation,
+        // not while its paint transform is still moving the fitted image.
+        // RawInput's default advances the synthetic clock by 1/60 s per frame.
+        for _ in 0..12 {
+            preview_frame(app, ctx, Vec::new());
+        }
         app.image_preview.as_ref().unwrap().scale()
     }
 

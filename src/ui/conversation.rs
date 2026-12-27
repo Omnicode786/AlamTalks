@@ -4001,6 +4001,9 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                     )
                                 };
                                 if selection.is_none()
+                                    && !ui.ctx().data(|data| {
+                                        data.get_temp::<Rect>(player_controls_id(&chat.id, &message.id))
+                                    }).is_some_and(|controls| ui.input(|input| input.pointer.interact_pos().is_some_and(|pos| controls.contains(pos))))
                                     && response.as_ref().is_some_and(|response| {
                                         response.contains_pointer()
                                             && ui.input(|input| {
@@ -7964,6 +7967,7 @@ fn message_menu_labels(locale: crate::i18n::Locale) -> Vec<String> {
         gettext(locale, "Save as…"),
         gettext(locale, "Show in folder"),
         gettext(locale, "Downloading…"),
+        gettext(locale, "Cancel"),
         gettext(locale, "Download"),
         gettext(locale, "Message info"),
         gettext(locale, "Reload earlier messages"),
@@ -8583,7 +8587,7 @@ fn context_menu(
                         ui,
                         &palette,
                         Some(Icon::X),
-                        &crate::i18n::gettext(view.locale, "Cancel download"),
+                        &crate::i18n::gettext(view.locale, "Cancel"),
                     )
                 {
                     actions.push(Action::CancelDownload {

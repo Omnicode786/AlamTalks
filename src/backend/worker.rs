@@ -9798,82 +9798,8 @@ impl Worker {
                 });
                 self.emit(Event::InviteJoined { code, result });
             }
-            Command::InspectUpdate => {
-                let events = self.events.clone();
-                let waker = self.waker.clone();
-                tokio::task::spawn_blocking(move || {
-                    let result = crate::updates::updater()
-                        .map_err(|error| format!("{error:#}"))
-                        .and_then(|updater| {
-                            updater.installation().map_err(|reason| reason.to_string())
-                        });
-                    let _ = events.send(Event::UpdateSupport(result));
-                    waker.wake();
-                });
-            }
-            Command::DownloadUpdate { release, source } => {
-                let events = self.events.clone();
-                let waker = self.waker.clone();
-                tokio::task::spawn_blocking(move || {
-                    let mut last_progress =
-                        std::time::Instant::now() - std::time::Duration::from_secs(1);
-                    let result = crate::updates::updater()
-                        .and_then(|updater| {
-                            updater
-                                .with_source(source)
-                                .download(&release, |received, total| {
-                                    if last_progress.elapsed()
-                                        < std::time::Duration::from_millis(100)
-                                        && (total == 0 || received < total)
-                                    {
-                                        return;
-                                    }
-                                    last_progress = std::time::Instant::now();
-                                    let _ = events.send(Event::UpdateProgress { received, total });
-                                    waker.wake();
-                                })
-                        })
-                        .map(Box::new)
-                        .map_err(|error| format!("{error:#}"));
-                    let _ = events.send(Event::UpdateDownloaded(result));
-                    waker.wake();
-                });
-            }
-            Command::InstallUpdate {
-                prepared,
-                arguments,
-            } => {
-                let events = self.events.clone();
-                let waker = self.waker.clone();
-                tokio::task::spawn_blocking(move || {
-                    let result = crate::updates::updater()
-                        .and_then(|updater| updater.handoff(*prepared, arguments))
-                        .map_err(|error| format!("{error:#}"));
-                    let _ = events.send(Event::UpdateInstalling(result));
-                    waker.wake();
-                });
-            }
-            Command::CheckForUpdates => {
-                let events = self.events.clone();
-                let waker = self.waker.clone();
-                tokio::task::spawn_blocking(move || {
-                    let result = match crate::updates::updater().and_then(|updater| updater.check())
-                    {
-                        Ok(Some(release)) => {
-                            let _ = events.send(Event::UpdateAvailable {
-                                version: release.version,
-                                url: release.url,
-                            });
-                            Ok(())
-                        }
-                        Ok(None) => Ok(()),
-                        Err(error) => Err(format!(
-                            "Could not check for an Alam Talk update: {error:#}"
-                        )),
-                    };
-                    let _ = events.send(Event::UpdateCheckFinished(result));
-                    waker.wake();
-                });
+            command @ (Command::InspectUpdate | Command::CheckForUpdates | Command::DownloadUpdate { .. } | Command::InstallUpdate { .. }) => {
+                crate::updates::dispatch(command, self.events.clone(), self.waker.clone());
             }
             Command::GifResults {
                 query,

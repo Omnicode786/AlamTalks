@@ -11,6 +11,8 @@ pub use fastframe_update::{
 };
 use fastframe_update::{MacConfig, ReqwestTransport, UpdateConfig};
 mod version_transport;
+mod service;
+pub(crate) use service::dispatch;
 
 /// Alam Talk's releases and the names its installations have had.
 pub const CONFIG: UpdateConfig = UpdateConfig {

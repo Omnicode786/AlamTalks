@@ -35,9 +35,8 @@ pub fn toolbar(
         .unwrap_or_default();
     let allowed: HashSet<_> = rows.iter().map(reference).collect();
     selection.items.retain(|item| allowed.contains(item));
-    let select_all = !ui.ctx().text_edit_focused() && ui
-        .input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::A))
-        ;
+    let select_all = !ui.ctx().text_edit_focused()
+        && ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::A));
     let mut actions = Vec::new();
     ui.horizontal_wrapped(|ui| {
         if ui.button("Select all").clicked() || select_all {

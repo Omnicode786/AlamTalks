@@ -41,81 +41,98 @@ impl Worker {
     ) {
         let mut seen = HashSet::new();
         self.prepare_bulk_download(Box::new(crate::transfers::Preparation {
-            request, folder,
-            remaining: references.into_iter().filter(|reference| seen.insert(reference.clone())).collect(),
+            request,
+            folder,
+            remaining: references
+                .into_iter()
+                .filter(|reference| seen.insert(reference.clone()))
+                .collect(),
             entries: Vec::new(),
         }));
     }
 
-    pub(super) fn prepare_bulk_download(&mut self, mut preparation: Box<crate::transfers::Preparation>) {
-        if !self.bulk_downloads.pending.contains(&preparation.request) { return; }
+    pub(super) fn prepare_bulk_download(
+        &mut self,
+        mut preparation: Box<crate::transfers::Preparation>,
+    ) {
+        if !self.bulk_downloads.pending.contains(&preparation.request) {
+            return;
+        }
         if !self.privacy_ready || !self.chat_export.allowed || preparation.folder.is_none() {
             self.bulk_downloads.pending.remove(&preparation.request);
             return;
         }
         let started = Instant::now();
         for _ in 0..64 {
-            if started.elapsed() >= Duration::from_millis(4) { break; }
-            let Some(reference) = preparation.remaining.pop_front() else { break; };
-                let visible =
-                    matches!(self.archive.chat(&reference.chat), Ok(Some(chat)) if !chat.locked);
-                let message = visible
-                    .then(|| {
-                        self.archive
-                            .message(&reference.chat, &reference.message)
-                            .ok()
-                            .flatten()
-                    })
-                    .flatten();
-                let Some(message) = message else {
-                    preparation.entries.push((
-                        Item {
-                            reference,
-                            name: "Unavailable attachment".into(),
-                            metrics: Default::default(),
-                            stage: Stage::Failed,
-                        },
-                        None,
-                    ));
-                    continue;
-                };
-                let Some(media) = message.content.media() else {
-                    continue;
-                };
-                let name = match &message.content {
-                    Content::Document { file_name, .. } if !file_name.is_empty() => {
-                        file_name.clone()
-                    }
-                    _ => media
-                        .path
-                        .as_ref()
-                        .and_then(|path| path.file_name())
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| {
-                            format!(
-                                "Attachment-{}.{}",
-                                message.timestamp,
-                                extension_for(&media.mime, None)
-                            )
-                        }),
-                };
-                let cached = media.path.clone().filter(|path| path.is_file());
-                let item = Item {
-                    reference,
-                    name,
-                    metrics: Metrics {
-                        total: media.size,
-                        ..Default::default()
+            if started.elapsed() >= Duration::from_millis(4) {
+                break;
+            }
+            let Some(reference) = preparation.remaining.pop_front() else {
+                break;
+            };
+            let visible =
+                matches!(self.archive.chat(&reference.chat), Ok(Some(chat)) if !chat.locked);
+            let message = visible
+                .then(|| {
+                    self.archive
+                        .message(&reference.chat, &reference.message)
+                        .ok()
+                        .flatten()
+                })
+                .flatten();
+            let Some(message) = message else {
+                preparation.entries.push((
+                    Item {
+                        reference,
+                        name: "Unavailable attachment".into(),
+                        metrics: Default::default(),
+                        stage: Stage::Failed,
                     },
-                    stage: Stage::Queued,
-                };
-                preparation.entries.push((item, cached));
+                    None,
+                ));
+                continue;
+            };
+            let Some(media) = message.content.media() else {
+                continue;
+            };
+            let name = match &message.content {
+                Content::Document { file_name, .. } if !file_name.is_empty() => file_name.clone(),
+                _ => media
+                    .path
+                    .as_ref()
+                    .and_then(|path| path.file_name())
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| {
+                        format!(
+                            "Attachment-{}.{}",
+                            message.timestamp,
+                            extension_for(&media.mime, None)
+                        )
+                    }),
+            };
+            let cached = media.path.clone().filter(|path| path.is_file());
+            let item = Item {
+                reference,
+                name,
+                metrics: Metrics {
+                    total: media.size,
+                    ..Default::default()
+                },
+                stage: Stage::Queued,
+            };
+            preparation.entries.push((item, cached));
         }
         if !preparation.remaining.is_empty() {
             let _ = self.commands.send(Command::PrepareBatch(preparation));
             return;
         }
-        let references = self.bulk_downloads.start(preparation.request, preparation.folder, preparation.entries, self.events.clone(), self.waker.clone());
+        let references = self.bulk_downloads.start(
+            preparation.request,
+            preparation.folder,
+            preparation.entries,
+            self.events.clone(),
+            self.waker.clone(),
+        );
         self.bulk_downloads.waiting.extend(references);
         self.schedule_bulk_downloads();
     }
@@ -129,13 +146,27 @@ impl Worker {
 
     pub(super) fn pump_bulk_downloads(&mut self) {
         self.bulk_downloads.pump_queued = false;
-        if !self.privacy_ready || !self.chat_export.allowed { self.bulk_downloads.cancel_all(); return; }
+        if !self.privacy_ready || !self.chat_export.allowed {
+            self.bulk_downloads.cancel_all();
+            return;
+        }
         for _ in 0..4_usize.saturating_sub(self.download_tasks.len()) {
-            let Some(reference) = self.bulk_downloads.waiting.pop_front() else { break; };
-            if !self.bulk_downloads.jobs.values().any(|job| job.needs(&reference)) { continue; }
+            let Some(reference) = self.bulk_downloads.waiting.pop_front() else {
+                break;
+            };
+            if !self
+                .bulk_downloads
+                .jobs
+                .values()
+                .any(|job| job.needs(&reference))
+            {
+                continue;
+            }
             self.download_media_owned(reference.chat, reference.message, None, true, false);
         }
-        if self.download_tasks.len() < 4 { self.schedule_bulk_downloads(); }
+        if self.download_tasks.len() < 4 {
+            self.schedule_bulk_downloads();
+        }
     }
 
     pub(super) fn cancel_download(&mut self, chat: ChatId, message: String) {
@@ -182,12 +213,25 @@ struct Job {
 
 impl State {
     pub(super) fn protected_paths(&self) -> Vec<PathBuf> {
-        self.jobs.values().filter(|job| !job.finished()).flat_map(|job| job.protected.lock().unwrap_or_else(|p| p.into_inner()).iter().cloned().collect::<Vec<_>>()).collect()
+        self.jobs
+            .values()
+            .filter(|job| !job.finished())
+            .flat_map(|job| {
+                job.protected
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+            })
+            .collect()
     }
     pub(super) fn cancel_all(&mut self) {
         self.pending.clear();
         self.waiting.clear();
-        for id in self.jobs.keys().copied().collect::<Vec<_>>() { self.cancel(id); }
+        for id in self.jobs.keys().copied().collect::<Vec<_>>() {
+            self.cancel(id);
+        }
     }
 
     pub(super) fn request(&mut self) -> Option<u64> {
@@ -226,7 +270,12 @@ impl State {
         })));
         waker.wake();
         let job = Arc::new(Job {
-            protected: std::sync::Mutex::new(entries.iter().filter_map(|(_, path)| path.clone()).collect()),
+            protected: std::sync::Mutex::new(
+                entries
+                    .iter()
+                    .filter_map(|(_, path)| path.clone())
+                    .collect(),
+            ),
             id,
             folder,
             indices: items
@@ -292,7 +341,10 @@ impl State {
             }
             match result {
                 Ok(path) => {
-                    job.protected.lock().unwrap_or_else(|p| p.into_inner()).insert(path.clone());
+                    job.protected
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .insert(path.clone());
                     let metrics =
                         job.items.lock().unwrap_or_else(|p| p.into_inner())[index].metrics;
                     job.publish(index, metrics, Stage::Saving, None);

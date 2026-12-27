@@ -1,4 +1,4 @@
-"""Fetch and verify one successful private Actions build using Git credentials.
+"""Fetch and verify one successful signed Actions build using Git credentials.
 
 Usage: python scripts/fetch-windows-build.py RUN_ID EXPECTED_REVISION DESTINATION
 Credentials remain in memory and are never forwarded to artifact storage.
@@ -31,7 +31,7 @@ run = api("/actions/runs/" + run_id)
 if run["conclusion"] != "success" or run["head_sha"] != revision:
     raise SystemExit("Run must have succeeded at the exact expected revision")
 artifacts = api("/actions/runs/" + run_id + "/artifacts")["artifacts"]
-artifact = next(item for item in artifacts if item["name"] == "AlamTalk-Windows-x64" and not item["expired"])
+artifact = next(item for item in artifacts if item["name"] == "AlamTalk-Signed-Windows-x64" and not item["expired"])
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, hdrs, newurl):
         return None
@@ -59,6 +59,25 @@ with zipfile.ZipFile(archive) as bundle:
 def sha(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
+
+# Authenticate the manifest before trusting any package or build metadata.
+# This is the same pinned Ed25519 publisher key embedded in the application.
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+public_key = pathlib.Path(__file__).resolve().parents[1] / "assets/update-public-key.hex"
+Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key.read_text().strip())).verify(
+    (root / "checksums.txt.sig").read_bytes(), (root / "checksums.txt").read_bytes()
+)
+signed_names = set()
+for line in (root / "checksums.txt").read_text(encoding="utf-8").splitlines():
+    expected, name = line.split(None, 1)
+    name = name.strip().removeprefix("*")
+    path = (root / name).resolve()
+    if not path.is_relative_to(root) or not path.is_file() or sha(path) != expected:
+        raise SystemExit("Signed package checksum mismatch")
+    signed_names.add(name)
+required = {"AlamTalk-Setup-x64.exe", "AlamTalk-Portable-x64.zip", "build-info.json", "checksums.sha256"}
+if not required.issubset(signed_names):
+    raise SystemExit("Signed manifest is missing required delivery files")
 for line in (root / "checksums.sha256").read_text(encoding="utf-8-sig").splitlines():
     expected, name = line.split(None, 1)
     path = (root / name.strip()).resolve()

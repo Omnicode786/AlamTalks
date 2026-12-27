@@ -1,12 +1,12 @@
-title: AlamTalk
+title: Alam Talk
 alamtalk_version: "0.2.0"
 release_asset_prefix: alamtalk
-release_app_name: AlamTalk
+release_app_name: Alam Talk
 description: A fast, lightweight WhatsApp app for Linux, macOS, and Windows.
 lang: en-US
 timezone: Europe/Berlin
-url: https://github.com/Omnicode786/alam-ki-chats
-baseurl: ""
+url: https://omnicode786.github.io
+baseurl: "/alam-ki-chats"
 logo: /assets/images/logo.svg
 image: /screenshot.png
 

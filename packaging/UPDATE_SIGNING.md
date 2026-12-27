@@ -1,54 +1,47 @@
-# Update signatures
+# Alam Talk signed updates
 
-AlamTalk verifies `checksums.txt.sig`, a raw 64-byte Ed25519 signature over the
-exact bytes of `checksums.txt`, before parsing checksums or downloading a package.
-The trusted 32-byte public key is embedded from `assets/update-public-key.hex`
-as the `publisher_key` of AlamTalk's configuration for
-[fastframe-update](https://github.com/crmne/fastframe/tree/main/crates/fastframe-update),
-which performs the verification.
-Missing, truncated, or invalid signatures fail closed. There is no unsigned
-fallback, runtime key override, or key fetched from the release being verified.
-Exact filenames bind each signed checksum to its version and platform.
+The embedded public key in assets/update-public-key.hex is the update trust
+root. The established fastframe-update engine checks checksums.txt.sig before
+accepting a release package. Missing or invalid signatures fail closed. The
+production app has no runtime key or feed override.
 
-The `release-signing` GitHub environment holds `ALAMTALK_UPDATE_SIGNING_KEY`
-(an Ed25519 PKCS#8 PEM private key). It is restricted to `v*` tags and requires
-maintainer approval. Only the final signing/publishing job uses it, never PR
-builds or compilation. Approve the candidate's exact commit and build results
-before allowing that job to run. Do not bypass the approval gate.
+ALAMTALK_UPDATE_SIGNING_KEY is an Actions repository secret, used only by the
+separate signing job after compilation, checks and packaging. Build and pull
+request jobs never receive it. The pinned native-packages action signs and
+verifies the manifest without a plaintext private-key file. A DPAPI-encrypted
+recovery backup is stored outside the checkout on the publisher's computer.
+Never print, commit or upload an unencrypted private key.
 
-The pinned `native-packages` `sign-release` action generates the manifest,
-checks that the secret matches the embedded public key, checks the artifact
-hashes, signs the checksums, and verifies its output. The key is read in-process;
-no temporary private-key file is created. Never enable shell tracing in this
-step or print the signing secret. Signing and attestation machinery are shared;
-AlamTalk still owns its key, approval environment and updater verification.
-See the [shared signing guide](https://github.com/crmne/native-packages/blob/dc0cb1586894ca0239c53fd02d4da8064712671c/docs/_guides/release-signing.md).
+Publishing a stable GitHub Release triggers .github/workflows/release.yml.
+The tag must match Cargo's version, and the commit must belong to main. The
+workflow builds that commit, signs packages, tests actual signed updates on
+Windows, then publishes after upgrade and recovery checks pass. A manual run
+verifies a candidate without publishing. No release approval environment was
+configured in this repository when this pipeline was integrated.
 
-Build jobs also publish GitHub artifact attestations. These identify the
-repository, workflow and commit that built each file; they do not replace the
-updater's publisher-signature check or prove the source is safe. Consumers can
-run `gh attestation verify FILE -R Omnicode786/alam-ki-chats`. See
-[GitHub's attestation documentation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
+The public installer and portable filenames remain AlamTalk-Setup-x64.exe and
+AlamTalk-Portable-x64.zip. Versioned updater packages, updates.json,
+checksums.txt and checksums.txt.sig accompany them. The portable updater ZIP
+contains the versioned root folder the engine expects. Installation markers,
+AppId, installation folder and the separate user profile remain stable.
 
-## Key custody and rotation
+New settings enable daily startup/background checks and silent downloads.
+Existing update preferences are preserved. A verified staged package installs
+on Quit or next launch, without restarting an active conversation on a timer.
+A first-frame receipt precedes account migrations. Failure restores the prior
+executable and pauses automatic retries to avoid a recovery loop.
 
-Keep a protected backup of the private key outside the checkout, and back it up
-in a password manager or encrypted storage. GitHub does not permit retrieving
-an uploaded secret. Never commit a private key, including a retired one.
+The initial signature-enforcing version requires one trusted installer upgrade.
+Old clients without its trust root cannot securely acquire that trust just from
+unsigned metadata. Updates use compressed complete packages. Windows delta
+patching and unsupported HTTP range resumption are not advertised.
 
-The current format trusts one key. Before planned rotation, implement and test
-a backward-compatible multi-key/signature transition. Ship an old-key-authorized
-bridge version that also trusts the new key, and retain old-key signatures while
-older clients migrate. Do not simply replace the secret: already-installed
-clients only trust the key embedded in their binary.
+packaging/windows/verify-updater.py checks corrupted-signature rejection,
+kept-download verification, real portable and installer payloads, first-frame
+acknowledgement and failed-start rollback. Its old-version receiver and profile
+fixtures are synthetic and are never shipped. Byte-preserved synthetic session
+files do not establish that a live WhatsApp account was tested.
 
-If the key is lost or compromised, stop publishing automatic updates, revoke
-the environment secret, investigate the affected builds, and publish an
-independently verified manual installer with a new key. Old clients cannot
-safely discover a replacement trust root from unsigned release metadata.
-
-The initial signature-enforcing version must itself be obtained through a
-trusted installation. Older clients that only checked hashes do not gain
-signature protection until upgraded. This is separate from Apple notarization
-and Windows Authenticode. CI-held signing also remains dependent on GitHub and
-the protected workflow, unlike a genuinely offline signing authority.
+Retain a separately protected key backup. Rotate through an old-key-authorized
+bridge version that also trusts the next key. Update signatures are independent
+of Windows Authenticode and SmartScreen reputation.

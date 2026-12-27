@@ -5833,7 +5833,10 @@ impl App {
                 // updates until restart. Retry only after a fresh successful
                 // periodic/manual check, never on every repaint or progress.
                 if result.is_ok()
-                    && matches!(self.update_download, crate::updates::DownloadState::Failed(_))
+                    && matches!(
+                        self.update_download,
+                        crate::updates::DownloadState::Failed(_)
+                    )
                 {
                     self.update_download = crate::updates::DownloadState::Idle;
                     self.maybe_download_update();
@@ -22614,8 +22617,12 @@ mod tests {
         app.apply_backend_event(Event::UpdateCheckFinished(Err("offline".into())), true);
         assert!(matches!(app.update_download, DownloadState::Failed(_)));
         app.apply_backend_event(Event::UpdateCheckFinished(Ok(())), true);
-        assert!(matches!(app.update_download, DownloadState::Downloading { .. }));
-        app.update_download = DownloadState::Ready(Box::new(Prepared::sample(installation, "0.0.2")));
+        assert!(matches!(
+            app.update_download,
+            DownloadState::Downloading { .. }
+        ));
+        app.update_download =
+            DownloadState::Ready(Box::new(Prepared::sample(installation, "0.0.2")));
         app.apply_backend_event(Event::UpdateCheckFinished(Ok(())), true);
         assert!(matches!(app.update_download, DownloadState::Ready(_)));
         assert!(!app.quit_requested);

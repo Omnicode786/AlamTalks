@@ -25,6 +25,10 @@
 
   function configureMotion() {
     if (media) media.revert();
+    if (window.AlamMotion) {
+      media = window.AlamMotion.mount({ paused: motionPaused });
+      return;
+    }
     if (!window.gsap || !window.ScrollTrigger) return;
     gsap.registerPlugin(ScrollTrigger);
     media = gsap.matchMedia();
@@ -408,10 +412,18 @@
   ];
   let noteIndex = 0;
   function changeNote(direction) {
+    if (window.AlamMotion?.isNoteBusy()) return;
     noteIndex = (noteIndex + direction + notes.length) % notes.length;
-    $("[data-note-title]").textContent = notes[noteIndex][0];
-    $("[data-note-body]").textContent = notes[noteIndex][1];
-    $("[data-note-count]").textContent = "0" + (noteIndex + 1) + "/03";
+    const commit = () => {
+      $("[data-note-title]").textContent = notes[noteIndex][0];
+      $("[data-note-body]").textContent = notes[noteIndex][1];
+      $("[data-note-count]").textContent = "0" + (noteIndex + 1) + "/03";
+    };
+    if (window.AlamMotion && !reduced.matches && !motionPaused) {
+      window.AlamMotion.swapNote(direction, commit);
+      return;
+    }
+    commit();
     if (!reduced.matches && !motionPaused)
       $(".creator-note-copy").animate(
         [
@@ -426,6 +438,7 @@
 
   $$(".faq-list details").forEach((details) =>
     details.addEventListener("toggle", () => {
+      if (window.AlamMotion) return;
       if (details.open) {
         if (!reduced.matches && !motionPaused)
           details.querySelector("div").animate(

@@ -34,6 +34,8 @@ jobs:
           mkdir -p docs/_site/assets/vendor
           cp docs/node_modules/gsap/dist/gsap.min.js docs/_site/assets/vendor/
           cp docs/node_modules/gsap/dist/ScrollTrigger.min.js docs/_site/assets/vendor/
+          cp docs/node_modules/gsap/dist/MorphSVGPlugin.min.js docs/_site/assets/vendor/
+          cp docs/node_modules/gsap/dist/SplitText.min.js docs/_site/assets/vendor/
           cp docs/node_modules/lenis/dist/lenis.js docs/_site/assets/vendor/
           cp docs/node_modules/lenis/LICENSE docs/_site/assets/vendor/lenis-LICENSE.txt
           node -e "const fs=require('fs'); const p=require('./docs/node_modules/gsap/package.json'); fs.writeFileSync('docs/_site/assets/vendor/gsap-LICENSE.txt', p.license + '\\nhttps://gsap.com/standard-license/\\n');"
@@ -46,6 +48,10 @@ jobs:
           test -f docs/_site/assets/vendor/gsap.min.js
           test -f docs/_site/assets/vendor/ScrollTrigger.min.js
           test -f docs/_site/assets/vendor/lenis.js
+          test -f docs/_site/assets/vendor/MorphSVGPlugin.min.js
+          test -f docs/_site/assets/vendor/SplitText.min.js
+          test -f docs/_site/assets/js/alam-motion.js
+          test -f docs/_site/assets/css/alam-motion.css
           grep -q 'Muzammil Alam' docs/_site/index.html
           if grep -q '{%\|{{' docs/_site/index.html; then
             echo 'Unrendered template in landing page'

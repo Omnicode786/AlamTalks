@@ -1,0 +1,55 @@
+name: Publish a verified Windows build
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: Successful signed Windows release workflow run to publish
+        type: string
+        required: true
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-verified-windows
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: AlamTalk-Signed-Windows-x64
+          path: release-assets
+          run-id: ${{ inputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify successful source run, provenance and package hashes
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id }}
+        run: python .github/scripts/verify-release-source.py
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b
+        with:
+          ruby-version: '3.2'
+      - name: Check out the pinned signature verification tool
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: crmne/native-packages
+          ref: dc0cb1586894ca0239c53fd02d4da8064712671c
+          path: release-tools
+          persist-credentials: false
+      - name: Verify the existing publisher signature without resigning
+        run: ruby -I release-tools/lib release-tools/exe/native-packages verify-checksums release-assets/checksums.txt --public-key assets/update-public-key.hex
+      - name: Upload all assets before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.source.outputs.tag }}
+          RELEASE_REVISION: ${{ steps.source.outputs.revision }}
+          RELEASE_VERSION: ${{ steps.source.outputs.version }}
+        run: |
+          gh release create "$RELEASE_TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --target "$RELEASE_REVISION" --title "Alam Talk $RELEASE_VERSION" --notes-file "packaging/release-notes/$RELEASE_TAG.md" --draft
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

@@ -8575,8 +8575,18 @@ fn context_menu(
             }
             None => {
                 let downloading = matches!(media.state, MediaState::Downloading);
-                if downloading && widgets::menu_item(ui, &palette, Some(Icon::X), &crate::i18n::gettext(view.locale, "Cancel download")) {
-                    actions.push(Action::CancelDownload { chat: chat.clone(), message: message.id.clone() });
+                if downloading
+                    && widgets::menu_item(
+                        ui,
+                        &palette,
+                        Some(Icon::X),
+                        &crate::i18n::gettext(view.locale, "Cancel download"),
+                    )
+                {
+                    actions.push(Action::CancelDownload {
+                        chat: chat.clone(),
+                        message: message.id.clone(),
+                    });
                 }
                 if widgets::menu_item_enabled(
                     ui,
@@ -13133,8 +13143,20 @@ fn selection_tools(app: &mut App, ui: &mut egui::Ui, chat: &str, selected: &[Str
         {
             app.actions.push(Action::CopyText(text));
         }
-        if cfg!(windows) && ui.add_enabled(!selected.is_empty(), egui::Button::new("Copy files")).clicked() {
-            app.actions.push(Action::CopyReferences(selected.iter().map(|message| crate::internal_drag::Reference { chat: chat.to_owned(), message: message.clone() }).collect()));
+        if cfg!(windows)
+            && ui
+                .add_enabled(!selected.is_empty(), egui::Button::new("Copy files"))
+                .clicked()
+        {
+            app.actions.push(Action::CopyReferences(
+                selected
+                    .iter()
+                    .map(|message| crate::internal_drag::Reference {
+                        chat: chat.to_owned(),
+                        message: message.clone(),
+                    })
+                    .collect(),
+            ));
         }
         let downloads = ui.add_enabled(
             !selected.is_empty(),

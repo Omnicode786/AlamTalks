@@ -5822,7 +5822,9 @@ impl App {
                 if std::mem::take(&mut self.update_manual_check) {
                     match result {
                         Ok(()) if self.update.is_some() => self.actions.push(Action::ShowUpdate),
-                        Ok(()) => self.toast(crate::i18n::gettext(self.locale, "Alam Talk is up to date")),
+                        Ok(()) => {
+                            self.toast(crate::i18n::gettext(self.locale, "Alam Talk is up to date"))
+                        }
                         Err(error) => self.toast_error(error),
                     }
                 }
@@ -8120,7 +8122,11 @@ impl App {
             self.backend.send(Command::CheckForUpdates);
         }
         if self.settings.check_for_updates && !self.backend.is_offline() {
-            let wait = self.last_update_check.map_or(crate::updates::CHECK_INTERVAL, |last| crate::updates::CHECK_INTERVAL.saturating_sub(last.elapsed()));
+            let wait = self
+                .last_update_check
+                .map_or(crate::updates::CHECK_INTERVAL, |last| {
+                    crate::updates::CHECK_INTERVAL.saturating_sub(last.elapsed())
+                });
             ctx.request_repaint_after(wait);
         }
         self.maybe_download_update();
@@ -9566,18 +9572,33 @@ impl App {
                         #[cfg(windows)]
                         {
                             let wake = ctx.clone();
-                            let result = std::thread::Builder::new().name("alamtalk-file-clipboard".into()).spawn(move || {
-                                if let Err(error) = crate::windows_drag::copy_files(&payload.files) {
-                                    log::warn!("could not copy attachments: {error}");
-                                }
-                                wake.request_repaint();
-                            });
-                            if result.is_err() { self.toast_error("Could not open the file clipboard"); }
+                            let result = std::thread::Builder::new()
+                                .name("alamtalk-file-clipboard".into())
+                                .spawn(move || {
+                                    if let Err(error) =
+                                        crate::windows_drag::copy_files(&payload.files)
+                                    {
+                                        log::warn!("could not copy attachments: {error}");
+                                    }
+                                    wake.request_repaint();
+                                });
+                            if result.is_err() {
+                                self.toast_error("Could not open the file clipboard");
+                            }
                         }
                         #[cfg(not(windows))]
-                        ctx.copy_text(payload.files.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join("\n"));
+                        ctx.copy_text(
+                            payload
+                                .files
+                                .iter()
+                                .map(|path| path.display().to_string())
+                                .collect::<Vec<_>>()
+                                .join("\n"),
+                        );
                     } else {
-                        self.toast_error("Download the selected attachments before copying their files");
+                        self.toast_error(
+                            "Download the selected attachments before copying their files",
+                        );
                     }
                 }
             }
@@ -9883,9 +9904,9 @@ impl App {
                     return;
                 }
                 let references = ctx.data(|data| {
-                    data.get_temp::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::unique(
-                        "reference-forward",
-                    ))
+                    data.get_temp::<std::sync::Arc<crate::internal_drag::Payload>>(
+                        egui::Id::unique("reference-forward"),
+                    )
                 });
                 if let Some(payload) = references {
                     if let Some(destination) = self.forward_recipients.first().cloned() {
@@ -9900,9 +9921,9 @@ impl App {
                     self.forward_recipients.clear();
                     self.dialog = None;
                     ctx.data_mut(|data| {
-                        data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(egui::Id::unique(
-                            "reference-forward",
-                        ))
+                        data.remove::<std::sync::Arc<crate::internal_drag::Payload>>(
+                            egui::Id::unique("reference-forward"),
+                        )
                     });
                     return;
                 }
@@ -11426,7 +11447,9 @@ impl App {
                 self.inspect_update();
             }
             Action::CheckForUpdates => {
-                if self.update_manual_check { return; }
+                if self.update_manual_check {
+                    return;
+                }
                 self.update_manual_check = true;
                 self.last_update_check = Some(Instant::now());
                 self.backend.send(Command::CheckForUpdates);

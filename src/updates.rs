@@ -40,7 +40,9 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
 pub fn updater() -> anyhow::Result<Updater> {
     crate::proxy::https_ready();
     let mut builder = reqwest::blocking::Client::builder();
-    builder = builder.connect_timeout(std::time::Duration::from_secs(15)).timeout(std::time::Duration::from_secs(900));
+    builder = builder
+        .connect_timeout(std::time::Duration::from_secs(15))
+        .timeout(std::time::Duration::from_secs(900));
     if let Some(proxy) = crate::proxy::reqwest_proxy() {
         builder = builder.proxy(proxy);
     }

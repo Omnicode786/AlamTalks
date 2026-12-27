@@ -1264,7 +1264,9 @@ async fn next_command(
     let background = |command: &Command| {
         matches!(
             command,
-            Command::PrepareBatch(_) | Command::PumpBulkDownloads | Command::SearchMessages { .. }
+            Command::PrepareBatch(_)
+                | Command::PumpBulkDownloads
+                | Command::SearchMessages { .. }
                 | Command::SearchChatMessages { .. }
                 | Command::LoadChat { .. }
                 | Command::LoadChatMedia { .. }
@@ -9854,13 +9856,19 @@ impl Worker {
                 let events = self.events.clone();
                 let waker = self.waker.clone();
                 tokio::task::spawn_blocking(move || {
-                    let result = match crate::updates::updater().and_then(|updater| updater.check()) {
+                    let result = match crate::updates::updater().and_then(|updater| updater.check())
+                    {
                         Ok(Some(release)) => {
-                            let _ = events.send(Event::UpdateAvailable { version: release.version, url: release.url });
+                            let _ = events.send(Event::UpdateAvailable {
+                                version: release.version,
+                                url: release.url,
+                            });
                             Ok(())
                         }
                         Ok(None) => Ok(()),
-                        Err(error) => Err(format!("Could not check for an Alam Talk update: {error:#}")),
+                        Err(error) => Err(format!(
+                            "Could not check for an Alam Talk update: {error:#}"
+                        )),
                     };
                     let _ = events.send(Event::UpdateCheckFinished(result));
                     waker.wake();
@@ -11806,12 +11814,18 @@ impl Worker {
             }
             return;
         }
-        let cached = self.archive.message(&chat, &id).ok().flatten().and_then(|mut row| {
-            let media = row.content.media_at_mut(card)?;
-            let path = media.path.clone()?;
-            let metadata = std::fs::metadata(&path).ok()?;
-            (metadata.is_file() && (media.size == 0 || metadata.len() == media.size)).then_some(path)
-        });
+        let cached = self
+            .archive
+            .message(&chat, &id)
+            .ok()
+            .flatten()
+            .and_then(|mut row| {
+                let media = row.content.media_at_mut(card)?;
+                let path = media.path.clone()?;
+                let metadata = std::fs::metadata(&path).ok()?;
+                (metadata.is_file() && (media.size == 0 || metadata.len() == media.size))
+                    .then_some(path)
+            });
         if let Some(path) = cached {
             self.downloaded(chat, id, card, Ok(path));
             return;

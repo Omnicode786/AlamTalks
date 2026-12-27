@@ -18,6 +18,7 @@ fn main() {
         resource
             .set_icon("packaging/windows/AlamTalk.ico")
             .set("ProductName", "Alam Talk")
+            .set("CompanyName", "Muzammil Alam")
             .set("FileDescription", "Alam Talk - Native Desktop Messaging")
             .set("OriginalFilename", "AlamTalk.exe")
             .set("InternalName", "AlamTalk");

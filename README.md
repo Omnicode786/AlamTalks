@@ -3,8 +3,8 @@
 Real desktop messaging. Reimagined.
 
 Alam Talk is an independent, unofficial WhatsApp-compatible desktop client.
-It builds on [AlamTalk](https://github.com/Omnicode786/alam-ki-chats) by Carmine Paolino,
-using Rust, egui and whatsapp-rust. Original MIT attribution is retained.
+Made with love by **Muzammil Alam**.
+Required third-party attribution is retained in LICENSE and THIRD-PARTY-NOTICES.md.
 
 Development is in progress. See IMPLEMENTATION.md for requirements and evidence.
 The existence of an installer does not establish completion of the requested
@@ -12,8 +12,9 @@ multi-window, drag-and-drop, calling or performance acceptance tests.
 
 ## Windows installation
 
-Download AlamTalk-Setup-x64.exe and its SHA-256 checksum from the private Actions
-build. Verify the checksum before running the installer. Builds are unsigned.
+Download AlamTalk-Setup-x64.exe with the signed update manifest from the GitHub
+Actions build. Verify the publisher signature and package checksum before running
+the installer. Windows Authenticode signing is not configured.
 The installer runs per user and preserves application data during uninstall.
 
 ## Privacy

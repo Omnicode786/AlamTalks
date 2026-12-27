@@ -2201,10 +2201,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     ui.add_space(14.0);
-    if widgets::credit(ui, &palette, app.locale) {
-        app.actions
-            .push(Action::OpenUrl(widgets::AUTHOR_URL.to_owned()));
-    }
+    widgets::credit(ui, &palette);
 }
 
 /// The Custom title bar switch. Turning it over replaces the window, so it

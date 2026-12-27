@@ -1116,7 +1116,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
             theme::text(ui, "Alam Talk", theme::bold(17.0), palette.text);
             theme::paragraph(
                 ui,
-                "Independent, unofficial WhatsApp-compatible client. Original client code by Carmine Paolino, with Alam Talk improvements.",
+                "Independent, unofficial WhatsApp-compatible client.",
                 theme::regular(12.0),
                 palette.secondary,
             );
@@ -1126,15 +1126,6 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         });
     });
     ui.add_space(6.0);
-    theme::paragraph(
-        ui,
-        crate::i18n::gettext(
-            app.locale,
-            "A native WhatsApp client built with Rust, egui, fastframe and whatsapp-rust. Messages are end-to-end encrypted on this device.",
-        ),
-        theme::regular(13.0),
-        palette.text,
-    );
     theme::paragraph(
         ui,
         crate::i18n::gettext(
@@ -1157,23 +1148,9 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
             app.actions
                 .push(Action::OpenUrl(env!("CARGO_PKG_REPOSITORY").to_owned()));
         }
-        theme::text(ui, "·", theme::regular(13.0), palette.dim);
-        if theme::link(ui, "fastframe", theme::medium(13.0), palette.link).clicked() {
-            app.actions
-                .push(Action::OpenUrl("https://fastframe.dev".to_owned()));
-        }
-        theme::text(ui, "·", theme::regular(13.0), palette.dim);
-        if theme::link(ui, "whatsapp-rust", theme::medium(13.0), palette.link).clicked() {
-            app.actions.push(Action::OpenUrl(
-                "https://github.com/oxidezap/whatsapp-rust".to_owned(),
-            ));
-        }
     });
     ui.add_space(4.0);
-    if super::widgets::credit(ui, &palette, app.locale) {
-        app.actions
-            .push(Action::OpenUrl(super::widgets::AUTHOR_URL.to_owned()));
-    }
+    super::widgets::credit(ui, &palette);
 }
 
 /// Formats the localized singular or plural selected-message count.

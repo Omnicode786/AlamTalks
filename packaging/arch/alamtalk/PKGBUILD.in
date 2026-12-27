@@ -1,4 +1,4 @@
-# Maintainer: Carmine Paolino <carmine@paolino.me>
+# Maintainer: Muzammil Alam
 pkgname=alamtalk
 pkgver=@VERSION@
 pkgrel=@PKGREL@

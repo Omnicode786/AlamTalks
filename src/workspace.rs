@@ -20,7 +20,7 @@ pub struct WindowPlacement {
 
 impl WindowPlacement {
     /// Reconcile saved logical geometry with the nearest connected work area.
-    /// See https://learn.microsoft.com/en-us/windows/win32/gdi/positioning-objects-on-a-multiple-display-setup.
+    /// See <https://learn.microsoft.com/en-us/windows/win32/gdi/positioning-objects-on-a-multiple-display-setup>.
     #[cfg(all(windows, not(test)))]
     pub fn recover_on_windows(&mut self, scale: f32) {
         use windows::Win32::Foundation::RECT;

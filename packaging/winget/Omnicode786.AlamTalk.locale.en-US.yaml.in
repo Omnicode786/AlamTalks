@@ -3,15 +3,15 @@
 PackageIdentifier: Omnicode786.AlamTalk
 PackageVersion: @VERSION@
 PackageLocale: en-US
-Publisher: Carmine Paolino
-PublisherUrl: https://paolino.me/
+Publisher: Muzammil Alam
+PublisherUrl: https://github.com/Omnicode786/alam-ki-chats
 PublisherSupportUrl: https://github.com/Omnicode786/alam-ki-chats/issues
-Author: Carmine Paolino
+Author: Muzammil Alam
 PackageName: AlamTalk
 PackageUrl: https://github.com/Omnicode786/alam-ki-chats
 License: MIT
 LicenseUrl: https://github.com/Omnicode786/alam-ki-chats/blob/v@VERSION@/LICENSE
-Copyright: Copyright (c) 2026 Carmine Paolino
+Copyright: See LICENSE for applicable copyright notices
 ShortDescription: A fast, lightweight, native WhatsApp client
 Description: |-
   AlamTalk is a small, fast WhatsApp client with no browser engine. It links to your phone as a companion device and keeps your chats in an encrypted archive on your computer. It sends and receives messages, photos, videos, voice messages, stickers and polls, holds several WhatsApp numbers in one window, and takes custom colour themes.

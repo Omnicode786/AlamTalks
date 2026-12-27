@@ -72,3 +72,37 @@ Baseline wall-clock results: bulk selection 1,000 of 10,000 rows had median
 Heavy-media scroll median was 1.460 ms, p95 2.291 ms; 5,000-chat scroll median
 1.771 ms, p95 2.008 ms. These are synthetic CPU layout/tessellation measurements,
 not GPU presentation or WhatsApp transfer throughput measurements.
+
+## Measured candidate results
+
+Release benchmark run 52074465486 completed successfully on source d1d3458.
+Baseline run 52013451206 used source c5f0938. These are separate hosted Windows
+machines, so small differences include runner and filesystem variance.
+
+| Synthetic workload | Baseline | Candidate |
+| --- | --- | --- |
+| Select 1,000 of 10,000 messages, median | 73.602–76.698 ms | 3.902–4.024 ms |
+| Emoji picker scroll, p95 | 125.827 ms | 2.695 ms |
+| Emoji picker scroll, maximum | 219.341 ms | 3.448 ms |
+| Media chat scroll, median / p95 | 1.460 / 2.291 ms | 1.534 / 2.404 ms |
+| 5,000-chat list scroll, median / p95 | 1.771 / 2.008 ms | 1.835 / 2.714 ms |
+| Long text chat scroll, median / p95 | 2.406 / 2.933 ms | 2.147 / 3.140 ms |
+| Archive tick queries | 489.4–511.6 µs | 625.9–644.4 µs |
+
+The major selection and emoji stalls improved substantially. The remaining
+measurements do not demonstrate an across-the-board improvement: archive query
+time was higher on this runner and some tail latencies also increased. No claim
+of faster database queries, zero CPU usage, GPU frame rate or WhatsApp transfer
+throughput follows from this harness.
+
+The same-run 64 MiB file-sink comparison reduced seeks from 16,384 to one.
+Three legacy runs took 1205.527 / 631.634 / 588.571 ms; the tracked-position
+implementation took 598.873 / 642.716 / 507.955 ms. This confirms eliminated
+seek overhead while also showing filesystem noise; it is not a network-speed test.
+
+Cold first attachment to the UI took 2488.51 ms; subsequent attachments took
+0.18–0.24 ms. The first UI frame took 189.73 ms cold and 50.46–52.85 ms warm,
+with following frames around 1.6–2.3 ms. Cold startup remains a measured cost.
+Windows thread CPU timer granularity is 15.625 ms, so zero median readings must
+not be interpreted as zero computation. A latest-source photo-heavy scroll and
+cache-retention run is included in the benchmark workflow before delivery.

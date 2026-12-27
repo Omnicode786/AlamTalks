@@ -21,7 +21,7 @@ jobs:
         env:
           ALAMTALK_PERF_ASYNC_EMOJI: '1'
         run: |
-          foreach ($test in 'perf_startup', 'perf_heavy_screens', 'perf_bulk_selection', 'perf_worker_tick_queries') {
+          foreach ($test in 'perf_startup', 'perf_heavy_screens', 'perf_bulk_selection', 'perf_worker_tick_queries', 'perf_phone_photos') {
             cargo test --release --locked --features demo --lib "demo::perf::$test" -- --exact --ignored --nocapture --test-threads=1 2>&1 | Tee-Object -FilePath "performance-$test.txt"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

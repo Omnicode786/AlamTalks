@@ -5829,6 +5829,15 @@ impl App {
                 self.maybe_download_update();
             }
             Event::UpdateCheckFinished(result) => {
+                // A transient download failure must not disable unattended
+                // updates until restart. Retry only after a fresh successful
+                // periodic/manual check, never on every repaint or progress.
+                if result.is_ok()
+                    && matches!(self.update_download, crate::updates::DownloadState::Failed(_))
+                {
+                    self.update_download = crate::updates::DownloadState::Idle;
+                    self.maybe_download_update();
+                }
                 if std::mem::take(&mut self.update_manual_check) {
                     match result {
                         Ok(()) if self.update.is_some() => self.actions.push(Action::ShowUpdate),
@@ -22581,6 +22590,35 @@ mod tests {
         app.apply(Action::InstallUpdate, &ctx);
         assert!(matches!(app.update_download, DownloadState::Installing));
         assert!(!app.quit_requested, "wait for the helper before closing");
+    }
+
+    #[test]
+    fn failed_update_downloads_retry_after_a_successful_check_without_discarding_ready_packages() {
+        use crate::updates::{DownloadState, Installation, Kind, Prepared};
+        let mut app = app();
+        app.settings.check_for_updates = true;
+        app.settings.download_updates_automatically = true;
+        app.update = Some(crate::updates::Release {
+            version: "0.0.2".into(),
+            url: "https://github.com/Omnicode786/alam-ki-chats/releases/latest".into(),
+            published_at: None,
+        });
+        let installation = Installation {
+            executable: PathBuf::from("/fixture/AlamTalk.exe"),
+            kind: Kind::Portable,
+        };
+        app.update_support = Some(Ok(installation.clone()));
+        app.update_download = DownloadState::Failed("connection interrupted".into());
+        app.maybe_download_update();
+        assert!(matches!(app.update_download, DownloadState::Failed(_)));
+        app.apply_backend_event(Event::UpdateCheckFinished(Err("offline".into())), true);
+        assert!(matches!(app.update_download, DownloadState::Failed(_)));
+        app.apply_backend_event(Event::UpdateCheckFinished(Ok(())), true);
+        assert!(matches!(app.update_download, DownloadState::Downloading { .. }));
+        app.update_download = DownloadState::Ready(Box::new(Prepared::sample(installation, "0.0.2")));
+        app.apply_backend_event(Event::UpdateCheckFinished(Ok(())), true);
+        assert!(matches!(app.update_download, DownloadState::Ready(_)));
+        assert!(!app.quit_requested);
     }
 
     #[test]

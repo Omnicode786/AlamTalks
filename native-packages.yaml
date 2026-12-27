@@ -24,41 +24,41 @@ libraries:
     deb: libstdc++6
     rpm: libstdc++.so.6()(64bit)
 nfpm:
-  name: zapfast
-  maintainer: Carmine Paolino <carmine@paolino.me>
-  homepage: https://zapfast.rocks
+  name: alamtalk
+  maintainer: Alam Talk contributors
+  homepage: https://github.com/Omnicode786/alam-ki-chats
   description: Fast native WhatsApp client
   license: MIT
   provides: [fastsapp]
   conflicts: [fastsapp]
   replaces: [fastsapp]
   contents:
-  - src: "@PAYLOAD@/zapfast-v@VERSION@-@TARGET@/zapfast"
-    dst: "/usr/bin/zapfast"
+  - src: "@PAYLOAD@/alamtalk-v@VERSION@-@TARGET@/alamtalk"
+    dst: "/usr/bin/alamtalk"
     file_info:
       mode: 493
-  - src: "@PAYLOAD@/zapfast-v@VERSION@-@TARGET@/LICENSE"
-    dst: "/usr/share/licenses/zapfast/LICENSE"
+  - src: "@PAYLOAD@/alamtalk-v@VERSION@-@TARGET@/LICENSE"
+    dst: "/usr/share/licenses/alamtalk/LICENSE"
     file_info:
       mode: 420
-  - src: "@PAYLOAD@/zapfast-v@VERSION@-@TARGET@/README.md"
-    dst: "/usr/share/doc/zapfast/README.md"
+  - src: "@PAYLOAD@/alamtalk-v@VERSION@-@TARGET@/README.md"
+    dst: "/usr/share/doc/alamtalk/README.md"
     file_info:
       mode: 420
-  - src: "@PAYLOAD@/zapfast-v@VERSION@-@TARGET@/packaging/applications/zapfast.desktop"
-    dst: "/usr/share/applications/zapfast.desktop"
+  - src: "@PAYLOAD@/alamtalk-v@VERSION@-@TARGET@/packaging/applications/alamtalk.desktop"
+    dst: "/usr/share/applications/alamtalk.desktop"
     file_info:
       mode: 420
-  - src: "@PAYLOAD@/zapfast-v@VERSION@-@TARGET@/packaging/icons/zapfast.svg"
-    dst: "/usr/share/icons/hicolor/scalable/apps/zapfast.svg"
+  - src: "@PAYLOAD@/alamtalk-v@VERSION@-@TARGET@/packaging/icons/alamtalk.svg"
+    dst: "/usr/share/icons/hicolor/scalable/apps/alamtalk.svg"
     file_info:
       mode: 420
-  - src: contrib/omarchy/zapfast.json.tpl
-    dst: /usr/share/zapfast/omarchy/zapfast.json.tpl
+  - src: contrib/omarchy/alamtalk.json.tpl
+    dst: /usr/share/alamtalk/omarchy/alamtalk.json.tpl
     file_info:
       mode: 420
-  - src: contrib/omarchy/zapfast-theme
-    dst: /usr/share/zapfast/omarchy/zapfast-theme
+  - src: contrib/omarchy/alamtalk-theme
+    dst: /usr/share/alamtalk/omarchy/alamtalk-theme
     file_info:
       mode: 493
   # native-packages adds the C library (libc6, glibc) at the version the
@@ -82,7 +82,7 @@ nfpm:
       - libpipewire-0.3-0t64 | libpipewire-0.3-0
       - libgcc-s1
       - libstdc++6
-    # The libraries ZapFast opens while running (OpenGL, the window system
+    # The libraries AlamTalk opens while running (OpenGL, the window system
     # and the keyboard), by library name as above. native-packages adds the
     # ones the binary links (sound, the C++ runtime) from libraries.
     rpm:
@@ -102,7 +102,7 @@ nfpm:
     # The Arch package, for the pacman repository below; the AUR recipes
     # (templates) are separate and unchanged. native-packages adds nothing
     # to an Arch package's dependencies, so they are all named here: the
-    # AUR zapfast-bin's, plus the C library and the C++ runtime (gcc-libs).
+    # AUR alamtalk-bin's, plus the C library and the C++ runtime (gcc-libs).
     archlinux:
       depends:
       - glibc
@@ -126,7 +126,7 @@ nfpm:
 windows:
   signing:
     provider: azure-artifact-signing
-    description: ZapFast
+    description: AlamTalk
     publisher: PlentyLabs UG (haftungsbeschränkt) & Co. KG
 targets:
   macos-universal:
@@ -138,7 +138,7 @@ targets:
       local: dist/macos-input
     native:
       command: [ruby, packaging/macos/dmg.rb, '@PAYLOAD@', '@PACKAGE@']
-      output: 'zapfast-@TAG@-macos-universal.dmg'
+      output: 'alamtalk-@TAG@-macos-universal.dmg'
   windows-amd64:
     platform: windows
     arch: amd64
@@ -148,7 +148,7 @@ targets:
       local: dist/windows-input-x86_64-pc-windows-msvc
     native:
       command: [ruby, packaging/windows/msi.rb, '@PAYLOAD@', '@PACKAGE@', '@VERSION@']
-      output: 'zapfast-@TAG@-x86_64-pc-windows-msvc.msi'
+      output: 'alamtalk-@TAG@-x86_64-pc-windows-msvc.msi'
   windows-arm64:
     platform: windows
     arch: arm64
@@ -158,7 +158,7 @@ targets:
       local: dist/windows-input-aarch64-pc-windows-msvc
     native:
       command: [ruby, packaging/windows/msi.rb, '@PAYLOAD@', '@PACKAGE@', '@VERSION@']
-      output: 'zapfast-@TAG@-aarch64-pc-windows-msvc.msi'
+      output: 'alamtalk-@TAG@-aarch64-pc-windows-msvc.msi'
   linux-amd64:
     platform: linux
     arch: amd64
@@ -170,8 +170,8 @@ targets:
     - archlinux
     - appimage
     input:
-      local: dist/zapfast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
-      release_asset: zapfast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+      local: dist/alamtalk-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+      release_asset: alamtalk-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
   linux-arm64:
     platform: linux
     arch: arm64
@@ -183,35 +183,35 @@ targets:
     - archlinux
     - appimage
     input:
-      local: dist/zapfast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
-      release_asset: zapfast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+      local: dist/alamtalk-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+      release_asset: alamtalk-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
 release:
-  repository: crmne/zapfast
+  repository: crmne/alamtalk
   checksums: checksums.txt
   prereleases: true
 assets:
   AMD64:
-    file: zapfast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
-    local: dist/zapfast-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+    file: alamtalk-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
+    local: dist/alamtalk-v@VERSION@-x86_64-unknown-linux-gnu.tar.gz
   ARM64:
-    file: zapfast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
-    local: dist/zapfast-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+    file: alamtalk-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
+    local: dist/alamtalk-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
   MACOS:
-    file: zapfast-v@VERSION@-macos-universal.dmg
-    local: dist/zapfast-v@VERSION@-macos-universal.dmg
+    file: alamtalk-v@VERSION@-macos-universal.dmg
+    local: dist/alamtalk-v@VERSION@-macos-universal.dmg
   SOURCE:
-    file: zapfast-@VERSION@.tar.gz
-    url: https://github.com/crmne/zapfast/archive/refs/tags/v@VERSION@.tar.gz
+    file: alamtalk-@VERSION@.tar.gz
+    url: https://github.com/Omnicode786/alam-ki-chats/archive/refs/tags/v@VERSION@.tar.gz
     checksummed: false
-    local: dist/zapfast-@VERSION@.tar.gz
+    local: dist/alamtalk-@VERSION@.tar.gz
 templates:
-  homebrew/zapfast.rb: packaging/homebrew/zapfast.rb.in
-  arch/zapfast/PKGBUILD: packaging/arch/zapfast/PKGBUILD.in
-  arch/zapfast/zapfast.install: packaging/arch/zapfast.install
-  arch/zapfast-bin/PKGBUILD: packaging/arch/zapfast-bin/PKGBUILD.in
-  arch/zapfast-bin/zapfast-bin.install: packaging/arch/zapfast.install
-  arch/zapfast-git/PKGBUILD: packaging/arch/zapfast-git/PKGBUILD.in
-  arch/zapfast-git/zapfast-git.install: packaging/arch/zapfast.install
+  homebrew/alamtalk.rb: packaging/homebrew/alamtalk.rb.in
+  arch/alamtalk/PKGBUILD: packaging/arch/alamtalk/PKGBUILD.in
+  arch/alamtalk/alamtalk.install: packaging/arch/alamtalk.install
+  arch/alamtalk-bin/PKGBUILD: packaging/arch/alamtalk-bin/PKGBUILD.in
+  arch/alamtalk-bin/alamtalk-bin.install: packaging/arch/alamtalk.install
+  arch/alamtalk-git/PKGBUILD: packaging/arch/alamtalk-git/PKGBUILD.in
+  arch/alamtalk-git/alamtalk-git.install: packaging/arch/alamtalk.install
 repositories:
   homebrew:
     url: https://github.com/crmne/homebrew-tap.git
@@ -219,45 +219,45 @@ repositories:
     branch: main
     package_path: Casks
     files:
-      homebrew/zapfast.rb: Casks/zapfast.rb
-    version_file: Casks/zapfast.rb
+      homebrew/alamtalk.rb: Casks/alamtalk.rb
+    version_file: Casks/alamtalk.rb
     version_pattern: 'version "([^"]+)"'
     publish: push
   aur-source:
     group: aur
-    url: https://aur.archlinux.org/zapfast.git
-    push_url: ssh://aur@aur.archlinux.org/zapfast.git
+    url: https://aur.archlinux.org/alamtalk.git
+    push_url: ssh://aur@aur.archlinux.org/alamtalk.git
     branch: master
     package_path: "."
     files:
-      arch/zapfast: "."
+      arch/alamtalk: "."
     version_file: ".SRCINFO"
     version_pattern: "^\\s*pkgver = (\\S+)"
     publish: push
   aur-bin:
     group: aur
-    url: https://aur.archlinux.org/zapfast-bin.git
-    push_url: ssh://aur@aur.archlinux.org/zapfast-bin.git
+    url: https://aur.archlinux.org/alamtalk-bin.git
+    push_url: ssh://aur@aur.archlinux.org/alamtalk-bin.git
     branch: master
     package_path: "."
     files:
-      arch/zapfast-bin: "."
+      arch/alamtalk-bin: "."
     version_file: ".SRCINFO"
     version_pattern: "^\\s*pkgver = (\\S+)"
     publish: push
   aur-git:
     group: aur
-    url: https://aur.archlinux.org/zapfast-git.git
-    push_url: ssh://aur@aur.archlinux.org/zapfast-git.git
+    url: https://aur.archlinux.org/alamtalk-git.git
+    push_url: ssh://aur@aur.archlinux.org/alamtalk-git.git
     branch: master
     package_path: "."
     files:
-      arch/zapfast-git: "."
+      arch/alamtalk-git: "."
     version_file: ".SRCINFO"
     version_pattern: "^\\s*pkgver = (\\S+)"
     publish: push
 # The signed repositories at https://pkgs.plenty.is that Linux machines
-# install and update ZapFast from, shared with Takt and the other apps
+# install and update AlamTalk from, shared with Takt and the other apps
 # published there under one name, "plenty": the DEB in apt, the RPM in dnf
 # and the Arch package in pacman. beta: each has a beta channel, a
 # repository of its own named plenty-beta in its beta/ folder: a prerelease

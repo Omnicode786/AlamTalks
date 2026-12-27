@@ -3,7 +3,7 @@
 Real desktop messaging. Reimagined.
 
 Alam Talk is an independent, unofficial WhatsApp-compatible desktop client.
-It builds on [ZapFast](https://github.com/crmne/zapfast) by Carmine Paolino,
+It builds on [AlamTalk](https://github.com/Omnicode786/alam-ki-chats) by Carmine Paolino,
 using Rust, egui and whatsapp-rust. Original MIT attribution is retained.
 
 Development is in progress. See IMPLEMENTATION.md for requirements and evidence.

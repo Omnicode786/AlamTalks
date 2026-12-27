@@ -1,7 +1,7 @@
 # AlamTalk implementation record
 
 The baseline is upstream commit 010403fc964893f66a0ee3c8b28aa3360d9701ef.
-Upstream remains https://github.com/crmne/zapfast.
+Upstream remains https://github.com/Omnicode786/alam-ki-chats.
 The original MIT license and dependency notices are retained.
 Heavy compilation runs only on GitHub Actions.
 

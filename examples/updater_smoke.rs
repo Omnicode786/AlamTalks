@@ -4,7 +4,7 @@ use anyhow::{Context, Result, ensure};
 use fastframe_update::{ReqwestTransport, Source, Updater};
 
 fn main() -> Result<()> {
-    let launch = fastframe_update::intercept(&zapfast::updates::CONFIG);
+    let launch = fastframe_update::intercept(&alamtalk::updates::CONFIG);
     let arguments: Vec<_> = launch
         .arguments
         .iter()
@@ -28,7 +28,7 @@ fn main() -> Result<()> {
         .parent()
         .context("missing installation folder")?
         .to_path_buf();
-    let mut config = zapfast::updates::CONFIG;
+    let mut config = alamtalk::updates::CONFIG;
     // This tiny receiver represents a previous installed version. The payload
     // is the real release executable, not this test program or a mock helper.
     config.current_version = "0.0.0";

@@ -366,7 +366,7 @@ fn theme_status(locale: Locale, status: fastframe_theme::Status) -> Text {
         ),
         Status::Problem(Problem::LoaderFailed | _) => translated(
             locale,
-            "Custom themes could not be loaded. Run zapfast reload-themes to try again.",
+            "Custom themes could not be loaded. Run alamtalk reload-themes to try again.",
         ),
     }
 }
@@ -1416,7 +1416,7 @@ fn theme_picker(ui: &mut egui::Ui, app: &mut App) {
 }
 
 /// The website's page on writing a theme.
-const THEMES_GUIDE: &str = "https://zapfast.rocks/themes/";
+const THEMES_GUIDE: &str = "https://github.com/Omnicode786/alam-ki-chats";
 
 /// The interface language menu.
 fn font_picker(ui: &mut egui::Ui, app: &mut App) {

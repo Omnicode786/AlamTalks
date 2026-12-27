@@ -416,8 +416,8 @@ const ALERT: &[u8] = include_bytes!("../assets/sounds/alert.wav");
 /// sounds go with it when the application bundle carries them.
 fn sound_file(sound: &NotificationSound) -> Option<&'static str> {
     match sound {
-        NotificationSound::Receive => Some("zapfast-receive.wav"),
-        NotificationSound::Alert => Some("zapfast-alert.wav"),
+        NotificationSound::Receive => Some("alamtalk-receive.wav"),
+        NotificationSound::Alert => Some("alamtalk-alert.wav"),
         _ => None,
     }
 }
@@ -567,8 +567,8 @@ fn deliver(
     let client = match CLIENT.get_or_init(|| {
         Client::new(
             App::new(notification_app_id(), "Alam Talk")
-                .desktop_entry("zapfast")
-                .icon("zapfast")
+                .desktop_entry("alamtalk")
+                .icon("alamtalk")
                 // Alam Talk's green, the theme's accent, behind the logo on
                 // Windows toasts, so Windows 11's dark theme leaves it as drawn.
                 .logo(
@@ -725,11 +725,11 @@ mod tests {
 
     #[test]
     fn the_windows_shortcut_uses_the_notification_identity() {
-        let installer = include_str!("../packaging/windows/zapfast.iss");
+        let installer = include_str!("../packaging/windows/alamtalk.iss");
         let shortcuts: Vec<_> = installer
             .lines()
             .filter(|line| {
-                line.starts_with("Name: \"{autoprograms}")
+                line.starts_with("Name: \"{group}")
                     || line.starts_with("Name: \"{autodesktop}")
             })
             .collect();

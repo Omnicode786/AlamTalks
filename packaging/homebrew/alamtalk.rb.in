@@ -1,0 +1,16 @@
+cask "alamtalk" do
+  version "@VERSION@"
+  sha256 "@MACOS_SHA256@"
+
+  url "https://github.com/Omnicode786/alam-ki-chats/releases/download/v#{version}/alamtalk-v#{version}-macos-universal.dmg"
+  name "AlamTalk"
+  desc "Native WhatsApp client"
+  homepage "https://github.com/Omnicode786/alam-ki-chats"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  app "AlamTalk.app"
+end

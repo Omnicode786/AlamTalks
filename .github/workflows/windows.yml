@@ -49,6 +49,8 @@ jobs:
           cache-on-failure: false
       - name: Formatting
         run: cargo fmt --all --check
+      - name: Product identity
+        run: python .github/scripts/check-product-branding.py
       - name: Rendering smoke test
         run: cargo test --locked --all-features --lib demo::tests::a_call_bubble_is_as_wide_as_its_words -- --nocapture
       - name: Reported regressions
@@ -77,7 +79,7 @@ jobs:
           if (Test-Path -LiteralPath target/release/alamtalk.exe) { Remove-Item -LiteralPath target/release/alamtalk.exe }
           cargo build --locked --release --features demo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --locked --release --example updater_smoke
+          cargo build --locked --release --features demo --example updater_smoke
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package and verify executable identity
         shell: pwsh

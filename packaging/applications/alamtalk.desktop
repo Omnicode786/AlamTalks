@@ -1,18 +1,18 @@
 [Desktop Entry]
 Type=Application
-Name=ZapFast
+Name=AlamTalk
 GenericName=WhatsApp Client
 Comment=A native WhatsApp client
-Exec=zapfast %U
-Icon=zapfast
+Exec=alamtalk %U
+Icon=alamtalk
 Terminal=false
 Categories=Network;InstantMessaging;Chat;
 Keywords=whatsapp;chat;messaging;
-StartupWMClass=zapfast
+StartupWMClass=alamtalk
 MimeType=x-scheme-handler/whatsapp;x-scheme-handler/wa;
 SingleMainWindow=true
 Actions=quit;
 
 [Desktop Action quit]
-Name=Quit ZapFast
-Exec=zapfast quit
+Name=Quit AlamTalk
+Exec=alamtalk quit

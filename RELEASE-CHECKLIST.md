@@ -45,4 +45,4 @@ implementation continues. A passing compiler alone does not complete this list.
 - [ ] Final installer and checksum delivered to Downloads with limitations documented.
 
 Checked implementation boxes mean source exists, not verified production behavior.
-Never call the old ZapFast baseline the finished Alam Talk application.
+Never call the old AlamTalk baseline the finished Alam Talk application.

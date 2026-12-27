@@ -2875,7 +2875,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
                 if let Some(conversation) = app.conversations.get_mut(&chat) {
                     conversation.messages.push(message(
                         &chat,
-                        "zapfast-timer-demo",
+                        "alamtalk-timer-demo",
                         false,
                         now - 30,
                         Content::DisappearingTimer { seconds: 604_800 },
@@ -2900,7 +2900,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
                             Content::text("Let's keep new messages for a day."),
                         ),
                         (
-                            "zapfast-timer-demo-group",
+                            "alamtalk-timer-demo-group",
                             now - 30,
                             Content::DisappearingTimer { seconds: 86_400 },
                         ),
@@ -3382,12 +3382,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
                 use crate::updates::{DownloadState, Installation, Kind, Prepared};
                 app.update = Some(crate::updates::Release {
                     version: "99.0.0".to_owned(),
-                    url: "https://github.com/crmne/zapfast/releases/latest".to_owned(),
+                    url: "https://github.com/Omnicode786/alam-ki-chats/releases/latest".to_owned(),
                     published_at: None,
                 });
                 app.show_update = true;
                 let installation = Installation {
-                    executable: "/demo/zapfast".into(),
+                    executable: "/demo/alamtalk".into(),
                     kind: Kind::Portable,
                 };
                 app.update_support = Some(Ok(installation.clone()));
@@ -4567,7 +4567,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
                     {
                         conversation.messages.push(message(
                             &chat,
-                            &format!("zapfast-accents-demo-{index}"),
+                            &format!("alamtalk-accents-demo-{index}"),
                             from_me,
                             now - 40 + index as i64,
                             Content::text(text),
@@ -5258,7 +5258,7 @@ mod tests {
 
     pub(super) fn app() -> App {
         let root = tempfile::Builder::new()
-            .prefix("zapfast-demo-")
+            .prefix("alamtalk-demo-")
             .tempdir()
             .unwrap();
         let (mut app, _events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -8913,7 +8913,7 @@ mod tests {
 
     fn app_on_attachment(content: Content) -> OnAttachment {
         let root = tempfile::Builder::new()
-            .prefix("zapfast-demo-")
+            .prefix("alamtalk-demo-")
             .tempdir()
             .unwrap();
         let (mut app, events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -10415,7 +10415,7 @@ mod tests {
     #[test]
     fn enter_in_the_croppers_first_frame_keeps_the_crop() {
         let root = tempfile::Builder::new()
-            .prefix("zapfast-demo-")
+            .prefix("alamtalk-demo-")
             .tempdir()
             .unwrap();
         let (mut app, events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -13175,7 +13175,7 @@ mod tests {
         apply_flags(&mut app, Some("disappearing-notice-group"));
         render(&mut app, &ctx);
         let chat = app.open_chat.clone().unwrap();
-        let notice = "zapfast-timer-demo-group";
+        let notice = "alamtalk-timer-demo-group";
         app.message_cursor.insert(chat.clone(), notice.into());
         app.reveal_cursor = true;
         press_key(&mut app, &ctx, egui::Key::Num2, messages_shortcut());
@@ -16423,7 +16423,7 @@ mod tests {
         std::path::PathBuf,
     ) {
         let root = tempfile::Builder::new()
-            .prefix("zapfast-demo-")
+            .prefix("alamtalk-demo-")
             .tempdir()
             .unwrap();
         let (mut app, events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -22386,7 +22386,7 @@ mod tests {
     #[test]
     fn the_unread_divider_near_the_top_does_not_ask_the_phone_for_the_reader() {
         let root = tempfile::Builder::new()
-            .prefix("zapfast-demo-")
+            .prefix("alamtalk-demo-")
             .tempdir()
             .unwrap();
         let (mut app, _events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -22471,7 +22471,7 @@ mod tests {
     #[test]
     fn older_history_keeps_the_readers_place() {
         let root = tempfile::Builder::new()
-            .prefix("zapfast-demo-")
+            .prefix("alamtalk-demo-")
             .tempdir()
             .unwrap();
         let (mut app, events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -22554,7 +22554,7 @@ mod tests {
         std::sync::mpsc::Sender<crate::backend::Event>,
     ) {
         let root = tempfile::Builder::new()
-            .prefix("zapfast-demo-")
+            .prefix("alamtalk-demo-")
             .tempdir()
             .unwrap();
         let (mut app, events) = App::headless(AppDirs::under(root.path()), Settings::default());
@@ -26351,7 +26351,7 @@ mod tests {
                     }),
             );
         }
-        assert_eq!(opened, ["https://zapfast.rocks/themes/"]);
+        assert_eq!(opened, ["https://github.com/Omnicode786/alam-ki-chats"]);
     }
 
     /// The chat list is one clickable surface: each row starts where the one
@@ -27359,7 +27359,7 @@ mod tests {
         render(&mut app, &ctx);
         let texture = ctx
             .data_mut(|data| {
-                data.get_temp::<egui::TextureHandle>(egui::Id::unique(("zapfast-mark", 44_usize)))
+                data.get_temp::<egui::TextureHandle>(egui::Id::unique(("alamtalk-mark", 44_usize)))
             })
             .expect("the mark was drawn at 44 pixels");
         assert_eq!(texture.resolution(), [44, 44]);
@@ -27557,7 +27557,7 @@ mod tests {
 
     impl egui::load::ImageLoader for CountingImages {
         fn id(&self) -> &str {
-            "zapfast::demo::tests::CountingImages"
+            "alamtalk::demo::tests::CountingImages"
         }
 
         fn load(

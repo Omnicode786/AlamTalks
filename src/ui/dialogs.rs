@@ -1116,7 +1116,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
             theme::text(ui, "Alam Talk", theme::bold(17.0), palette.text);
             theme::paragraph(
                 ui,
-                "Independent, unofficial WhatsApp-compatible client. Based on ZapFast by Carmine Paolino.",
+                "Independent, unofficial WhatsApp-compatible client. Original client code by Carmine Paolino, with Alam Talk improvements.",
                 theme::regular(12.0),
                 palette.secondary,
             );

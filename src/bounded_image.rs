@@ -222,8 +222,8 @@ impl Request {
 }
 
 /// The scheme of a picture decoded at the size it is shown at
-/// ([`scaled_uri`]): `zapfast-scaled://<width>x<height>/<file URI>`.
-const SCALED: &str = "zapfast-scaled://";
+/// ([`scaled_uri`]): `alamtalk-scaled://<width>x<height>/<file URI>`.
+const SCALED: &str = "alamtalk-scaled://";
 
 /// Scaled boxes round up to this many pixels a side, so a window resized by a
 /// few points reuses the texture it has.
@@ -377,7 +377,7 @@ impl Decoders {
             // Workers hold the pool weakly, so a test's pool ends with it.
             let decoders = Arc::downgrade(&decoders);
             std::thread::Builder::new()
-                .name(format!("zapfast::bounded_image::decoder-{index}"))
+                .name(format!("alamtalk::bounded_image::decoder-{index}"))
                 .spawn(move || {
                     let mut scratch = Vec::new();
                     loop {
@@ -788,7 +788,7 @@ impl ImageLoader for FittedImageLoader {
                 self.work.start(
                     ctx,
                     uri,
-                    format!("zapfast::bounded_image::fit({uri:?})"),
+                    format!("alamtalk::bounded_image::fit({uri:?})"),
                     move || Ok(fit(&image, side)),
                 );
                 return Ok(ImagePoll::Pending { size: None });

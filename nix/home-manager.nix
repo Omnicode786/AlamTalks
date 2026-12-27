@@ -6,33 +6,33 @@ self:
   ...
 }:
 let
-  cfg = config.programs.zapfast;
+  cfg = config.programs.alamtalk;
   json = pkgs.formats.json { };
-  # paths.rs: ProjectDirs::from("me", "paolino", "zapfast").
+  # paths.rs: ProjectDirs::from("me", "paolino", "alamtalk").
   configDir =
     if pkgs.stdenv.hostPlatform.isDarwin then
-      "${config.home.homeDirectory}/Library/Application Support/me.paolino.zapfast"
+      "${config.home.homeDirectory}/Library/Application Support/me.paolino.alamtalk"
     else
-      "${config.xdg.configHome}/zapfast";
-  declared = json.generate "zapfast-settings.json" cfg.settings;
+      "${config.xdg.configHome}/alamtalk";
+  declared = json.generate "alamtalk-settings.json" cfg.settings;
   jq = lib.getExe pkgs.jq;
   readSecret = key: path: ''
     if [[ -r ${lib.escapeShellArg path} ]]; then
-      zapfastSecrets+=(--rawfile ${lib.escapeShellArg key} ${lib.escapeShellArg path})
+      alamtalkSecrets+=(--rawfile ${lib.escapeShellArg key} ${lib.escapeShellArg path})
     else
-      warnEcho ${lib.escapeShellArg "ZapFast: cannot read ${path}, keeping the current ${key}"}
+      warnEcho ${lib.escapeShellArg "AlamTalk: cannot read ${path}, keeping the current ${key}"}
     fi
   '';
 in
 {
-  options.programs.zapfast = {
-    enable = lib.mkEnableOption "ZapFast, a native WhatsApp client";
+  options.programs.alamtalk = {
+    enable = lib.mkEnableOption "AlamTalk, a native WhatsApp client";
 
     package = lib.mkOption {
       type = lib.types.package;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      defaultText = lib.literalExpression "zapfast.packages.\${pkgs.stdenv.hostPlatform.system}.default";
-      description = "The ZapFast package to install.";
+      defaultText = lib.literalExpression "alamtalk.packages.\${pkgs.stdenv.hostPlatform.system}.default";
+      description = "The AlamTalk package to install.";
     };
 
     settings = lib.mkOption {
@@ -46,18 +46,18 @@ in
         }
       '';
       description = ''
-        Keys merged into ZapFast's `settings.json` on every activation. Keys
+        Keys merged into AlamTalk's `settings.json` on every activation. Keys
         left out keep whatever the app last saved, so window geometry, recent
         emoji and the lock verifiers survive. A key declared here is reset on
         the next activation if it is changed in the app. Per-account preferences
         such as read receipts live in each account's own file and cannot be
-        declared here. Restart ZapFast after
+        declared here. Restart AlamTalk after
         activation: it reads the file at start, and its next save writes back
         the values it holds in memory.
 
         Values are copied to the Nix store, which every local user can read.
         Give secrets, such as proxy credentials or `giphy_key`, through
-        {option}`programs.zapfast.secretFiles` instead.
+        {option}`programs.alamtalk.secretFiles` instead.
       '';
     };
 
@@ -66,7 +66,7 @@ in
       default = { };
       example = lib.literalExpression ''
         {
-          proxy = config.sops.secrets.zapfast-proxy.path;
+          proxy = config.sops.secrets.alamtalk-proxy.path;
         }
       '';
       description = ''
@@ -85,7 +85,7 @@ in
     assertions = [
       {
         assertion = builtins.all (key: !(cfg.settings ? ${key})) (builtins.attrNames cfg.secretFiles);
-        message = "programs.zapfast: a key cannot be in both settings and secretFiles.";
+        message = "programs.alamtalk: a key cannot be in both settings and secretFiles.";
       }
     ];
 
@@ -93,36 +93,36 @@ in
 
     # settings.json cannot be a store symlink: the app replaces it whole on
     # every change and keeps its own state in it.
-    home.activation.zapfastSettings = lib.mkIf (cfg.settings != { } || cfg.secretFiles != { }) (
+    home.activation.alamtalkSettings = lib.mkIf (cfg.settings != { } || cfg.secretFiles != { }) (
       lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        zapfastDir=${lib.escapeShellArg configDir}
-        zapfastFile="$zapfastDir/settings.json"
-        run mkdir -p -m 700 "$zapfastDir"
-        if [[ ! -e "$zapfastFile" ]]; then
+        alamtalkDir=${lib.escapeShellArg configDir}
+        alamtalkFile="$alamtalkDir/settings.json"
+        run mkdir -p -m 700 "$alamtalkDir"
+        if [[ ! -e "$alamtalkFile" ]]; then
           # A file without a version is migrated as one from older releases,
           # which would replace an explicit beige or black wallpaper.
-          zapfastBase='{"version":1}'
-        elif zapfastBase=$(${jq} -ce objects "$zapfastFile" 2>/dev/null); then
+          alamtalkBase='{"version":1}'
+        elif alamtalkBase=$(${jq} -ce objects "$alamtalkFile" 2>/dev/null); then
           :
         else
-          warnEcho "ZapFast: $zapfastFile is not a JSON object, leaving it unchanged"
-          zapfastBase=
+          warnEcho "AlamTalk: $alamtalkFile is not a JSON object, leaving it unchanged"
+          alamtalkBase=
         fi
-        if [[ -z "$zapfastBase" ]]; then
+        if [[ -z "$alamtalkBase" ]]; then
           :
         elif [[ -v DRY_RUN ]]; then
-          echo "Would merge ${declared} into $zapfastFile"
+          echo "Would merge ${declared} into $alamtalkFile"
         else
-          zapfastSecrets=()
+          alamtalkSecrets=()
           ${lib.concatStrings (lib.mapAttrsToList readSecret cfg.secretFiles)}
-          zapfastTmp=$(mktemp "$zapfastDir/.settings.json.XXXXXX")
-          ${jq} --slurpfile __zapfastDeclared ${declared} "''${zapfastSecrets[@]}" \
-            '. * $__zapfastDeclared[0] * ($ARGS.named | del(.__zapfastDeclared) | map_values(rtrimstr("\n")))' \
-            <<< "$zapfastBase" > "$zapfastTmp"
-          chmod 600 "$zapfastTmp"
-          mv "$zapfastTmp" "$zapfastFile"
+          alamtalkTmp=$(mktemp "$alamtalkDir/.settings.json.XXXXXX")
+          ${jq} --slurpfile __alamtalkDeclared ${declared} "''${alamtalkSecrets[@]}" \
+            '. * $__alamtalkDeclared[0] * ($ARGS.named | del(.__alamtalkDeclared) | map_values(rtrimstr("\n")))' \
+            <<< "$alamtalkBase" > "$alamtalkTmp"
+          chmod 600 "$alamtalkTmp"
+          mv "$alamtalkTmp" "$alamtalkFile"
         fi
-        unset zapfastDir zapfastFile zapfastBase zapfastSecrets zapfastTmp
+        unset alamtalkDir alamtalkFile alamtalkBase alamtalkSecrets alamtalkTmp
       ''
     );
   };

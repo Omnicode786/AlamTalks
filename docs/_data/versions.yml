@@ -1,8 +1,8 @@
-current: v0.22.1
+current: v0.2.0
 items:
-  - id: v0.22.1
-    title: v0.22.1
+  - id: v0.2.0
+    title: v0.2.0
     url: /download/
   - title: Changelog
-    url: https://github.com/crmne/zapfast/releases
+    url: https://github.com/Omnicode786/alam-ki-chats/releases
     external: true

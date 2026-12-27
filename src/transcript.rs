@@ -42,7 +42,7 @@ pub fn unregister_rows(ctx: &egui::Context, viewport: egui::ViewportId) {
 
 impl egui::plugin::Plugin for CopyAnnotator {
     fn debug_name(&self) -> &'static str {
-        "zapfast-transcript"
+        "alamtalk-transcript"
     }
 
     fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {

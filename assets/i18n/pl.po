@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Alam Talk\n"
-"Report-Msgid-Bugs-To: https://github.com/crmne/zapfast/issues/new?template=translation.yml\n"
+"Report-Msgid-Bugs-To: https://github.com/Omnicode786/alam-ki-chats/issues/new?template=translation.yml\n"
 "POT-Creation-Date: 2026-11-01 20:11+0100\n"
 "PO-Revision-Date: 2026-12-05 14:09+0100\n"
 "Last-Translator: TypowyPiteR\n"
@@ -4891,8 +4891,8 @@ msgstr "Nie udało się wczytać palety Omarchy. Zachowano ostatni użyteczny wy
 # Translated ahead of the template
 #: src/ui/settings.rs:368
 msgid ""
-"Custom themes could not be loaded. Run zapfast reload-themes to try again."
-msgstr "Nie udało się wczytać niestandardowych motywów. Uruchom zapfast reload-themes, aby spróbować ponownie."
+"Custom themes could not be loaded. Run alamtalk reload-themes to try again."
+msgstr "Nie udało się wczytać niestandardowych motywów. Uruchom alamtalk reload-themes, aby spróbować ponownie."
 
 # Translated ahead of the template
 #: src/ui/settings.rs:1314

@@ -28,37 +28,37 @@ docker run --rm \
     set -- /packages/*."$FORMAT"
     test "$#" -eq 1
     test -f "$1"
-    mkdir -p /root/.config/zapfast
-    printf "%s\n" "preserve-existing-settings" > /root/.config/zapfast/fixture
+    mkdir -p /root/.config/alamtalk
+    printf "%s\n" "preserve-existing-settings" > /root/.config/alamtalk/fixture
     if [ "$FORMAT" = deb ]; then
       apt-get update
       DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$1"
-      dpkg-query -W zapfast
+      dpkg-query -W alamtalk
     elif [ "$INSTALLER" = zypper ]; then
       # Release packages are not signed with a key zypper knows.
       zypper --non-interactive install --no-recommends --allow-unsigned-rpm "$1"
-      rpm -q zapfast
+      rpm -q alamtalk
     else
       dnf install -y --setopt=install_weak_deps=False "$1"
-      rpm -q zapfast
+      rpm -q alamtalk
     fi
-    zapfast --version
+    alamtalk --version
     /checks/check-runtime-libs
-    test -s /usr/share/applications/zapfast.desktop
-    test -s /usr/share/icons/hicolor/scalable/apps/zapfast.svg
-    grep -qx "Icon=zapfast" /usr/share/applications/zapfast.desktop
-    grep -qx "StartupWMClass=zapfast" /usr/share/applications/zapfast.desktop
-    test -s /usr/share/zapfast/omarchy/zapfast.json.tpl
-    test -x /usr/share/zapfast/omarchy/zapfast-theme
+    test -s /usr/share/applications/alamtalk.desktop
+    test -s /usr/share/icons/hicolor/scalable/apps/alamtalk.svg
+    grep -qx "Icon=alamtalk" /usr/share/applications/alamtalk.desktop
+    grep -qx "StartupWMClass=alamtalk" /usr/share/applications/alamtalk.desktop
+    test -s /usr/share/alamtalk/omarchy/alamtalk.json.tpl
+    test -x /usr/share/alamtalk/omarchy/alamtalk-theme
     case "$INSTALLER" in
-      apt) apt-get remove -y zapfast ;;
-      zypper) zypper --non-interactive remove zapfast ;;
-      *) dnf remove -y zapfast ;;
+      apt) apt-get remove -y alamtalk ;;
+      zypper) zypper --non-interactive remove alamtalk ;;
+      *) dnf remove -y alamtalk ;;
     esac
-    test ! -e /usr/bin/zapfast
-    test ! -e /usr/share/applications/zapfast.desktop
-    test ! -e /usr/share/icons/hicolor/scalable/apps/zapfast.svg
-    test ! -e /usr/share/zapfast/omarchy/zapfast.json.tpl
-    test ! -e /usr/share/zapfast/omarchy/zapfast-theme
-    test "$(cat /root/.config/zapfast/fixture)" = preserve-existing-settings
+    test ! -e /usr/bin/alamtalk
+    test ! -e /usr/share/applications/alamtalk.desktop
+    test ! -e /usr/share/icons/hicolor/scalable/apps/alamtalk.svg
+    test ! -e /usr/share/alamtalk/omarchy/alamtalk.json.tpl
+    test ! -e /usr/share/alamtalk/omarchy/alamtalk-theme
+    test "$(cat /root/.config/alamtalk/fixture)" = preserve-existing-settings
   '

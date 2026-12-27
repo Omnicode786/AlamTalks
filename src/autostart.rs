@@ -112,7 +112,7 @@ fn move_launch_agent() {
     let Some(home) = std::env::var_os("HOME") else {
         return;
     };
-    let old = std::path::Path::new(&home).join("Library/LaunchAgents/me.paolino.zapfast.plist");
+    let old = std::path::Path::new(&home).join("Library/LaunchAgents/me.paolino.alamtalk.plist");
     if !old.is_file() {
         return;
     }
@@ -131,7 +131,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_switch_shows_only_where_zapfast_can_start_at_login() {
+    fn the_switch_shows_only_where_alamtalk_can_start_at_login() {
         assert_eq!(switch(State::Unsupported), None);
         assert_eq!(switch(State::Off), Some(false));
         assert_eq!(switch(State::On(Start::Hidden)), Some(true));

@@ -158,7 +158,7 @@ pub struct DetachedLinks {
 #[cfg(all(unix, not(target_os = "macos")))]
 impl egui::plugin::Plugin for DetachedLinks {
     fn debug_name(&self) -> &'static str {
-        "zapfast-links"
+        "alamtalk-links"
     }
 
     fn output_hook(&mut self, _ctx: &egui::Context, output: &mut egui::FullOutput) {
@@ -448,8 +448,8 @@ mod tests {
     fn file_uris_escape_what_a_path_segment_cannot_carry() {
         use linux::file_uri;
         assert_eq!(
-            file_uri(Path::new("/home/ada/.local/state/zapfast/zapfast.log")),
-            "file:///home/ada/.local/state/zapfast/zapfast.log"
+            file_uri(Path::new("/home/ada/.local/state/alamtalk/alamtalk.log")),
+            "file:///home/ada/.local/state/alamtalk/alamtalk.log"
         );
         assert_eq!(
             file_uri(Path::new("/home/José Ω/a#b%c.log")),
@@ -543,9 +543,9 @@ mod tests {
         assert_eq!(launch(Command::new("sh").args(["-c", "exit 0"])), Ok(()));
         let failed = launch(Command::new("sh").args(["-c", "exit 4"])).unwrap_err();
         assert!(failed.starts_with("sh failed"), "{failed}");
-        let missing = launch(&mut Command::new("zapfast-no-such-launcher")).unwrap_err();
+        let missing = launch(&mut Command::new("alamtalk-no-such-launcher")).unwrap_err();
         assert!(
-            missing.starts_with("zapfast-no-such-launcher: "),
+            missing.starts_with("alamtalk-no-such-launcher: "),
             "{missing}"
         );
         let started = Instant::now();

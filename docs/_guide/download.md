@@ -1,15 +1,15 @@
 ---
 title: Download
-description: Get ZapFast for Linux, macOS, or Windows, with install instructions for each.
+description: Get AlamTalk for Linux, macOS, or Windows, with install instructions for each.
 nav_order: 1
 seo:
   title: Download for Linux, macOS, and Windows
 ---
 
-{% assign v = site.zapfast_version %}
+{% assign v = site.alamtalk_version %}
 {% assign name = site.release_asset_prefix %}
 {% assign app = site.release_app_name %}
-{% assign base = "https://github.com/crmne/zapfast/releases/download/v" | append: v %}
+{% assign base = "https://github.com/Omnicode786/alam-ki-chats/releases/download/v" | append: v %}
 
 The current version is **v{{ v }}**.
 
@@ -18,7 +18,7 @@ The current version is **v{{ v }}**.
 Run this in a terminal:
 
 ```sh
-curl -fsSL https://zapfast.rocks/install | sh
+curl -fsSL https://github.com/Omnicode786/alam-ki-chats | sh
 ```
 
 It adds Plenty's signed package repository at `pkgs.plenty.is` to apt, dnf,
@@ -37,7 +37,7 @@ glibc, but its PipeWire is too old.
 Run the same command in Terminal:
 
 ```sh
-curl -fsSL https://zapfast.rocks/install | sh
+curl -fsSL https://github.com/Omnicode786/alam-ki-chats | sh
 ```
 
 With [Homebrew](https://brew.sh) it installs {{ app }} through Homebrew.
@@ -68,14 +68,14 @@ These install one release by hand. Most don't update with your system:
 {{ app }} tells you when a new version is out (see
 [Updates](/settings-and-files/#updates)). Every file is listed with its
 SHA-256 in [checksums.txt]({{ base }}/checksums.txt). Older versions are on
-the [releases page](https://github.com/crmne/zapfast/releases).
+the [releases page](https://github.com/Omnicode786/alam-ki-chats/releases).
 
 ### Mac disk image
 
 [Download for Mac]({{ base }}/{{ name }}-v{{ v }}-macos-universal.dmg), open
 it and drag **{{ app }}** to **Applications**. It is signed and notarized by
 Apple, so it opens without changing any security setting. Homebrew users can
-run `brew install --cask crmne/tap/zapfast` themselves.
+run `brew install --cask crmne/tap/alamtalk` themselves.
 
 ### Windows ZIP
 
@@ -117,10 +117,10 @@ yay -S {{ name }}-git    # built from the latest commit
 ### Gentoo
 
 Enable and sync the [GURU overlay](https://wiki.gentoo.org/wiki/Project:GURU/Information_for_End_Users)
-first. Portage cannot find `gui-apps/zapfast` until GURU is set up:
+first. Portage cannot find `gui-apps/alamtalk` until GURU is set up:
 
 ```sh
-sudo emerge --ask gui-apps/zapfast
+sudo emerge --ask gui-apps/alamtalk
 ```
 
 ### Flatpak
@@ -170,11 +170,11 @@ libraries and commands.
 Install from the flake:
 
 ```sh
-nix profile install github:crmne/zapfast
+nix profile install github:crmne/alamtalk
 ```
 
 NixOS configurations can add the repository as a flake input and include
-`inputs.zapfast.packages.${pkgs.system}.default` in
+`inputs.alamtalk.packages.${pkgs.system}.default` in
 `environment.systemPackages`.
 
 #### Home Manager
@@ -183,9 +183,9 @@ The flake's [Home Manager](https://github.com/nix-community/home-manager)
 module installs {{ app }} and declares its settings:
 
 ```nix
-imports = [ inputs.zapfast.homeManagerModules.default ];
+imports = [ inputs.alamtalk.homeManagerModules.default ];
 
-programs.zapfast = {
+programs.alamtalk = {
   enable = true;
   settings = {
     check_for_updates = false;
@@ -210,5 +210,5 @@ file for each key in `secretFiles`, for example one that sops-nix or agenix
 decrypts. The module reads those files when it activates:
 
 ```nix
-programs.zapfast.secretFiles.proxy = config.sops.secrets.zapfast-proxy.path;
+programs.alamtalk.secretFiles.proxy = config.sops.secrets.alamtalk-proxy.path;
 ```

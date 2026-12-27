@@ -47,7 +47,10 @@ pub fn updater() -> anyhow::Result<Updater> {
     if let Some(proxy) = crate::proxy::reqwest_proxy() {
         builder = builder.proxy(proxy);
     }
-    Ok(Updater::new(CONFIG, version_transport::Versions(ReqwestTransport::new(builder)?)))
+    Ok(Updater::new(
+        CONFIG,
+        version_transport::Versions(ReqwestTransport::new(builder)?),
+    ))
 }
 
 #[cfg(test)]

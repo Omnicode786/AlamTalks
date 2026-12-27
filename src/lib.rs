@@ -68,10 +68,10 @@ pub mod transport;
 pub mod ui;
 pub mod updates;
 pub mod util;
+pub mod version;
 pub mod video;
 pub mod video_rate;
 pub mod voice;
-pub mod version;
 pub mod wallpaper;
 
 pub mod workspace;

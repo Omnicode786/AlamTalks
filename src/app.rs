@@ -12932,6 +12932,7 @@ impl App {
     /// around it, so stepping through the chat's photos and clips works from
     /// the first frame.
     fn open_viewer(&mut self, preview: PreviewState, ctx: &egui::Context) {
+        crate::ui::image_preview::opening(ctx, preview.chat(), preview.message());
         // The viewer takes the screen: a clip playing in the chat behind it
         // would keep its sound over whatever opens here.
         if self.video.message() != Some(preview.message()) {

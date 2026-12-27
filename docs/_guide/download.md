@@ -1,214 +1,30 @@
 ---
 title: Download
-description: Get AlamTalk for Linux, macOS, or Windows, with install instructions for each.
+description: Install Alam Talk for Windows.
 nav_order: 1
-seo:
-  title: Download for Linux, macOS, and Windows
 ---
 
-{% assign v = site.alamtalk_version %}
-{% assign name = site.release_asset_prefix %}
-{% assign app = site.release_app_name %}
-{% assign base = "https://github.com/Omnicode786/alam-ki-chats/releases/download/v" | append: v %}
+The current update series starts at **0.0.01**.
 
-The current version is **v{{ v }}**.
+## Windows x64
 
-## Linux
+Download [AlamTalk-Setup-x64.exe](https://github.com/Omnicode786/alam-ki-chats/releases/latest/download/AlamTalk-Setup-x64.exe)
+and run it. It installs per user without administrator rights. Install over an
+existing Alam Talk copy to retain the existing profile and linked accounts.
 
-Run this in a terminal:
+For a copy without an installer, download
+[AlamTalk-Portable-x64.zip](https://github.com/Omnicode786/alam-ki-chats/releases/latest/download/AlamTalk-Portable-x64.zip)
+and extract the complete archive before starting AlamTalk.exe.
 
-```sh
-curl -fsSL https://github.com/Omnicode786/alam-ki-chats | sh
-```
+These stable links become available when the corresponding release is published.
+The Actions workflow also retains candidate packages for verification.
 
-It adds Plenty's signed package repository at `pkgs.plenty.is` to apt, dnf,
-zypper or pacman and installs {{ app }}, so it updates with the rest of your
-system. It works on Debian, Ubuntu, Fedora, openSUSE, Arch and the
-distributions built on them. It asks for your password through `sudo` and
-prints each command as it runs it. To see the commands without running them,
-add `-s -- --dry-run` after `sh`.
+See [Automatic updates](../automatic-updates/) for signed background downloads,
+restart installation and recovery. Existing update preferences are preserved.
 
-{{ app }} needs glibc 2.35 and libpipewire 0.3.53 or newer: Debian 12, Ubuntu
-22.10, Fedora 37 or a newer release of each. Ubuntu 22.04 has a new enough
-glibc, but its PipeWire is too old.
+## Other systems and source builds
 
-## macOS
-
-Run the same command in Terminal:
-
-```sh
-curl -fsSL https://github.com/Omnicode786/alam-ki-chats | sh
-```
-
-With [Homebrew](https://brew.sh) it installs {{ app }} through Homebrew.
-Without it, use the [Mac disk image](#mac-disk-image). One app runs on both
-Apple Silicon and Intel.
-
-## Windows
-
-Download and run the installer. It needs no administrator rights and adds
-{{ app }} to the Start menu. Most PCs want the first one; the second is for
-PCs with an ARM processor, such as Snapdragon laptops:
-
-- [Windows installer (most PCs)]({{ base }}/{{ name }}-v{{ v }}-x86_64-pc-windows-msvc.msi)
-- [Windows installer (ARM PCs)]({{ base }}/{{ name }}-v{{ v }}-aarch64-pc-windows-msvc.msi)
-
-It may finish without a setup wizard or a completion message. Search for
-{{ app }} in the Start menu to open it. SmartScreen may warn about an unknown
-publisher on first run: choose **More info**, then **Run anyway**.
-
-{{ app }} draws with OpenGL and needs a graphics driver with OpenGL 2.1 or
-newer. The Microsoft Basic Display Adapter, some virtual machines and some
-remote desktop sessions offer none, and Windows then shows a message instead
-of starting {{ app }}. Install the driver from the maker of your graphics chip.
-
-## If the installer doesn't work
-
-These install one release by hand. Most don't update with your system:
-{{ app }} tells you when a new version is out (see
-[Updates](/settings-and-files/#updates)). Every file is listed with its
-SHA-256 in [checksums.txt]({{ base }}/checksums.txt). Older versions are on
-the [releases page](https://github.com/Omnicode786/alam-ki-chats/releases).
-
-### Mac disk image
-
-[Download for Mac]({{ base }}/{{ name }}-v{{ v }}-macos-universal.dmg), open
-it and drag **{{ app }}** to **Applications**. It is signed and notarized by
-Apple, so it opens without changing any security setting. Homebrew users can
-run `brew install --cask crmne/tap/alamtalk` themselves.
-
-### Windows ZIP
-
-To run {{ app }} without installing it, extract a ZIP and open
-`{{ name }}.exe`.
-
-- [Windows ZIP (most PCs)]({{ base }}/{{ name }}-v{{ v }}-x86_64-pc-windows-msvc.zip)
-- [Windows ZIP (ARM PCs)]({{ base }}/{{ name }}-v{{ v }}-aarch64-pc-windows-msvc.zip)
-
-### Debian and Ubuntu
-
-- [DEB package (Intel and AMD, 64-bit)]({{ base }}/{{ name }}_{{ v }}_amd64.deb)
-- [DEB package (ARM, 64-bit)]({{ base }}/{{ name }}_{{ v }}_arm64.deb)
-
-```sh
-sudo apt install ~/Downloads/{{ name }}_{{ v }}_amd64.deb   # or _arm64.deb
-```
-
-### Fedora and openSUSE
-
-- [RPM package (Intel and AMD, 64-bit)]({{ base }}/{{ name }}-{{ v }}-1.x86_64.rpm)
-- [RPM package (ARM, 64-bit)]({{ base }}/{{ name }}-{{ v }}-1.aarch64.rpm)
-
-```sh
-sudo dnf install ~/Downloads/{{ name }}-{{ v }}-1.x86_64.rpm      # or .aarch64.rpm
-sudo zypper install ~/Downloads/{{ name }}-{{ v }}-1.x86_64.rpm   # on openSUSE
-```
-
-### Arch Linux
-
-{{ app }} is also in the [AUR](https://aur.archlinux.org/packages/{{ name }}-bin):
-
-```sh
-yay -S {{ name }}-bin    # the released build, ready made
-yay -S {{ name }}        # the release, built from source
-yay -S {{ name }}-git    # built from the latest commit
-```
-
-### Gentoo
-
-Enable and sync the [GURU overlay](https://wiki.gentoo.org/wiki/Project:GURU/Information_for_End_Users)
-first. Portage cannot find `gui-apps/alamtalk` until GURU is set up:
-
-```sh
-sudo emerge --ask gui-apps/alamtalk
-```
-
-### Flatpak
-
-Download the [{{ app }} Flatpak]({{ base }}/{{ name }}-v{{ v }}-x86_64.flatpak)
-(x64) and install it:
-
-```sh
-flatpak install --user ~/Downloads/{{ name }}-v{{ v }}-x86_64.flatpak
-```
-
-It runs in Flatpak's sandbox. It reaches the network, sound, the camera and
-microphone, the keyring and notifications, but not your files, which you
-attach through the system's file picker. {{ app }} is not on Flathub yet.
-
-### AppImage
-
-- [AppImage (Intel and AMD, 64-bit)]({{ base }}/{{ name }}-{{ v }}-x86_64.AppImage)
-- [AppImage (ARM, 64-bit)]({{ base }}/{{ name }}-{{ v }}-aarch64.AppImage)
-
-Make it executable and run it. It needs FUSE; without FUSE, start it with
-`--appimage-extract-and-run`. It does not update itself: download the new
-file when {{ app }} says a release is out.
-
-### Other distributions
-
-- [Linux archive (Intel and AMD, 64-bit)]({{ base }}/{{ name }}-v{{ v }}-x86_64-unknown-linux-gnu.tar.gz)
-- [Linux archive (ARM, 64-bit)]({{ base }}/{{ name }}-v{{ v }}-aarch64-unknown-linux-gnu.tar.gz)
-
-Each holds the binary, the desktop file and the icon. {{ app }} needs the
-standard egui libraries, ALSA and libpipewire 0.3.53 or newer: `libglvnd`,
-`libxkbcommon`, `wayland`, `libx11`, `alsa-lib` and `libpipewire` (on Debian
-or Ubuntu: `libasound2t64`, `libpipewire-0.3-0t64`, `libgl1`,
-`libxkbcommon0`, `libwayland-client0`). Sound goes to PipeWire, else to
-PulseAudio, else to ALSA. Emoji come from the desktop's colour emoji font
-when one is installed (`noto-fonts-emoji`, or `fonts-noto-color-emoji` on
-Debian), else from the copy {{ app }} bundles. The file picker uses
-`xdg-desktop-portal`.
-
-### Build from source
-
-Follow [Getting started](/getting-started/#install) for the toolchain,
-libraries and commands.
-
-### Nix
-
-Install from the flake:
-
-```sh
-nix profile install github:Omnicode786/alam-ki-chats
-```
-
-NixOS configurations can add the repository as a flake input and include
-`inputs.alamtalk.packages.${pkgs.system}.default` in
-`environment.systemPackages`.
-
-#### Home Manager
-
-The flake's [Home Manager](https://github.com/nix-community/home-manager)
-module installs {{ app }} and declares its settings:
-
-```nix
-imports = [ inputs.alamtalk.homeManagerModules.default ];
-
-programs.alamtalk = {
-  enable = true;
-  settings = {
-    check_for_updates = false;
-    message_sound = "none";
-  };
-};
-```
-
-`settings` takes the keys of `settings.json` (see
-[Settings & Files](/settings-and-files/)). They are merged into the file on
-every activation, so the window size, recent emoji, and lock verifiers the app
-keeps there are left alone. A declared key that is changed in the app is reset
-on the next activation. Per-account preferences such as read receipts and
-notifications live in each account's own file and cannot be declared here.
-Restart {{ app }} after activating: it reads the file at start, and its next
-save writes back the values it already had.
-
-Values in `settings` are copied to the Nix store, which every user on the
-computer can read, so keep secrets such as proxy credentials or a GIPHY key
-out of it. Either set them in the app and leave them undeclared, or name a
-file for each key in `secretFiles`, for example one that sops-nix or agenix
-decrypts. The module reads those files when it activates:
-
-```nix
-programs.alamtalk.secretFiles.proxy = config.sops.secrets.alamtalk-proxy.path;
-```
+The source retains Linux and macOS support and packaging templates. The current
+release pipeline verifies Windows x64; other platform packages are not represented
+as tested or published by this pipeline. Build instructions and source are in the
+[repository](https://github.com/Omnicode786/alam-ki-chats).

@@ -1,10 +1,15 @@
 #ifndef Version
-#define Version "0.2.0"
+#define Version "0.0.01"
+#endif
+#ifndef PackageVersion
+#define PackageVersion "0.0.1"
 #endif
 [Setup]
 AppId={{B92542B5-900A-49E0-BD41-1FC0AC1E3711}
 AppName=Alam Talk
 AppVersion={#Version}
+VersionInfoVersion={#PackageVersion}
+AppVerName=Alam Talk {#Version}
 AppPublisher=Alam Talk
 AppPublisherURL=https://github.com/Omnicode786/alam-ki-chats
 DefaultDirName={localappdata}\Programs\AlamTalk

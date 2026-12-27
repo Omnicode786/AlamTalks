@@ -37,7 +37,7 @@
 
 [Setup]
 ; Never change: this is how Windows tells an update from a new program.
-AppId={{F2512314-384A-4002-9933-AB840FD01639}
+AppId={{B92542B5-900A-49E0-BD41-1FC0AC1E3711}
 AppName={#AppName}
 AppVersion={#Version}
 AppVerName={#AppName} {#Version}

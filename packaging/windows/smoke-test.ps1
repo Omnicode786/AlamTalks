@@ -33,6 +33,7 @@ if ($setup.ExitCode -ne 0) { throw "Installer failed with $($setup.ExitCode)" }
 $exe = Join-Path $install 'AlamTalk.exe'
 if ((Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant() -ne $manifest.executable_sha256) { throw 'Installed binary differs from the packaged source' }
 if ((Get-Item -LiteralPath $exe).VersionInfo.ProductName -ne 'Alam Talk') { throw 'Installed application has the wrong product identity' }
+if ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -ne $manifest.display_version) { throw 'Installed application does not show the requested release number' }
 $identityFile = Join-Path $env:RUNNER_TEMP 'AlamTalk-installed-identity.json'
 $check = Start-Process -FilePath $exe -ArgumentList '--build-info' -RedirectStandardOutput $identityFile -WindowStyle Hidden -Wait -PassThru
 if ($check.ExitCode -ne 0) { throw 'Installed executable startup failed' }

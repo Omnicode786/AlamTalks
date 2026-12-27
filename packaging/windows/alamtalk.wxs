@@ -61,7 +61,7 @@
     <!-- A copy installed by the Inno Setup installer (its AppId). -->
     <Property Id="INNOFOLDER">
       <RegistrySearch Id="InnoAppPath" Root="HKCU"
-        Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{F2512314-384A-4002-9933-AB840FD01639}_is1"
+        Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{B92542B5-900A-49E0-BD41-1FC0AC1E3711}_is1"
         Name="Inno Setup: App Path" Type="directory" />
     </Property>
     <!-- The desktop shortcut that installer may have made. -->
@@ -155,7 +155,7 @@
         <RemoveFile Id="InnoUninstaller" Name="unins000.*" On="install" />
         <RemoveFile Id="LegacyExe" Name="fastsapp.exe" On="install" />
         <RemoveRegistryKey Root="HKCU" Action="removeOnInstall"
-          Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{F2512314-384A-4002-9933-AB840FD01639}_is1" />
+          Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{B92542B5-900A-49E0-BD41-1FC0AC1E3711}_is1" />
         <RegistryValue Root="HKCU" Key="Software\AlamTalk"
           Name="TookOverInno" Type="integer" Value="1" KeyPath="yes" />
       </Component>

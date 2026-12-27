@@ -1121,7 +1121,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
                 palette.secondary,
             );
             let version_label = crate::i18n::gettext(app.locale, "Version {version}")
-                .replace("{version}", env!("CARGO_PKG_VERSION"));
+                .replace("{version}", crate::version::DISPLAY);
             theme::text(ui, version_label, theme::regular(13.0), palette.secondary);
         });
     });

@@ -39,6 +39,7 @@ foreach ($name in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md') {
 $manifest = [ordered]@{
     product = 'Alam Talk'
     version = $identity.version
+    display_version = $identity.display_version
     revision = $SourceRevision
     architecture = 'windows-x64'
     executable = 'AlamTalk.exe'
@@ -53,7 +54,7 @@ $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -En
 Copy-Item -LiteralPath $manifestPath -Destination $portable
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup is missing from the runner' }
-& $iscc "/DVersion=$($identity.version)" (Join-Path $PSScriptRoot 'alamtalk.iss')
+& $iscc "/DVersion=$($identity.display_version)" "/DPackageVersion=$($identity.version)" (Join-Path $PSScriptRoot 'alamtalk.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
 Compress-Archive -Path "$portable/*" -DestinationPath (Join-Path $dist 'AlamTalk-Portable-x64.zip')
 $stem = "alamtalk-v$($identity.version)-x86_64-pc-windows-msvc"
@@ -63,7 +64,7 @@ $updateRoot = Join-Path $dist $stem
 New-Item -ItemType Directory -Path $updateRoot | Out-Null
 Copy-Item "$portable/*" $updateRoot
 Compress-Archive -LiteralPath $updateRoot -DestinationPath (Join-Path $dist "$stem.zip")
-@{ version = $identity.version; revision = $SourceRevision; application_id = 'com.alamtalk.desktop'; installer = "$stem-setup.exe"; portable = "$stem.zip"; manifest = 'checksums.txt'; signature = 'checksums.txt.sig'; strategy = 'signed-full-package'; data_directory = '%LOCALAPPDATA%/AlamTalk' } |
+@{ version = $identity.version; display_version = $identity.display_version; revision = $SourceRevision; application_id = 'com.alamtalk.desktop'; installer = "$stem-setup.exe"; portable = "$stem.zip"; manifest = 'checksums.txt'; signature = 'checksums.txt.sig'; strategy = 'signed-full-package'; data_directory = '%LOCALAPPDATA%/AlamTalk' } |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dist 'updates.json') -Encoding utf8
 Get-ChildItem -LiteralPath $dist -File | Where-Object Extension -In '.exe', '.zip', '.json' | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name

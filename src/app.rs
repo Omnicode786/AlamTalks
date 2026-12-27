@@ -5808,7 +5808,7 @@ impl App {
                 if self.update.as_ref() != Some(&notice) {
                     self.toast(
                         crate::i18n::gettext(self.locale, "Alam Talk {} is available")
-                            .replace("{}", &notice.version),
+                            .replace("{}", &crate::version::display(&notice.version)),
                     );
                 }
                 self.update = Some(notice);

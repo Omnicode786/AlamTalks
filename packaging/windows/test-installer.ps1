@@ -15,7 +15,7 @@ $root = Join-Path $env:RUNNER_TEMP "alamtalk-installer-test"
 Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $root | Out-Null
 
-$innoKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{F2512314-384A-4002-9933-AB840FD01639}_is1"
+$innoKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B92542B5-900A-49E0-BD41-1FC0AC1E3711}_is1"
 $startMenu = Join-Path ([Environment]::GetFolderPath("Programs")) "AlamTalk.lnk"
 $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) "AlamTalk.lnk"
 $defaultFolder = Join-Path $env:LOCALAPPDATA "Programs\AlamTalk"

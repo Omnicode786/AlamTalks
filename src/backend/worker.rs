@@ -25973,6 +25973,27 @@ mod receipt_tests {
         assert!(dir.join("cards").is_dir(), "the folders stay");
     }
 
+    #[test]
+    fn a_complete_cached_attachment_is_reused_offline_but_a_truncated_one_is_not() {
+        use crate::model::{Media, MediaState};
+        let (mut worker, events, _inbox, _wa) = receipt_tests::worker();
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("cached.jpg");
+        std::fs::write(&path, b"verified fixture").unwrap();
+        let mut picture = incoming("cached-reuse", 100);
+        picture.content = Content::Image { motion: None, media: Media { mime: "image/jpeg".into(), size: 16, width: None, height: None, album: None, path: None, state: MediaState::Idle }, caption: None };
+        worker.store_message(picture, None, None);
+        worker.archive.set_media_path(PEER, "cached-reuse", &path).unwrap().unwrap();
+        events.try_iter().for_each(drop);
+        assert!(worker.client.is_none());
+        worker.download_media(PEER.into(), "cached-reuse".into(), None, true);
+        assert!(events.try_iter().any(|event| matches!(event, Event::Media { result: Ok(found), .. } if found == path)));
+        assert!(worker.download_tasks.is_empty());
+        std::fs::write(&path, b"short").unwrap();
+        worker.download_media(PEER.into(), "cached-reuse".into(), None, true);
+        assert!(events.try_iter().any(|event| matches!(event, Event::Media { result: Err(_), .. })));
+    }
+
     /// After the cache is emptied, the archive forgets the files that went,
     /// so they download again, and keeps a file in a chosen download folder.
     #[tokio::test]

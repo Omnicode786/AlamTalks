@@ -220,7 +220,7 @@ fn run() -> eframe::Result<()> {
     if cli.build_info {
         println!(
             "{}",
-            serde_json::json!({"product": "Alam Talk", "version": env!("CARGO_PKG_VERSION"),
+            serde_json::json!({"product": "Alam Talk", "version": env!("CARGO_PKG_VERSION"), "display_version": alamtalk::version::DISPLAY,
             "revision": alamtalk::BUILD_REVISION, "renderer": "glow", "profile_accessed": false})
         );
         return Ok(());
@@ -336,7 +336,7 @@ fn run() -> eframe::Result<()> {
     // directories have been created and secured successfully.
     dirs.ensure()
         .map_err(|error| eframe::Error::AppCreation(error.into()))?;
-    let logging = fastframe_log::Logging::new("Alam Talk", env!("CARGO_PKG_VERSION"))
+    let logging = fastframe_log::Logging::new("Alam Talk", alamtalk::version::DISPLAY)
         .filter(default_filter)
         .panic_log(dirs.panic_log())
         .redact(redact_protocol);

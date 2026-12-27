@@ -640,7 +640,7 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
                     )
                     .into_owned(),
                     _ => crate::i18n::gettext(app.locale, "Alam Talk {version} is available")
-                        .replace("{version}", &update.version),
+                        .replace("{version}", &crate::version::display(&update.version)),
                 },
                 palette.accent,
                 false,

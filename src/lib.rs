@@ -71,6 +71,7 @@ pub mod util;
 pub mod video;
 pub mod video_rate;
 pub mod voice;
+pub mod version;
 pub mod wallpaper;
 
 pub mod workspace;

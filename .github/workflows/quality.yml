@@ -21,7 +21,10 @@ jobs:
       - name: Formatting
         run: cargo fmt --all --check
       - name: Product identity
-        run: python .github/scripts/check-product-branding.py
+        run: |
+          python .github/scripts/check-product-branding.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python .github/scripts/check-version-policy.py
       - name: Strict Clippy
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: Automated tests

@@ -842,8 +842,8 @@ fn sections(app: &App) -> Vec<Section> {
     system.row(
         translated(locale, "Application version"),
         Text {
-            shown: env!("CARGO_PKG_VERSION").into(),
-            source: env!("CARGO_PKG_VERSION").into(),
+            shown: crate::version::DISPLAY.into(),
+            source: crate::version::DISPLAY.into(),
         },
         move |ui, app| {
             if ui
@@ -2131,7 +2131,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
             theme::text(
                 ui,
-                format!("Alam Talk {}", env!("CARGO_PKG_VERSION")),
+                format!("Alam Talk {}", crate::version::DISPLAY),
                 theme::semibold(16.0),
                 palette.text,
             );
@@ -2160,7 +2160,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
         if let Some(update) = &app.update {
             let label = crate::i18n::gettext(app.locale, "Update to {version}")
-                .replace("{version}", &update.version);
+                .replace("{version}", &crate::version::display(&update.version));
             if theme::soft_button(ui, &palette, Some(Icon::Download), &label, false).clicked() {
                 app.actions.push(Action::ShowUpdate);
             }

@@ -10,6 +10,7 @@ pub use fastframe_update::{
     Updater,
 };
 use fastframe_update::{MacConfig, ReqwestTransport, UpdateConfig};
+mod version_transport;
 
 /// Alam Talk's releases and the names its installations have had.
 pub const CONFIG: UpdateConfig = UpdateConfig {
@@ -46,7 +47,7 @@ pub fn updater() -> anyhow::Result<Updater> {
     if let Some(proxy) = crate::proxy::reqwest_proxy() {
         builder = builder.proxy(proxy);
     }
-    Ok(Updater::new(CONFIG, ReqwestTransport::new(builder)?))
+    Ok(Updater::new(CONFIG, version_transport::Versions(ReqwestTransport::new(builder)?)))
 }
 
 #[cfg(test)]

@@ -33,7 +33,7 @@
     />
     <link
       rel="stylesheet"
-      href="{{ '/assets/css/alam-story.css' | relative_url }}"
+      href="{{ '/assets/css/alam-story.css' | relative_url }}?v={{ site.time | date: '%s' }}"
     />
     <noscript
       ><style>
@@ -62,7 +62,7 @@
     ></script>
     <script src="{{ '/assets/vendor/lenis.js' | relative_url }}" defer></script>
     <script
-      src="{{ '/assets/js/alam-story.js' | relative_url }}"
+      src="{{ '/assets/js/alam-story.js' | relative_url }}?v={{ site.time | date: '%s' }}"
       defer
     ></script>
   </head>

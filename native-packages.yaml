@@ -186,7 +186,7 @@ targets:
       local: dist/alamtalk-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
       release_asset: alamtalk-v@VERSION@-aarch64-unknown-linux-gnu.tar.gz
 release:
-  repository: crmne/alamtalk
+  repository: Omnicode786/alam-ki-chats
   checksums: checksums.txt
   prereleases: true
 assets:

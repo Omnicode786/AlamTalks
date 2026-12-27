@@ -103,7 +103,7 @@ jekyll_vitepress:
     text: Edit this page on GitHub
   github_star:
     enabled: true
-    repository: crmne/alamtalk
+    repository: Omnicode786/alam-ki-chats
     text: Star
     show_count: true
   github_sponsor:

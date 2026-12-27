@@ -170,7 +170,7 @@ libraries and commands.
 Install from the flake:
 
 ```sh
-nix profile install github:crmne/alamtalk
+nix profile install github:Omnicode786/alam-ki-chats
 ```
 
 NixOS configurations can add the repository as a flake input and include

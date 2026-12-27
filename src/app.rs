@@ -8207,10 +8207,10 @@ impl App {
                     .filter(|row| can_select(&row.content))
             })
             .collect::<Option<_>>()?;
-        let files = rows
-            .iter()
-            .filter_map(|row| row.content.media()?.path.clone())
-            .collect();
+        let mut seen_paths = std::collections::HashSet::new();
+        let original_files: Vec<_> = rows.iter().filter_map(|row| row.content.media()?.path.clone()).collect();
+        let all_materialized = original_files.len() == items.len();
+        let files = original_files.into_iter().filter(|path| seen_paths.insert(path.clone())).collect();
         let label = rows[0].summary_in(self.locale).chars().take(24).collect();
         let thumbnail = rows[0].thumbnail.clone();
         Some(crate::internal_drag::Payload {
@@ -8218,6 +8218,7 @@ impl App {
             account: self.account().id.clone(),
             items,
             files,
+            all_materialized,
             label,
             thumbnail,
         })
@@ -9568,7 +9569,7 @@ impl App {
             }
             Action::CopyReferences(items) => {
                 if let Some(payload) = self.reference_payload(items) {
-                    if payload.files.len() == payload.items.len() {
+                    if payload.all_materialized {
                         #[cfg(windows)]
                         {
                             let wake = ctx.clone();

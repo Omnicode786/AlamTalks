@@ -21,10 +21,8 @@ impl Worker {
             return;
         };
         let commands = self.commands.clone();
-        tokio::task::spawn_blocking(move || {
-            let folder = rfd::FileDialog::new()
-                .set_title("Save selected attachments")
-                .pick_folder();
+        tokio::spawn(async move {
+            let folder = tokio::task::spawn_blocking(|| rfd::FileDialog::new().set_title("Save selected attachments").pick_folder()).await.ok().flatten();
             let _ = commands.send(Command::BatchFolderPicked {
                 request,
                 folder,
@@ -126,6 +124,8 @@ impl Worker {
             let _ = self.commands.send(Command::PrepareBatch(preparation));
             return;
         }
+        let mut visible = HashMap::new();
+        preparation.entries.retain(|(item, _)| *visible.entry(item.reference.chat.clone()).or_insert_with(|| matches!(self.archive.chat(&item.reference.chat), Ok(Some(chat)) if !chat.locked)));
         let references = self.bulk_downloads.start(
             preparation.request,
             preparation.folder,
@@ -212,6 +212,13 @@ struct Job {
 }
 
 impl State {
+    pub(super) fn cancel_chat(&self, chat: &str) {
+        for job in self.jobs.values().filter(|job| job.indices.keys().any(|item| item.chat == chat)) {
+            job.cancelled.store(true, Ordering::Release);
+            let pending: Vec<_> = job.items.lock().unwrap_or_else(|p| p.into_inner()).iter().enumerate().filter(|(_, item)| !item.stage.finished()).map(|(index, item)| (index, item.metrics)).collect();
+            for (index, metrics) in pending { job.publish(index, metrics, Stage::Cancelled, None); }
+        }
+    }
     pub(super) fn protected_paths(&self) -> Vec<PathBuf> {
         self.jobs
             .values()

@@ -3084,6 +3084,7 @@ impl Worker {
         match self.archive.chat(id) {
             Ok(Some(mut chat)) => {
                 if chat.locked {
+                    self.bulk_downloads.cancel_chat(id);
                     self.cancel_chat_export_for(id);
                 }
                 self.polish_chat(&mut chat);

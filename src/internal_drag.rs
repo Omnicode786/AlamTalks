@@ -20,6 +20,7 @@ pub struct Payload {
     pub account: AccountId,
     pub items: Vec<Reference>,
     pub files: Vec<PathBuf>,
+    pub all_materialized: bool,
     pub label: String,
     pub thumbnail: Option<Vec<u8>>,
 }
@@ -65,6 +66,54 @@ fn gesture(ctx: &egui::Context) -> Option<Gesture> {
     ctx.data(|data| data.get_temp(key()))
 }
 
+#[derive(Clone, Copy)]
+struct Pointer {
+    point: Option<egui::Pos2>,
+    down: bool,
+    outside: bool,
+}
+
+#[cfg(any(test, windows))]
+fn local_pointer(physical: egui::Pos2, inner: egui::Rect, pixels_per_point: f32) -> egui::Pos2 {
+    (physical.to_vec2() / pixels_per_point - inner.min.to_vec2()).to_pos2()
+}
+
+fn pointer(ctx: &egui::Context) -> Pointer {
+    #[cfg(all(windows, not(test)))]
+    {
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+        use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowThreadProcessId, WindowFromPoint};
+        let stamp = ctx.cumulative_pass_nr();
+        let id = key().with(("native-pointer", ctx.viewport_id()));
+        if let Some((previous, pointer)) = ctx.data(|data| data.get_temp::<(u64, Pointer)>(id)) && previous == stamp { return pointer; }
+        let inner = ctx.input(|input| input.viewport().inner_rect);
+        let mut screen = POINT::default();
+        if let Some(inner) = inner && unsafe { GetCursorPos(&mut screen) }.is_ok() {
+            let window = unsafe { WindowFromPoint(screen) };
+            let mut process = 0;
+            unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
+            let owned = process == std::process::id();
+            let pointer = Pointer {
+                point: owned.then(|| local_pointer(egui::pos2(screen.x as f32, screen.y as f32), inner, ctx.pixels_per_point())),
+                down: unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0,
+                outside: !owned,
+            };
+            ctx.data_mut(|data| data.insert_temp(id, (stamp, pointer)));
+            return pointer;
+        }
+    }
+    ctx.input(|input| Pointer { point: input.pointer.latest_pos(), down: input.pointer.primary_down(), outside: false })
+}
+
+fn file_identity(path: &std::path::Path) -> String {
+    let value = path.to_string_lossy();
+    #[cfg(windows)]
+    { value.trim_start_matches(r"\\?\").replace('/', "\\").to_lowercase() }
+    #[cfg(not(windows))]
+    { value.into_owned() }
+}
+
 pub fn begin(ctx: &egui::Context, payload: Payload) {
     if payload.items.is_empty() {
         return;
@@ -98,9 +147,11 @@ pub fn begin(ctx: &egui::Context, payload: Payload) {
 }
 
 pub fn cancel(ctx: &egui::Context) {
+    let previous = gesture(ctx).map(|drag| drag.payload.id);
     ctx.data_mut(|data| {
         data.remove::<Gesture>(key());
     });
+    if let Some(id) = previous { ctx.forget_image(&format!("bytes://alamtalk-drag-{id}.jpg")); }
 }
 
 pub fn active(ctx: &egui::Context) -> bool {
@@ -114,7 +165,10 @@ pub fn owns_files(ctx: &egui::Context, files: &[PathBuf]) -> bool {
         drag.native
             && !files.is_empty()
             && drag.payload.files.len() == files.len()
-            && files.iter().all(|file| drag.payload.files.contains(file))
+            && {
+                let expected: std::collections::HashSet<_> = drag.payload.files.iter().map(|path| file_identity(path)).collect();
+                files.iter().all(|path| expected.contains(&file_identity(path)))
+            }
     })
 }
 
@@ -125,6 +179,7 @@ fn valid(app: &App, payload: &Payload, chat: &str) -> bool {
             crate::ui::dialogs::forwardable(chat) && !app.blocklist.contains(&chat.id)
         })
         && !payload.items.iter().any(|item| item.chat == chat)
+        && payload.items.iter().all(|item| app.chat(&item.chat).is_some_and(|source| !source.locked))
 }
 
 /// Paint a destination without changing its normal layout or taking clicks.
@@ -135,16 +190,20 @@ pub fn target(app: &mut App, ui: &egui::Ui, rect: egui::Rect, chat: &str, hover_
     if !ui.is_enabled() || egui::Popup::is_any_open(ui.ctx()) {
         return;
     }
-    let (pointer, released, now, native_drop) = ui.input(|input| {
+    let location = pointer(ui.ctx());
+    if !drag.native && drag.finished.is_some_and(|at| at.elapsed() > Duration::from_millis(100) || location.down) {
+        cancel(ui.ctx());
+        return;
+    }
+    let (now, native_drop) = ui.input(|input| {
         (
-            input.pointer.latest_pos(),
-            input.pointer.primary_released(),
             input.time,
             !input.raw.dropped_files.is_empty(),
         )
     });
-    let hovered = pointer.is_some_and(|pointer| rect.intersect(ui.clip_rect()).contains(pointer));
-    if !hovered {
+    let hovered = location.point.is_some_and(|pointer| rect.intersect(ui.clip_rect()).contains(pointer));
+    let fade = ui.ctx().animate_bool_with_time(key().with(("target", ui.ctx().viewport_id(), chat, hover_open)), hovered, if crate::motion::reduced(ui.ctx()) { 0.0 } else { 0.09 });
+    if !hovered && fade <= 0.0 {
         return;
     }
     let allowed = valid(app, &drag.payload, chat);
@@ -157,13 +216,14 @@ pub fn target(app: &mut App, ui: &egui::Ui, rect: egui::Rect, chat: &str, hover_
         .ctx()
         .layer_painter(egui::LayerId::new(egui::Order::Foreground, key()))
         .with_clip_rect(ui.clip_rect());
-    painter.rect_filled(rect.shrink(2.0), 8.0, color.gamma_multiply(0.08));
+    painter.rect_filled(rect.shrink(2.0), 8.0, color.gamma_multiply(0.08 * fade));
     painter.rect_stroke(
         rect.shrink(2.0),
         8.0,
-        egui::Stroke::new(1.5, color),
+        egui::Stroke::new(1.5, color.gamma_multiply(fade)),
         egui::StrokeKind::Inside,
     );
+    if !hovered { return; }
     ui.ctx().set_cursor_icon(if allowed {
         egui::CursorIcon::Copy
     } else {
@@ -188,7 +248,7 @@ pub fn target(app: &mut App, ui: &egui::Ui, rect: egui::Rect, chat: &str, hover_
         });
         ui.ctx().request_repaint_after(Duration::from_millis(30));
     }
-    let dropped = if drag.native { native_drop } else { released };
+    let dropped = if drag.native { native_drop } else { !location.down };
     if dropped {
         // One atomic take across rows, panels and native viewports prevents
         // an overlapping destination from submitting the same gesture twice.
@@ -197,9 +257,9 @@ pub fn target(app: &mut App, ui: &egui::Ui, rect: egui::Rect, chat: &str, hover_
             data.remove::<Gesture>(key());
             drag
         });
-        if let Some(claimed) = claimed
-            && allowed
-        {
+        if let Some(claimed) = claimed {
+            ui.ctx().forget_image(&format!("bytes://alamtalk-drag-{}.jpg", claimed.payload.id));
+            if !allowed { return; }
             app.actions.push(Action::DropMessages {
                 payload: claimed.payload,
                 chat: chat.to_owned(),
@@ -212,7 +272,8 @@ pub fn edge_scroll(ui: &egui::Ui) {
     if !active(ui.ctx()) {
         return;
     }
-    let (pointer, dt) = ui.input(|input| (input.pointer.latest_pos(), input.stable_dt.min(0.05)));
+    let pointer = pointer(ui.ctx()).point;
+    let dt = ui.input(|input| input.stable_dt.min(0.05));
     let rect = ui.clip_rect();
     if let Some(pointer) = pointer
         && rect.contains(pointer)
@@ -256,36 +317,35 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
         cancel(ui.ctx());
         return;
     }
-    let (pointer, released, escape, gone, down) = ui.input(|input| {
-        (
-            input.pointer.latest_pos(),
-            input.pointer.primary_released(),
-            input.key_pressed(egui::Key::Escape),
-            input
-                .events
-                .iter()
-                .any(|event| matches!(event, egui::Event::PointerGone)),
-            input.pointer.primary_down(),
-        )
-    });
-    if escape || released && !drag.native {
-        cancel(ui.ctx());
-        return;
+    let location = pointer(ui.ctx());
+    let (escape, gone) = ui.input(|input| (input.key_pressed(egui::Key::Escape), input.events.iter().any(|event| matches!(event, egui::Event::PointerGone))));
+    if escape { cancel(ui.ctx()); return; }
+    let viewports: Vec<_> = ui.input(|input| input.raw.viewports.keys().copied().collect());
+    let wait = if crate::motion::reduced(ui.ctx()) || crate::motion::screen_reader_attached(ui.ctx()) { crate::motion::STEP } else { Duration::from_millis(8) };
+    for viewport in viewports { ui.ctx().request_repaint_after_for(wait, viewport); }
+    if !location.down && !drag.native {
+        // Give the destination native viewport a turn to claim this release.
+        // It may not receive mouse events while Windows captures the source.
+        if drag.finished.is_some_and(|finished| finished.elapsed() > Duration::from_millis(100)) {
+            cancel(ui.ctx()); return;
+        }
+        if drag.finished.is_none() {
+            drag.finished = Some(Instant::now());
+            ui.ctx().data_mut(|data| data.insert_temp(key(), drag.clone()));
+        }
     }
     #[cfg(windows)]
-    if gone && down && !drag.native && drag.payload.files.len() == drag.payload.items.len() {
+    if (gone || location.outside) && location.down && !drag.native && drag.payload.all_materialized && !drag.payload.files.is_empty() {
         drag.native = true;
-        ui.ctx()
-            .data_mut(|data| data.insert_temp(key(), drag.clone()));
-        app.actions
-            .push(Action::DragFiles(drag.payload.files.clone()));
+        ui.ctx().data_mut(|data| data.insert_temp(key(), drag.clone()));
+        app.actions.push(Action::DragFiles(drag.payload.files.clone()));
     }
     #[cfg(not(windows))]
-    let _ = (gone, down);
+    let _ = (gone, location.outside);
     if drag.native {
         return;
     }
-    let Some(pointer) = pointer else {
+    let Some(pointer) = location.point else {
         return;
     };
     let elapsed = ui.input(|input| input.time) - drag.began;
@@ -333,7 +393,7 @@ pub fn paint(app: &mut App, ui: &mut egui::Ui) {
     let icon = egui::Rect::from_min_size(rect.min + egui::vec2(8.0, 10.0), egui::vec2(36.0, 36.0));
     let overlay = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(icon));
     if let Some(bytes) = &drag.payload.thumbnail {
-        let uri = format!("bytes://alamtalk-drag-{:p}.jpg", Arc::as_ptr(&drag.payload));
+        let uri = format!("bytes://alamtalk-drag-{}.jpg", drag.payload.id);
         crate::image_cache::include(ui.ctx(), &uri, bytes);
         egui::Image::new(uri)
             .fit_to_exact_size(icon.size())
@@ -392,8 +452,18 @@ mod tests {
                 message: "fixture".into(),
             }],
             files: Vec::new(),
+            all_materialized: false,
             label: "Synthetic drag".into(),
             thumbnail: None,
+        }
+    }
+
+    #[test]
+    fn pointer_coordinates_follow_each_native_viewports_scale_and_origin() {
+        let inner = egui::Rect::from_min_size(egui::pos2(100.0, 200.0), egui::vec2(300.0, 200.0));
+        for scale in [1.0, 1.25, 2.0] {
+            let physical = egui::pos2(140.0 * scale, 250.0 * scale);
+            assert_eq!(local_pointer(physical, inner, scale), egui::pos2(40.0, 50.0));
         }
     }
 
@@ -404,6 +474,7 @@ mod tests {
             crate::paths::AppDirs::under(root.path()),
             Default::default(),
         );
+        app.chats.push(crate::model::Chat::new("1@s.whatsapp.net".into(), "Source".into()));
         app.chats.push(crate::model::Chat::new(
             "2@s.whatsapp.net".into(),
             "Destination".into(),
@@ -428,6 +499,7 @@ mod tests {
             crate::paths::AppDirs::under(root.path()),
             Default::default(),
         );
+        app.chats.push(crate::model::Chat::new("1@s.whatsapp.net".into(), "Source".into()));
         app.chats.push(crate::model::Chat::new(
             "2@s.whatsapp.net".into(),
             "Destination".into(),

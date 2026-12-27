@@ -3682,6 +3682,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                     ui.ctx().request_repaint();
                 }
             }
+            if !held_inside { crate::internal_drag::edge_scroll(ui); }
             // A chat shorter than the view sits at its bottom, next to the
             // composer, as on WhatsApp: the space above it is what the
             // messages left free last frame.

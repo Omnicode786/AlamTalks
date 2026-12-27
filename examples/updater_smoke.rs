@@ -32,6 +32,8 @@ fn main() -> Result<()> {
         .to_path_buf();
     // This tiny receiver represents a previous installed version. The payload
     // is the real release executable, not this test program or a mock helper.
+    // It bypasses application startup, so initialize reqwest's TLS provider.
+    alamtalk::proxy::https_ready();
     let updater = Updater::new(
         config,
         ReqwestTransport::new(reqwest::blocking::Client::builder())?,

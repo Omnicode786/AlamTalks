@@ -24,10 +24,12 @@ src/ui/image_editor.rs
 src/ui/image_preview.rs
 src/ui/lock.rs
 src/notify.rs
+src/notify/windows_reply.rs
 src/settings.rs
 src/main.rs
 src/account.rs
 src/backend/worker.rs
+src/backend/worker/batch_transfer.rs
 src/backend/worker/calls.rs
 src/backend/worker/chat_export.rs
 src/backend/worker/device_store.rs

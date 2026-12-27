@@ -29,3 +29,11 @@ jobs:
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: Automated tests
         run: cargo test --locked --all-targets --all-features
+      - name: Default feature Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Default feature tests
+        run: cargo test --locked --all-targets
+      - name: Documentation checks
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --locked --all-features --no-deps

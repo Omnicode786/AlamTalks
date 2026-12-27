@@ -380,7 +380,7 @@ name = "macos_menu"
 harness = false
 
 [features]
-# Sample data, layout tests, and screenshots. Not used in release builds.
+# Offline samples, layout tests and native QA. Never opens a linked profile.
 demo = []
 
 [profile.release]

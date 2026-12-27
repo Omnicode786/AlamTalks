@@ -6,13 +6,13 @@ and drop, account isolation, privacy rules and all existing features.
 ## Measurement
 
 Baseline application code: a1aaf20. Measurement-only revision: c5f0938.
-Baseline release measurements: Windows Actions run 52013451206 (in progress).
+Baseline release measurements: Windows Actions run 52013451206 (completed).
 The existing demo performance harness now measures Windows thread CPU time and
 reports wall-clock p95/max as well as median. It uses synthetic archives and
 messages only. Headless CPU layout/tessellation measurements do not establish
 GPU frame time or WhatsApp network throughput.
 
-## Required implementation and verification
+## Implementation recorded, verification pending
 
 - [ ] Measure baseline, identify dominant costs, repeat the same release benchmarks after changes.
 - [ ] Prioritize interactive outgoing work without reordering privacy, session or shutdown barriers.
@@ -45,3 +45,30 @@ The CI repair build a1aaf20 passed all gates and is downloaded under
 Downloads/AlamTalk-Verified-a1aaf20. The earlier e7f63d6 candidate exposed a native
 geometry context-lock deadlock and is labelled runtime-issue. Do not deliver it.
 The a1aaf20 demo is currently being used by the user; avoid interfering with it.
+
+## Current candidate
+
+The user-facing version is 0.0.01 (canonical package 0.0.1). All requested code
+paths are now present, with source review and full validation required before
+starting release packaging. No new candidate installer has been produced yet.
+
+Changes include bounded GPU texture uploads, asynchronous production emoji
+rasterization, fair outgoing text priority, shorter sync work turns, sequential
+transfer write tracking, verified cache reuse and bounded bulk preparation/copy
+work. Native reference forwarding, account-scoped drag state, cross-window
+pointer tracking, hover targets, previews and cancellation are integrated.
+Selection/bulk actions extend to shared media and the attachment library.
+Windows inline notification replies recheck account permissions and locks.
+Double-click reply includes message text; common bubble layout uses 5-point gaps.
+Origin-aware drag and viewer animations respect reduced motion. Signed in-app
+updates, release signing, upgrade and rollback verification are integrated.
+
+The complete tree and library are rebranded, guarded by a CI identity check.
+Session directories and the com.alamtalk.desktop keyring service are retained.
+Native behavior and actual packaged performance still require verification.
+
+Baseline wall-clock results: bulk selection 1,000 of 10,000 rows had median
+73.602-76.698 ms; emoji-picker scroll had p95 125.827 ms and max 219.341 ms.
+Heavy-media scroll median was 1.460 ms, p95 2.291 ms; 5,000-chat scroll median
+1.771 ms, p95 2.008 ms. These are synthetic CPU layout/tessellation measurements,
+not GPU presentation or WhatsApp transfer throughput measurements.

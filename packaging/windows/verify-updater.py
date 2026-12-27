@@ -41,6 +41,7 @@ def wait_until(predicate, timeout, reason):
     raise RuntimeError(reason)
 
 def scenario(name, installer=False):
+    print(f'Starting {name} upgrade verification', flush=True)
     folder = root / name
     folder.mkdir()
     executable = folder / 'AlamTalk.exe'
@@ -92,6 +93,14 @@ try:
     scenario('portable')
     scenario('installer', installer=True)
     scenario('rollback')
+except BaseException:
+    # Staging directories are hidden on Windows. Print the actual helper
+    # outcome rather than reducing every installation failure to a timeout.
+    for path in root.rglob('*'):
+        if path.is_file() and path.name in {'helper.log', 'result.txt', 'installer.log'}:
+            print(f'--- {path.relative_to(root)} ---', flush=True)
+            print(path.read_text(errors='replace')[-24000:], flush=True)
+    raise
 finally:
     server.shutdown()
     (assets/'latest.json').unlink(missing_ok=True)

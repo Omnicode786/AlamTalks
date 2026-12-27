@@ -28,11 +28,12 @@ async fn store(directory: &tempfile::TempDir) -> SqliteStore {
 async fn alamtalk_bots_leave_presence_to_the_window() {
     let directory = tempfile::tempdir().unwrap();
     // Building a client is enough; never run or connect this bot.
-    let bot =
-        alamtalk::backend::host_owned_presence(Bot::builder().with_backend(store(&directory).await))
-            .build()
-            .await
-            .expect("the bot builds");
+    let bot = alamtalk::backend::host_owned_presence(
+        Bot::builder().with_backend(store(&directory).await),
+    )
+    .build()
+    .await
+    .expect("the bot builds");
     let client = bot.client();
     assert_eq!(
         client.presence_policy(),

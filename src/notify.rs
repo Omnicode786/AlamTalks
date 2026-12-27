@@ -729,8 +729,7 @@ mod tests {
         let shortcuts: Vec<_> = installer
             .lines()
             .filter(|line| {
-                line.starts_with("Name: \"{group}")
-                    || line.starts_with("Name: \"{autodesktop}")
+                line.starts_with("Name: \"{group}") || line.starts_with("Name: \"{autodesktop}")
             })
             .collect();
         assert_eq!(shortcuts.len(), 2);

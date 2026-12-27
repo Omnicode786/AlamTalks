@@ -9798,7 +9798,10 @@ impl Worker {
                 });
                 self.emit(Event::InviteJoined { code, result });
             }
-            command @ (Command::InspectUpdate | Command::CheckForUpdates | Command::DownloadUpdate { .. } | Command::InstallUpdate { .. }) => {
+            command @ (Command::InspectUpdate
+            | Command::CheckForUpdates
+            | Command::DownloadUpdate { .. }
+            | Command::InstallUpdate { .. }) => {
                 crate::updates::dispatch(command, self.events.clone(), self.waker.clone());
             }
             Command::GifResults {

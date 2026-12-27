@@ -10,8 +10,8 @@ pub use fastframe_update::{
     Updater,
 };
 use fastframe_update::{MacConfig, ReqwestTransport, UpdateConfig};
-mod version_transport;
 mod service;
+mod version_transport;
 pub(crate) use service::dispatch;
 
 /// Alam Talk's releases and the names its installations have had.

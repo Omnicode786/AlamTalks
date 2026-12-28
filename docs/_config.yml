@@ -6,7 +6,7 @@ description: A native WhatsApp desktop client by Muzammil Alam, built in the ope
 lang: en-US
 timezone: Europe/Berlin
 url: https://omnicode786.github.io
-baseurl: "/alam-ki-chats"
+baseurl: "/AlamTalks"
 logo: /assets/images/logo.svg
 image: /screenshot.png
 
@@ -58,9 +58,9 @@ jekyll_vitepress:
     publisher:
       type: Person
       name: Muzammil Alam
-      url: https://github.com/Omnicode786/alam-ki-chats
+      url: https://github.com/Omnicode786/AlamTalks
       same_as:
-        - https://github.com/Omnicode786/alam-ki-chats
+        - https://github.com/Omnicode786/AlamTalks
   nav_cta:
     text: Get started
     url: /getting-started/
@@ -89,11 +89,11 @@ jekyll_vitepress:
     format: "%Y-%m-%d %H:%M"
   edit_link:
     enabled: true
-    pattern: "https://github.com/Omnicode786/alam-ki-chats/edit/main/docs/:path"
+    pattern: "https://github.com/Omnicode786/AlamTalks/edit/main/docs/:path"
     text: Edit this page on GitHub
   github_star:
     enabled: true
-    repository: Omnicode786/alam-ki-chats
+    repository: Omnicode786/AlamTalks
     text: Star
     show_count: true
   github_sponsor:
